@@ -1,0 +1,55 @@
+import { ActionListDTO } from '../qnatk/src';
+
+export const DefaultAccountExtraActions: ActionListDTO = {
+    purchase: {
+        name: 'purchase',
+        label: 'purchase',
+        icon: 'add',
+        description: 'Purchase Amount Deposit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Purchase Amount',
+            message: 'Purchase Amount Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'purchase',
+        },
+        returnModel: false,
+        condition: {},
+    },
+    salaryAllowance: {
+        name: 'salaryAllowance',
+        label: 'salaryAllowance',
+        icon: 'add',
+        description: 'salaryAllowance Deposit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Purchase Amount',
+            message: 'Purchase Amount Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'purchase',
+        },
+        returnModel: false,
+        condition: {},
+    },
+    tds: {
+        name: 'tds',
+        label: 'TDS',
+        icon: 'add',
+        description: 'Tds  Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Purchase Amount',
+            message: 'Purchase Amount Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'purchase',
+        },
+        returnModel: false,
+        condition: {},
+    },
+};

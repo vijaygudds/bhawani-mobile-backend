@@ -1,0 +1,73 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { AfterHookParamsWithFiles } from 'src/qnatk/src/dto/Hooks.dto';
+import { TransactionService } from '../../../../transaction/transaction.service';
+import { AccountService } from '../../../../account/account.service';
+import { Transaction } from 'sequelize';
+import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
+import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
+import { SavingAccountCreateDataDTO } from './saving-account-create.dto';
+import {
+    CASH_ACCOUNT,
+    SPACE,
+    TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
+} from 'src/dto/constants';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { BhawaniQnatkControllerService } from '../../../../bhawani-qnatk-controller.service';
+
+@Injectable()
+export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
+    priority = 2;
+
+    constructor(
+        private qnatkControllerService: BhawaniQnatkControllerService,
+        private transactionService: TransactionService,
+        private sequelize: Sequelize,
+        private accountService: AccountService,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: AfterHookParamsWithFiles<
+            SavingAccount,
+            SavingAccountCreateDataDTO
+        >,
+        transaction: Transaction,
+    ): Promise<
+        AfterHookParamsWithFiles<SavingAccount, SavingAccountCreateDataDTO>
+    > {
+        await this.validateData(previousData.data, SavingAccountCreateDataDTO);
+
+        // const debitAccount = await this.accountService.getAccountById(
+        //     previousData.data.debit_account_id,
+        //     transaction,
+        // );
+        const branchCode = (await previousData.modelInstance.$get('branch'))
+            .Code;
+        const debitAccount =
+            await this.accountService.getAccountByAccountNumber(
+                branchCode + SPACE + CASH_ACCOUNT,
+                transaction,
+            );
+        const deposit_record = {
+            id: previousData.modelInstance.id,
+            Amount: previousData.data.Amount,
+            debit_account: {
+                id: debitAccount.id,
+                AccountNumber: debitAccount.AccountNumber,
+            },
+            narration: TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
+        };
+
+        await this.qnatkControllerService.executeAction<UserDTO>(
+            'SavingAccount',
+            'deposit',
+            deposit_record,
+            previousData.user,
+            false,
+            transaction,
+        );
+        return previousData;
+    }
+}

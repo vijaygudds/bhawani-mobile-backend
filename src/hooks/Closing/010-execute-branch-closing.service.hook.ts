@@ -1,0 +1,315 @@
+import { Injectable } from '@nestjs/common';
+import { ActionExecuteParams, Hook } from '../../qnatk/src';
+import { Transaction } from 'sequelize';
+import Closing from '../../models/Closing';
+import { UserDTO } from '../../dto/user-token.dto';
+import { BranchClosingDTO } from './closing-branch.dto';
+import { HelperService } from '../../helper/helper.service';
+import { ClosingDailyDTO } from './closing-daily-d-t.o';
+import { Sequelize } from 'sequelize-typescript';
+import { BaseHook } from '../../qnatk/src/hooks/base-hook';
+import { HookNames } from '../../dto/Hooks';
+import { ValidationException } from '../../qnatk/src/Exceptions/ValidationException';
+import { BhawaniQnatkControllerService } from '../../bhawani-qnatk-controller.service';
+import { EventsGateway } from '../../events/events.gateway';
+import { InjectModel } from '@nestjs/sequelize';
+import { AccountTransaction } from 'src/models/AccountTransaction';
+
+@Hook(HookNames.BRANCH_CLOSING)
+@Injectable()
+export class TODO extends BaseHook {
+    priority = 1;
+
+    constructor(
+        private helperService: HelperService,
+        private qnatkControllerService: BhawaniQnatkControllerService,
+        private sequelize: Sequelize,
+        private eventsGateway: EventsGateway,
+        @InjectModel(AccountTransaction)
+        private readonly accountTransactionModel: typeof AccountTransaction,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
+        const closingStart = new Date().getTime();
+
+        let totalDaysClosed = 0;
+        let totalMonthsClosed = 0;
+        let totalHalfYearsClosed = 0;
+        let totalYearsClosed = 0;
+
+        const lastTransactionId = (
+            await this.accountTransactionModel.findOne({
+                order: [['id', 'DESC']],
+            })
+        ).id;
+
+        const branchLastClosingDate = this.helperService.dateSystem(
+            previousData.data.daily,
+        );
+        const todayDate = this.helperService.dateSystem(
+            previousData.user.workingDate.getDate(),
+        );
+
+        const daysDiff = todayDate.daysDifference(
+            branchLastClosingDate.getDate(),
+        );
+
+        if (daysDiff < 1) {
+            throw new ValidationException({
+                [todayDate.toString()]: ['Branch already closed for today'],
+            });
+        }
+
+        console.log(
+            `today is ${todayDate.toString()} and last closing date is ${branchLastClosingDate.toString()} and days diff is ${daysDiff}`,
+        );
+
+        const closingAccounts = [
+            'DDS',
+            // 'Default',
+            // 'FD',
+            // 'Loan',
+            // 'MIS',
+            // 'RD',
+            // 'Saving',
+            // 'Current',
+        ];
+
+        for (let i = 1; i <= daysDiff; i++) {
+            const date = branchLastClosingDate.addDays(i);
+            totalDaysClosed++;
+            this.eventsGateway.sendClosingEvent(
+                'Branch Closing [Daily] ' + date.toString(),
+            );
+
+            const closingData: ClosingDailyDTO = {
+                id: previousData.data.id, //closing id
+                branch_id: previousData.data.branch.id,
+                closing_date: date.toString() + ' 23:59:59',
+            };
+
+            for (const closing of closingAccounts) {
+                // start recording time to check later how much time it took to execute this hook
+                const start = new Date().getTime();
+                console.log('daily closing', date.toString(), closing);
+                await this.qnatkControllerService.executeAction<UserDTO>(
+                    'Closing',
+                    closing + 'DailyClosing',
+                    closingData,
+                    previousData.user,
+                    false,
+                    transaction,
+                );
+                const end = new Date().getTime();
+
+                this.eventsGateway.sendClosingEvent(
+                    `|--- ${closing} Done in ${(end - start) / 1000} seconds`,
+                );
+
+                console.log('time taken to execute this hook => ', end - start);
+            }
+
+            // if date is last day of month then do monthly closing
+            if (date.isLastDayOfMonth()) {
+                totalMonthsClosed++;
+                this.eventsGateway.sendClosingEvent(
+                    'Branch Closing [Monthly] ' + date.toString(),
+                );
+                for (const closing of closingAccounts) {
+                    const start = new Date().getTime();
+
+                    console.log('== monthly closing', date.toString(), closing);
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Closing',
+                        closing + 'MonthlyClosing',
+                        closingData,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                    const end = new Date().getTime();
+                    this.eventsGateway.sendClosingEvent(
+                        `|--- ${closing} Done in ${
+                            (end - start) / 1000
+                        } seconds`,
+                    );
+
+                    console.log(
+                        '== time taken to execute this hook => ',
+                        end - start,
+                    );
+                }
+            }
+
+            if (date.isHalfYearDone()) {
+                totalHalfYearsClosed++;
+                this.eventsGateway.sendClosingEvent(
+                    'Branch Closing [Half Yearly] ' + date.toString(),
+                );
+                for (const closing of closingAccounts) {
+                    const start = new Date().getTime();
+
+                    console.log(
+                        '==== half yearly closing',
+                        date.toString(),
+                        closing,
+                    );
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Closing',
+                        closing + 'HalfYearlyClosing',
+                        closingData,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                    const end = new Date().getTime();
+                    this.eventsGateway.sendClosingEvent(
+                        `|--- ${closing} Done in ${
+                            (end - start) / 1000
+                        } seconds`,
+                    );
+
+                    console.log(
+                        '==== time taken to execute this hook => ',
+                        end - start,
+                    );
+                }
+            }
+
+            if (date.isFinancialYearEnd()) {
+                totalYearsClosed++;
+                this.eventsGateway.sendClosingEvent(
+                    'Branch Closing [Yearly] ' + date.toString(),
+                );
+                for (const closing of closingAccounts) {
+                    const start = new Date().getTime();
+
+                    console.log(
+                        '====== financial year closing',
+                        date.toString(),
+                        closing,
+                    );
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Closing',
+                        closing + 'YearlyClosing',
+                        closingData,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                    const end = new Date().getTime();
+                    this.eventsGateway.sendClosingEvent(
+                        `|--- ${closing} Done in ${
+                            (end - start) / 1000
+                        } seconds`,
+                    );
+
+                    console.log(
+                        '====== time taken to execute this hook => ',
+                        end - start,
+                    );
+                }
+            }
+        }
+
+        if (previousData.data.dry_run) {
+            this.eventsGateway.sendClosingEvent(
+                'Copying transactions to temp tables',
+            );
+            await this.sequelize.query(
+                `
+                INSERT INTO TempTransactionTable
+                (id, transaction_type_id, staff_id, reference_id, branch_id, voucher_no_original, voucher_no, Narration, created_at, updated_at, invoice_no, is_sale_invoice, is_invoice_cancel, transaction_reference, transaction_reference_type, transaction_json)
+                SELECT
+                    t.id,
+                    t.transaction_type_id,
+                    t.staff_id,
+                    t.reference_id,
+                    t.branch_id,
+                    t.voucher_no_original,
+                    t.voucher_no,
+                    t.Narration,
+                    t.created_at,
+                    t.updated_at,
+                    t.invoice_no,
+                    t.is_sale_invoice,
+                    t.is_invoice_cancel,
+                    t.transaction_reference,
+                    t.transaction_reference_type,
+                    JSON_OBJECT(
+                        'reference_account', a.AccountNumber,
+                        'credit', (
+                            SELECT JSON_ARRAYAGG(
+                                JSON_OBJECT(
+                                    'Account', ac.AccountNumber,
+                                    'Amount', tr.amountCr
+                                )
+                            )
+                            FROM transaction_row tr
+                            JOIN accounts ac ON tr.account_id = ac.id
+                            WHERE tr.transaction_id = t.id AND tr.amountCr > 0
+                        ),
+                        'debit', (
+                            SELECT JSON_ARRAYAGG(
+                                JSON_OBJECT(
+                                    'Account', ad.AccountNumber,
+                                    'Amount', tr.amountDr
+                                )
+                            )
+                            FROM transaction_row tr
+                            JOIN accounts ad ON tr.account_id = ad.id
+                            WHERE tr.transaction_id = t.id AND tr.amountDr > 0
+                        )
+                    ) AS transaction_json
+                FROM transactions t
+                LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
+                LEFT JOIN accounts a ON t.reference_id = a.id
+                LEFT JOIN accounts ac ON tr.account_id = ac.id AND tr.amountCr > 0
+                LEFT JOIN accounts ad ON tr.account_id = ad.id AND tr.amountDr > 0
+                WHERE t.id > ?
+                GROUP BY t.id
+            `,
+                { replacements: [lastTransactionId], transaction },
+            );
+
+            await this.sequelize.query(
+                `INSERT INTO TempTransactionRowTable
+                                        SELECT * FROM transaction_row
+                                        WHERE transaction_id > ${lastTransactionId};`,
+                { transaction },
+            );
+
+            const closingEnd = new Date().getTime();
+
+            this.eventsGateway.sendClosingEvent(
+                'Dry Closing completed in ' +
+                    (closingEnd - closingStart) / 1000 +
+                    ' seconds, Total Days Closed: ' +
+                    totalDaysClosed +
+                    ', Total Months Closed: ' +
+                    totalMonthsClosed +
+                    ', Total Half Years Closed: ' +
+                    totalHalfYearsClosed +
+                    ', Total Years Closed: ' +
+                    totalYearsClosed,
+            );
+
+            throw new ValidationException({
+                ['transaction']: ['Data reverted due to dry run'],
+            });
+        }
+
+        const closingEnd = new Date().getTime();
+
+        this.eventsGateway.sendClosingEvent(
+            'Closing completed in ' + (closingEnd - closingStart) + ' seconds',
+        );
+
+        return previousData;
+    }
+}

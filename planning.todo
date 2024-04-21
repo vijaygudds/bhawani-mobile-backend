@@ -1,0 +1,15 @@
+Mandatory fields allowNull in models
+MIS to have MIS as account_type
+-- account and schemes and members mandatory values in models
+
+Maturity date to be saved at the time of account creation
+Scheme Saved to Accounts, OLD and New both
+Documents Manager
+File Attachments
+Closings
+Dues & Premiums
+BalanceSheet
+Digging
+VoucherNUmber
+GST Invoice Number
+

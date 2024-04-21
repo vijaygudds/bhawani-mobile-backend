@@ -1,0 +1,56 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { AfterHookParamsWithFiles } from 'src/qnatk/src/dto/Hooks.dto';
+import { TransactionService } from 'src/transaction/transaction.service';
+import { Transaction } from 'sequelize';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { Member } from 'src/models/Member';
+import { CreateMemberDTO } from './member-create.dto';
+import { AccountService } from 'src/account/account.service';
+
+@Injectable()
+export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
+    priority = 1;
+
+    constructor(
+        private transactionService: TransactionService,
+        private sequelize: Sequelize,
+        private accountService: AccountService,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: AfterHookParamsWithFiles<Member, CreateMemberDTO>,
+        transaction: Transaction,
+    ): Promise<AfterHookParamsWithFiles<Member, CreateMemberDTO>> {
+        await this.validateData(previousData.data, CreateMemberDTO);
+
+        console.log('creating member transaction');
+        const trans = this.transactionService.createNewTransaction(
+            3,
+            previousData.data.branch_id,
+            'NewMemberRegistrationAmount',
+            previousData.user.workingDate.toString(),
+            previousData.user.id,
+            false,
+            transaction,
+            previousData.modelInstance.id,
+        );
+        const debitAccount = await this.accountService.getAccountById(
+            previousData.data.debit_account_id,
+            transaction,
+        );
+        await trans.addDebitAccount(debitAccount.AccountNumber, 10);
+
+        await trans.addCreditAccount(
+            previousData.user.branch.Code + ' ADMISSION FEE',
+            10,
+        );
+
+        console.log('executing member transaction');
+        await trans.execute();
+        console.log('created member transaction');
+        return previousData;
+    }
+}

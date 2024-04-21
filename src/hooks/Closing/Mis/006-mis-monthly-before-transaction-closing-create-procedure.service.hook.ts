@@ -1,0 +1,211 @@
+import { Injectable } from '@nestjs/common';
+import { ActionExecuteParams, Hook } from 'src/qnatk/src';
+import { UserDTO } from '../../../dto/user-token.dto';
+import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
+import { Sequelize } from 'sequelize-typescript';
+import { HookNames } from '../../../dto/Hooks';
+import Closing from '../../../models/Closing';
+import { createTransactionProcedure } from '../../../helper/procedure-creator';
+
+@Hook(HookNames.BEFORE_TRANSACTION_BRANCH_CLOSING)
+@Injectable()
+export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
+    priority = 1;
+
+    constructor(private sequelize: Sequelize) {
+        super();
+    }
+
+    async execute(
+        previousData: ActionExecuteParams<Closing, any, UserDTO>,
+    ): Promise<any> {
+        const createdProcedure: string = createTransactionProcedure(
+            'ProcessMISAccountInterestPostingMonthly',
+            {
+                readFromTable: 'TempMISAccountsMonthlyClosing',
+                transaction: {
+                    creditSide: {
+                        transactionRows: [
+                            {
+                                fieldsMapping: [
+                                    {
+                                        transactionRowField: 'account_id',
+                                        tableField: 'mis_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'transaction_type_id',
+                                        tableField: 'int_transaction_type_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'staff_id',
+                                        value: previousData.user.id,
+                                    },
+                                    {
+                                        transactionRowField: 'amountCr',
+                                        tableField: 'PostInterest',
+                                        type: 'DECIMAL(10,2)',
+                                    },
+                                    {
+                                        transactionRowField: 'created_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'updated_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'branch_id',
+                                        tableField: 'branch_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'reference_account_id',
+                                        tableField: 'int_dr_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'accounts_in_side',
+                                        value: 1,
+                                    },
+                                    {
+                                        transactionRowField: 'side',
+                                        value: '"CR"',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_id',
+                                        tableField: 'mis_scheme_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'balance_sheet_id',
+                                        tableField: 'mis_balance_sheet_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_name',
+                                        tableField: 'mis_scheme_name',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                ],
+                            },
+                        ],
+                        isStatic: false,
+                    },
+                    debitSide: {
+                        transactionRows: [
+                            {
+                                fieldsMapping: [
+                                    {
+                                        transactionRowField: 'account_id',
+                                        tableField: 'int_dr_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'transaction_type_id',
+                                        tableField: 'int_transaction_type_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'staff_id',
+                                        value: previousData.user.id,
+                                    },
+                                    {
+                                        transactionRowField: 'amountDr',
+                                        tableField: 'PostInterest',
+                                        type: 'DECIMAL(10,2)',
+                                    },
+                                    {
+                                        transactionRowField: 'created_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'updated_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'branch_id',
+                                        tableField: 'branch_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'reference_account_id',
+                                        tableField: 'mis_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'accounts_in_side',
+                                        value: 1,
+                                    },
+                                    {
+                                        transactionRowField: 'side',
+                                        value: '"DR"',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_id',
+                                        tableField: 'int_dr_scheme_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'balance_sheet_id',
+                                        tableField: 'int_dr_balance_sheet_id',
+                                        type: 'INT',
+                                    },
+                                ],
+                            },
+                        ],
+                        isStatic: false,
+                    },
+                    singleTransaction: false,
+                    fieldMapping: [
+                        {
+                            transactionField: 'transaction_type_id',
+                            tableField: 'int_transaction_type_id',
+                            type: 'INT',
+                        },
+                        {
+                            transactionField: 'staff_id',
+                            value: previousData.user.id,
+                        },
+                        {
+                            transactionField: 'reference_id',
+                            tableField: 'mis_account_id',
+                            type: 'INT',
+                        },
+                        {
+                            transactionField: 'branch_id',
+                            tableField: 'branch_id',
+                        },
+                        {
+                            transactionField: 'narration',
+                            value: '"Interest posting in MIS Account Monthly"',
+                        },
+                        {
+                            transactionField: 'created_at',
+                            tableField: 'on_date',
+                            type: 'VARCHAR(20)',
+                        },
+                        {
+                            transactionField: 'updated_at',
+                            tableField: 'on_date',
+                            type: 'VARCHAR(20)',
+                        },
+                    ],
+                },
+            },
+        );
+
+        await this.sequelize.query(createdProcedure);
+
+        return previousData;
+    }
+}

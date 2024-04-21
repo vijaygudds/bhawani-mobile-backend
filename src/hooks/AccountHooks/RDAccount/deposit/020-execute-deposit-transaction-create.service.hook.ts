@@ -1,0 +1,82 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import {
+    AfterActionExecuteParams,
+    BeforeActionExecuteParams,
+} from 'src/qnatk/src/dto/Hooks.dto';
+import { TransactionService } from '../../../../transaction/transaction.service';
+import { AccountService } from '../../../../account/account.service';
+import { Transaction } from 'sequelize';
+import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
+import { TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import RDAccount from 'src/models/Accounts/RD/RDAccount';
+
+@Injectable()
+export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
+    priority = 2;
+
+    constructor(
+        private transactionService: TransactionService,
+        private sequelize: Sequelize,
+        private accountService: AccountService,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: BeforeActionExecuteParams<
+            RDAccount,
+            AccountDepositDataDTO,
+            UserDTO
+        >,
+        transaction: Transaction,
+    ): Promise<
+        AfterActionExecuteParams<RDAccount, AccountDepositDataDTO, UserDTO>
+    > {
+        console.log(
+            'previousData-deposit  Amount=> ',
+            previousData.data.Amount,
+        );
+        await this.validateData(previousData.data, AccountDepositDataDTO);
+        // console.log(
+        //     'previousModelInstance-deposit => ',
+        //     previousData.modelInstance,
+        // );
+        const narration = previousData.data.narration
+            ? previousData.data.narration
+            : TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT;
+        const trans = this.transactionService.createNewTransaction(
+            await this.transactionService.getTransactionTypeId(
+                TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
+            ),
+            previousData.user.branch_id,
+            narration,
+            previousData.user.workingDate.toString(),
+            previousData.user.id,
+            false,
+            transaction,
+            previousData.modelInstance.id,
+            previousData.data.transaction_reference_type,
+            previousData.data.transaction_reference,
+        );
+        // const debitAccount =
+        //     await this.accountService.getAccountByAccountNumber(
+        //         previousData.user.branch.Code + CASH_ACCOUNT,
+        //         transaction,
+        //     );
+        await trans.addDebitAccount(
+            previousData.data.debit_account.AccountNumber,
+            previousData.data.Amount,
+        );
+        await trans.addCreditAccount(
+            previousData.modelInstance.AccountNumber,
+            previousData.data.Amount,
+        );
+
+        await trans.execute();
+        await previousData.modelInstance.reload({ transaction });
+        return previousData;
+    }
+}

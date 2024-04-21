@@ -1,0 +1,87 @@
+import { IsNotEmpty, IsNumber, IsString } from 'class-validator';
+import { Transform } from 'class-transformer';
+
+export class SMAccountDataDTO {
+    @IsString()
+    @IsNotEmpty()
+    AccountNumber: string;
+
+    @IsNumber()
+    @IsNotEmpty()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    debit_account_id: number | null;
+
+    @IsNumber()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    Amount: number;
+
+    @IsNumber()
+    @IsNotEmpty()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    member_id: number | null;
+
+    @IsNumber()
+    @IsNotEmpty()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    staff_id: number | null;
+
+    @IsNumber()
+    @IsNotEmpty()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    scheme_id: number | null;
+
+    @IsNumber()
+    @IsNotEmpty()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    branch_id?: number | null;
+
+    @IsString()
+    @IsNotEmpty()
+    PAndLGroup: string | null;
+
+    @IsString()
+    @IsNotEmpty()
+    Group: string | null;
+
+    @IsString()
+    @IsNotEmpty()
+    Nominee: string | null;
+
+    @IsString()
+    @IsNotEmpty()
+    RelationWithNominee: string | null;
+
+    @IsString()
+    MinorNomineeParentName: string | null;
+
+    // @IsNumber()
+    // @IsNotEmpty()
+    // NomineeAge: number | null;
+
+    @IsString()
+    @IsNotEmpty()
+    scheme_name: string | null;
+
+    @IsString()
+    @IsNotEmpty()
+    scheme_type: string | null;
+
+    @IsString()
+    @IsNotEmpty()
+    scheme_sub_type: string | null;
+
+    @IsString()
+    scheme_json: string | null;
+}

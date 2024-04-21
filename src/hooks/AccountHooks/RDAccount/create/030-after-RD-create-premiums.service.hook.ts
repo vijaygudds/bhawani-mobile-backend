@@ -1,0 +1,100 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { AfterHookParamsWithFiles } from 'src/qnatk/src/dto/Hooks.dto';
+import { TransactionService } from '../../../../transaction/transaction.service';
+import { AccountService } from '../../../../account/account.service';
+import { Transaction } from 'sequelize';
+import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
+import { PREMIUM_COMMISSION } from 'src/dto/constants';
+import RDAccount from 'src/models/Accounts/RD/RDAccount';
+import { RDAccountCreateDataDTO } from './RD-account-create.dto';
+import Premium from 'src/models/Premium';
+import { InjectModel } from '@nestjs/sequelize';
+import { HelperService } from '../../../../helper/helper.service';
+import { AgentCadreService } from 'src/agents/agent-cadre.service';
+
+@Injectable()
+export class CreatePremiumsInTableOnRDAccountOnCreate extends BaseHook {
+    priority = 4;
+
+    constructor(
+        private transactionService: TransactionService,
+        private sequelize: Sequelize,
+        private accountService: AccountService,
+        private helperService: HelperService,
+        private agentCadreService: AgentCadreService,
+        @InjectModel(Premium) private premiumModel: typeof Premium,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: AfterHookParamsWithFiles<
+            RDAccount,
+            RDAccountCreateDataDTO
+        >,
+        transaction: Transaction,
+    ): Promise<AfterHookParamsWithFiles<RDAccount, RDAccountCreateDataDTO>> {
+        await this.validateData(previousData.data, RDAccountCreateDataDTO);
+        const applicableDateDay = new Date().getDate();
+
+        // set emi start dateSystem to applicableDateDay for nest month as start dateSystem
+        const today = this.helperService.dateSystem();
+        let emiStartDate = this.helperService.dateSystem(
+            new Date(
+                today.getFullYear(),
+                today.getMonth() + 1,
+                applicableDateDay,
+            ),
+        );
+
+        console.log('emiStartDate', emiStartDate);
+        console.log(
+            'previousData.modelInstance.scheme_json',
+            previousData.modelInstance.scheme_json,
+        );
+        // Get premium mode and other required details
+        const premiumMode = previousData.modelInstance.scheme_json
+            .PremiumMode as string;
+        const NumberOfPremiums = previousData.modelInstance.scheme_json
+            .NumberOfPremiums as number;
+        const AccountOpenningCommission = previousData.modelInstance.scheme_json
+            .AccountOpenningCommission as string;
+        const CollectorCommissionRate = previousData.modelInstance.scheme_json
+            .CollectorCommissionRate as string;
+        for (let i = 1; i <= NumberOfPremiums; i++) {
+            if (i > 0) {
+                emiStartDate = this.helperService.addPremiumModeInterval(
+                    emiStartDate,
+                    premiumMode,
+                );
+            }
+            await this.premiumModel.create(
+                {
+                    account_id: previousData.modelInstance.id,
+                    Amount: previousData.data.Amount,
+                    DueDate: emiStartDate.toString(),
+                    AgentCommissionPercentage:
+                        this.agentCadreService.getCommission(
+                            AccountOpenningCommission,
+                            PREMIUM_COMMISSION,
+                            i,
+                        ),
+
+                    AgentCollectionChargesPercentage:
+                        this.agentCadreService.getCommission(
+                            CollectorCommissionRate,
+                            PREMIUM_COMMISSION,
+                            i,
+                        ),
+                },
+                {
+                    transaction,
+                },
+            );
+        }
+
+        console.log('NumberOfPremiums => ', NumberOfPremiums);
+        return previousData;
+    }
+}

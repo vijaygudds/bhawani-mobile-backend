@@ -1,0 +1,199 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { AfterActionExecuteParams } from 'src/qnatk/src/dto/Hooks.dto';
+import { TransactionService } from '../../../../transaction/transaction.service';
+import { AccountService } from '../../../../account/account.service';
+import { Op, Transaction } from 'sequelize';
+import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
+import {
+    TRA_OTHER_AMOUNT_RECEIVED,
+    TRA_PENALTY_AMOUNT_RECEIVED,
+} from 'src/dto/constants';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
+import { InjectModel } from '@nestjs/sequelize';
+import Premium from 'src/models/Premium';
+import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
+import { HelperService } from 'src/helper/helper.service';
+import TransactionType from '../../../../models/TransactionType';
+
+@Injectable()
+export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
+    priority = 2;
+
+    constructor(
+        private transactionService: TransactionService,
+        private sequelize: Sequelize,
+        private accountService: AccountService,
+        private readonly helperService: HelperService,
+
+        @InjectModel(Premium) private premiumModel: typeof Premium,
+        @InjectModel(AccountTransactionRow)
+        private transactionRowModel: typeof AccountTransactionRow,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: AfterActionExecuteParams<
+            LoanAccount,
+            AccountDepositDataDTO,
+            UserDTO
+        >,
+        transaction: Transaction,
+    ): Promise<
+        AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
+    > {
+        console.log('file 3');
+        if (previousData.data.gstEntry) return previousData;
+
+        console.log('file 3 in');
+        console.log('previousData-PayPremium => ', previousData.data);
+        await this.validateData(previousData.data, AccountDepositDataDTO);
+        // console.log(
+        //     'previousModelInstance-deposit => ',
+        //     previousData.modelInstance,
+        // );
+        const paidEMI = await this.premiumModel.count({
+            where: {
+                account_id: previousData.modelInstance.id,
+                Paid: {
+                    [Op.ne]: 0,
+                },
+            },
+            transaction,
+        });
+        const emi = await this.premiumModel.findOne({
+            where: {
+                account_id: previousData.modelInstance.id,
+            },
+            attributes: ['Amount'],
+            transaction,
+        });
+        const rate = previousData.modelInstance.scheme_json.Interest;
+
+        const NumberOfPremiums = previousData.modelInstance.scheme_json
+            .NumberOfPremiums as number;
+
+        const tranPenaltyAndOtherAmtReceived =
+            (await this.transactionRowModel.findOne({
+                attributes: [
+                    [
+                        this.sequelize.fn(
+                            'SUM',
+                            this.sequelize.col('amountCr'),
+                        ),
+                        'crSum',
+                    ],
+                ],
+                include: [
+                    {
+                        model: TransactionType,
+                        as: 'transactionType',
+                        attributes: [],
+                        where: {
+                            name: [
+                                TRA_PENALTY_AMOUNT_RECEIVED,
+                                TRA_OTHER_AMOUNT_RECEIVED,
+                            ],
+                        },
+                    },
+                ],
+                where: {
+                    account_id: previousData.modelInstance.id,
+                },
+                transaction,
+            })) as AccountTransactionRow & { crSum: number };
+        console.log(
+            'tranPenaltyAndOtherAmtReceived===> ',
+            tranPenaltyAndOtherAmtReceived.dataValues.crSum,
+        );
+        const trGSTCharges = (await this.transactionRowModel.findOne({
+            attributes: [
+                [
+                    this.sequelize.fn('SUM', this.sequelize.col('amountCr')),
+                    'crSum',
+                ],
+            ],
+            include: [
+                {
+                    model: TransactionType,
+                    as: 'transactionType',
+                    attributes: [],
+                    where: {
+                        name: [
+                            'Visit Charge',
+                            'LEGAL NOTICE CHARGE RECEIVED',
+                            'CHEQUE RETURN CHARGES RECEIVED',
+                            'VECHICLE GODOWN RENT RECEIVED',
+                            'LEGAL EXPENSES RECEIVED',
+                            'LEGAL NOTICE SENT FOR BIKE AUCTION CHARGE RECEIVED',
+                            'FINAL RECOVERY NOTICE CHARGE RECEIVED',
+                            'CHEQUE RETURN NOTICE CHARGE RECEIVED',
+                            'SOCIETY NOTICE CHARGE RECEIVED',
+                            'INSURANCE PROCESSING FEES',
+                            'NACH REGISTRATION FEES CHARGE RECEIVED',
+                            'NACH TRANSACTION FILE CANCELING CHARGE RECEIVED',
+                            'NOC HANDLING CHARGE',
+                            'FILE CANCEL CHARGE RECEIVED',
+                            'PRINTING & STATIONERY CHARGE RECEIVED',
+                        ],
+                    },
+                },
+            ],
+            where: {
+                account_id: previousData.modelInstance.id,
+            },
+            transaction,
+        })) as AccountTransactionRow & { crSum: number };
+        console.log('trGSTCharges===> ', trGSTCharges.dataValues.crSum);
+
+        const interest = Math.floor(
+            (emi.Amount * NumberOfPremiums -
+                previousData.modelInstance.Amount) /
+                NumberOfPremiums,
+        );
+        console.log('NumberOfPremiums ===> ', NumberOfPremiums);
+        console.log(
+            'previousData.model.Amount ===> ',
+            previousData.modelInstance.Amount,
+        );
+        console.log('Interest ===> ', interest);
+        const premiumAmountAdjusted = paidEMI * emi.Amount;
+        console.log('PaidEMI ===> ', paidEMI);
+        console.log('Emi AMount ===> ', emi.Amount);
+        console.log('premiumAmountAdjusted ===> ', premiumAmountAdjusted);
+        let amountForPremiums =
+            previousData.modelInstance.CurrentBalanceCr -
+            tranPenaltyAndOtherAmtReceived.dataValues.crSum -
+            premiumAmountAdjusted;
+        amountForPremiums -= trGSTCharges.dataValues.crSum;
+        console.log('amountForPremiums ===> ', amountForPremiums);
+        const premiumsSubmitted = Math.floor(amountForPremiums / emi.Amount);
+        console.log('premiumsSubmitted ===> ', premiumsSubmitted);
+        if (premiumsSubmitted > 0) {
+            const premiumsToUpdate = await this.premiumModel.findAll({
+                where: {
+                    account_id: previousData.modelInstance.id,
+                    Paid: false,
+                },
+                order: [['id', 'ASC']],
+                limit: premiumsSubmitted,
+                transaction,
+            });
+
+            for (const premium of premiumsToUpdate) {
+                premium.PaidOn = this.helperService
+                    .dateSystem(previousData.modelInstance.createdAt)
+                    .getDate();
+                premium.Paid = 1;
+                await premium.save({
+                    transaction,
+                });
+            }
+        }
+        // throw new Error('vxcvjxclvjvlj');
+        return previousData;
+    }
+}

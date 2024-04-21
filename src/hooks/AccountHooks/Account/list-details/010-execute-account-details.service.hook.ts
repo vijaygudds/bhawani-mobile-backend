@@ -1,0 +1,45 @@
+import { Injectable } from '@nestjs/common';
+import {
+    BeforeActionExecuteParams,
+    ILACExecute,
+} from 'src/qnatk/src/dto/Hooks.dto';
+import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
+import { UserDTO } from 'src/dto/user-token.dto';
+import Account from '../../../../models/Account';
+import { InjectModel } from '@nestjs/sequelize';
+import { AccountTransactionRow } from '../../../../models/AccountTransactionRow';
+
+@Injectable()
+export class ExecuteAccountDetailsHook extends BaseHook {
+    priority = 1;
+
+    constructor(
+        @InjectModel(Account) private account: typeof Account,
+        @InjectModel(AccountTransactionRow)
+        private accountTransactionRow: typeof AccountTransactionRow,
+    ) {
+        super();
+    }
+
+    async execute(previousData: ILACExecute<UserDTO>) {
+        const account = await this.account.findOne({
+            include: ['agent', 'collector', 'premiums', 'member'],
+            where: {
+                id: previousData.fetchOptions.where['id'],
+            },
+        });
+
+        const lastTransaction = await this.accountTransactionRow.findOne({
+            where: {
+                account_id: account.id,
+            },
+            order: [['created_at', 'DESC']],
+            limit: 1,
+        });
+
+        return {
+            Account: account.toJSON(),
+            lastTransaction: lastTransaction.toJSON(),
+        };
+    }
+}

@@ -1,0 +1,239 @@
+import { ActionDTO, ActionListDTO } from '../qnatk/src';
+
+export const AccountActions: ActionListDTO = {
+    create: {
+        name: 'create',
+        mode: 'NoRecord',
+        label: 'Add New',
+        icon: 'add',
+        iconColor: 'red',
+        description: 'add new SM Account, and create related transactions',
+        ui: {
+            mode: 'form',
+            title: 'Create New SM Account',
+            message: 'Please fill the details',
+            okLabel: 'Add',
+            cancelLabel: 'Cancel',
+        },
+        abstract: true,
+        returnModel: false,
+    },
+    edit: {
+        name: 'edit',
+        label: 'Edit',
+        icon: 'edit',
+        description: 'Edit SM Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Edit SM Account',
+            message: 'Edit SM Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Save',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
+    deposit: {
+        name: 'deposit',
+        label: 'Deposit',
+        icon: 'add',
+        description: 'Deposit amount in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Deposit Amount',
+            message: 'Deposit Amount in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Deposit',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
+    withdrawal: {
+        name: 'withdrawal',
+        label: 'Withdrawal',
+        icon: 'add',
+        description: 'Withdrawal amount in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Withdrawal Amount',
+            message: 'Withdrawal Amount in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Withdrawal',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
+    statement: {
+        name: 'statement',
+        label: 'Statement',
+        icon: 'add',
+        description: 'Account Statement',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Account Statement',
+            message: 'Account Statement ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Statement',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {
+            id: 0, // not visible in any row
+        },
+    },
+    swaplock: {
+        name: 'swaplock',
+        label: {
+            lock: {
+                LockingStatus: false,
+            },
+            UnLock: {
+                LockingStatus: true,
+            },
+        },
+        icon: {
+            lock: {
+                LockingStatus: false,
+            },
+            lock_open: {
+                LockingStatus: true,
+            },
+        },
+        iconColor: {
+            red: {
+                LockingStatus: false,
+            },
+            green: {
+                LockingStatus: true,
+            },
+        },
+        description: 'Lock & Unlock Accounts',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Lock & Unlock Accounts',
+            message: 'Lock & Unlock Accounts ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Lock & Unlock Accounts',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
+    swapactive: {
+        name: 'swapactive',
+        label: {
+            Active: {
+                ActiveStatus: false,
+            },
+            InActive: {
+                ActiveStatus: true,
+            },
+        },
+        icon: {
+            unpublished: {
+                ActiveStatus: true,
+            },
+            publish: {
+                ActiveStatus: false,
+            },
+        },
+        iconColor: {
+            red: {
+                ActiveStatus: true,
+            },
+            green: {
+                ActiveStatus: false,
+            },
+        },
+        description: 'Activate & Deactivate Action Perfom on Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Active & Deactivate Account?',
+            message: 'Are you sure you want to Perfom this Action Account?',
+            okLabel: 'Deactivate',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            // is_active: true,
+        },
+        abstract: true,
+        returnModel: false,
+    },
+    swapmature: {
+        name: 'swapmature',
+        label: 'Mature',
+        icon: {
+            publish: {
+                MaturedStatus: false,
+            },
+            unpublished: {
+                MaturedStatus: true,
+            },
+        },
+        iconColor: {
+            red: {
+                MaturedStatus: true,
+            },
+            green: {
+                MaturedStatus: false,
+            },
+        },
+        description: 'Mature and UnMature Action perfom on Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Mark Mature & UnMature Account?',
+            message: 'Are you sure you want to perfom this action  on Account?',
+            okLabel: 'Mark Mature',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            // is_active: true,
+        },
+        abstract: true,
+        returnModel: false,
+    },
+
+    documents: {
+        name: 'documents',
+        label: 'Documents',
+        icon: 'add',
+        description: 'Manage Documents',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Add Documents',
+            message: 'Add Documents ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Add Documents',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
+
+    details: {
+        name: 'detail',
+        loadBy: 'id',
+        abstract: true,
+    } as ActionDTO,
+};

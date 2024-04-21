@@ -1,0 +1,235 @@
+import { Injectable } from '@nestjs/common';
+import { ActionExecuteParams, Hook } from 'src/qnatk/src';
+import { ClosingDailyDTO } from '../closing-daily-d-t.o';
+import { UserDTO } from '../../../dto/user-token.dto';
+import { Transaction } from 'sequelize';
+import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
+import { Sequelize } from 'sequelize-typescript';
+import { HookNames } from '../../../dto/Hooks';
+import Closing from '../../../models/Closing';
+import { TransactionService } from '../../../transaction/transaction.service';
+import {
+    INTEREST_RECEIVED_ON,
+    PENALTY_DUE_TO_LATE_PAYMENT_ON,
+    TRA_INTEREST_POSTING_IN_LOAN,
+    TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+} from '../../../dto/constants';
+
+@Hook(HookNames.BRANCH_LOAN_DAILY_CLOSING)
+@Injectable()
+export class DailyLoanCLosingCreateTempTables extends BaseHook {
+    priority = 1;
+
+    constructor(
+        private sequelize: Sequelize,
+        private transactionService: TransactionService,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: ActionExecuteParams<Closing, ClosingDailyDTO, UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
+        const onDate = previousData.data.closing_date;
+        const branch_id = previousData.data.branch_id;
+        const intTransactionTypeId =
+            await this.transactionService.getTransactionTypeId(
+                TRA_INTEREST_POSTING_IN_LOAN,
+            );
+        const pntTransactionTypeId =
+            await this.transactionService.getTransactionTypeId(
+                TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+            );
+
+        // todo panelty and grace from varchar to decimal and int
+
+        const sql = `
+        
+            SET @on_date = '${onDate}';
+            SET @branch_id = ${branch_id};
+            
+            -- DROP TABLE IF EXISTS TempLoanPremiumUpdate;
+    
+            -- Step 1: Create a temporary table for premium updates
+            
+            
+           
+            INSERT INTO TempLoanPremiumUpdate
+            SELECT 
+                NULL as id,
+                premiums.account_id AS account_id,
+                premiums.id AS premium_id,
+                accounts.AccountNumber AS AccountNumber,
+                accounts.extra_info->>'$.penalty' as account_penalty,
+                accounts.branch_id AS branch_id,
+                premiums.DueDate AS DueDate,
+                premiums.Amount AS Amount,
+                premiums.Paid AS Paid,
+                CASE
+                    -- if we have a penalty in the account, we will use that otherwise scheme penalty
+                    WHEN accounts.extra_info->'$.penalty' IS NOT NULL THEN CAST(accounts.extra_info->'$.penalty' AS DECIMAL(10, 2))
+                    WHEN accounts.scheme_json->>'$.panelty' = 'null' THEN NULL
+                    ELSE CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2))
+                END AS panelty,
+                CASE
+                    WHEN accounts.scheme_json->>'$.panelty_grace' = 'null' THEN NULL
+                    ELSE CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED)
+                END AS panelty_grace,
+                dealers.loan_panelty_per_day AS dealer_panelty_per_day,
+                premiums.PaneltyCharged AS PaneltyCharged,
+                premiums.PaneltyPosted AS PaneltyPosted,
+                CASE
+                    WHEN accounts.extra_info->>'$.penalty' != 'null' AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10, 2)) > 0 THEN ROUND(premiums.Amount * CAST(accounts.extra_info->'$.penalty' AS DECIMAL(10, 2)) / 100)
+                    WHEN accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0 THEN ROUND(premiums.Amount * CAST(accounts.scheme_json->'$.panelty' AS DECIMAL(10, 2)) / 100)
+                    ELSE LEAST(dealers.loan_panelty_per_day * 30, 300) -- Max penalty limit
+                END AS new_panelty_charged,
+                '${onDate}' as on_date
+            FROM premiums
+            JOIN accounts ON premiums.account_id = accounts.id
+            LEFT JOIN dealers ON accounts.dealer_id = dealers.id
+            WHERE 
+              DATE_ADD(premiums.DueDate, INTERVAL IF(accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0, IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0), 1) DAY) <= @on_date 
+              AND premiums.Paid = FALSE
+              AND premiums.PaneltyCharged = 0
+              AND accounts.branch_id = @branch_id
+              AND accounts.is_in_arbitration = FALSE
+              AND accounts.is_in_legal = FALSE
+             -- AND (accounts.LoanAgainstAccount_id IS NULL OR accounts.LoanAgainstAccount_id = 0)
+              AND (accounts.scheme_json->>'$.panelty' != 'null' OR dealers.loan_panelty_per_day > 0 )
+              AND accounts.ActiveStatus = TRUE
+              AND accounts.scheme_type = 'Loan';
+            
+            
+            
+            INSERT INTO TempLoanAccountsInterestPanelties
+            SELECT
+                NULL as id,
+                '${onDate}' as on_date,
+                ${intTransactionTypeId} as int_transaction_type_id,
+                ${pntTransactionTypeId} as pnt_transaction_type_id,
+                a.branch_id,
+                b.Code AS branch_code,
+                
+                a.id AS ln_account_id,
+                a.AccountNumber as ln_AccountNumber,
+                a.created_at as ln_created_at,
+                a.scheme_id as ln_scheme_id,
+                a.scheme_name as ln_scheme_name,
+                a.scheme_json->>'$.balance_sheet_id' as ln_balance_sheet_id,
+                
+                intr.id AS int_account_id,
+                intr.AccountNumber as int_AccountNumber,
+                intr.scheme_id as int_scheme_id,
+                intr.scheme_name as int_scheme_name,
+                intr.scheme_type as int_scheme_type,
+                intr.scheme_sub_type as int_scheme_sub_type,
+                intr.scheme_json->>'$.balance_sheet_id' as int_balance_sheet_id,
+                
+                pnt.id as pnt_account_id,
+                pnt.AccountNumber as pnt_AccountNumber,
+                pnt.scheme_id as pnt_scheme_id,
+                pnt.scheme_name as pnt_scheme_name,
+                pnt.scheme_type as pnt_scheme_type,
+                pnt.scheme_sub_type as pnt_scheme_sub_type,
+                pnt.scheme_json->>'$.balance_sheet_id' as pnt_balance_sheet_id,
+                
+                a.dealer_id,
+                d.name AS dealer_name,
+                a.scheme_json->>'$.Interest' as Interest,
+                a.Amount as LoanAmount,
+                a.scheme_json->>'$.NumberOfPremiums' as NumberOfPremiums,
+                a.scheme_json->>'$.ReducingOrFlatRate' as ReducingOrFlatRate,
+                CASE
+                    WHEN a.scheme_json->>'$.panelty' = 'null' THEN NULL
+                    ELSE CAST(a.scheme_json->>'$.panelty' AS DECIMAL(10, 2))
+                END AS panelty,
+                CASE
+                    WHEN a.scheme_json->>'$.panelty_grace' = 'null' THEN NULL
+                    ELSE CAST(a.scheme_json->>'$.panelty_grace' AS SIGNED)
+                END AS panelty_grace,
+                0 AS total_due_panelty,
+               psub.last_emi,
+                psub.next_due_date,
+                -- Calculating interest based on ReducingOrFlatRate
+                ROUND(
+                    CASE
+                        WHEN a.scheme_json->>'$.ReducingOrFlatRate' = 'Reducing' THEN 0
+                        WHEN a.account_type = 'Loan Against Deposit' THEN
+                            (a.Amount * a.scheme_json->'$.Interest' * (a.scheme_json->'$.NumberOfPremiums')) / 1200 / a.scheme_json->'$.NumberOfPremiums'
+                        WHEN a.scheme_json->>'$.ReducingOrFlatRate' = 'Flat' THEN
+                            (a.Amount * a.scheme_json->'$.Interest' * (a.scheme_json->'$.NumberOfPremiums' + 1)) / 1200 / a.scheme_json->'$.NumberOfPremiums'
+                        ELSE 0
+                    END
+                , 0) AS calculated_interest
+            FROM accounts a
+            JOIN (
+                        SELECT 
+                            account_id, 
+                           MAX(CASE WHEN Paid = 0 THEN DueDate ELSE NULL END) AS last_emi,
+                           MIN(CASE WHEN Paid = 0 AND DueDate > @on_date THEN DueDate ELSE NULL END) AS next_due_date
+                        FROM premiums
+                        WHERE DueDate = DATE(@on_date)
+                        GROUP BY account_id
+                    ) psub ON psub.account_id = a.id
+            JOIN branches b ON a.branch_id = b.id
+            LEFT JOIN accounts intr ON intr.AccountNumber = CONCAT(b.Code, ' ${INTEREST_RECEIVED_ON} ',a.scheme_name) AND intr.branch_id = a.branch_id
+            LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' ${PENALTY_DUE_TO_LATE_PAYMENT_ON} ',a.scheme_name) AND pnt.branch_id = a.branch_id
+            JOIN dealers d ON a.dealer_id = d.id
+            WHERE 
+                a.branch_id = @branch_id
+                AND a.is_in_arbitration = FALSE
+                AND a.is_in_legal = FALSE
+                AND a.scheme_type = 'Loan'
+                AND a.ActiveStatus = TRUE
+            ;
+
+            -- calculate recursive interest
+            CALL CalculateReducingInterest('${onDate}');
+              
+           -- update total_due_panelty
+           
+           UPDATE TempLoanAccountsInterestPanelties AS tl
+            INNER JOIN (
+                SELECT 
+                    account_id, 
+                    SUM(CASE 
+                            WHEN new_panelty_charged <> PaneltyPosted AND DueDate <= @on_date 
+                            THEN new_panelty_charged - PaneltyPosted 
+                            ELSE 0 
+                        END) AS total_due_panelty
+                FROM TempLoanPremiumUpdate
+                WHERE on_date = '${onDate}'
+                GROUP BY account_id
+            ) AS tp ON tl.ln_account_id = tp.account_id
+            SET tl.total_due_panelty = tp.total_due_panelty
+            WHERE tl.on_date = '${onDate}'
+            ;
+           
+           -- todo UPDATE penalties form above table here
+           
+        `;
+
+        const premiumUpdateSql = `
+        -- Step 3: Update the premiums table from the temporary table
+            UPDATE premiums
+            INNER JOIN TempLoanPremiumUpdate tpu ON premiums.id = tpu.premium_id
+            SET 
+            premiums.PaneltyCharged = tpu.new_panelty_charged,
+            premiums.PaneltyPosted = tpu.new_panelty_charged
+            WHERE tpu.on_date = '${onDate}'
+            ;
+        `;
+
+        await this.sequelize.query(sql, { transaction });
+
+        // if (!previousData.modelInstance.dry_run) {
+        await this.sequelize.query(premiumUpdateSql, { transaction });
+        // await this.sequelize.query(
+        //     `CALL ProcessLoanAccountsPanelty(${onDate})`,
+        //     { transaction },
+        // );
+        // }
+        return previousData;
+    }
+}

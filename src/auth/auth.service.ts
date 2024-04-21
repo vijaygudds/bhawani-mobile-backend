@@ -1,0 +1,187 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import Staff from '../models/Staff';
+import { JwtService } from '@nestjs/jwt';
+import QRolePermissions from '../qnatk/src/models/QRolePermissions';
+import QRoles from '../qnatk/src/models/QRoles';
+import { Member } from '../models/Member';
+import Agent from '../models/Agent';
+
+@Injectable()
+export class AuthService {
+    constructor(
+        @InjectModel(Staff) private staffModel: typeof Staff,
+        @InjectModel(Member) private memberModel: typeof Member,
+        @InjectModel(Agent) private agentModel: typeof Agent,
+        @InjectModel(QRoles) private qRolesModel: typeof QRoles,
+        @InjectModel(QRolePermissions)
+        private qRolePermissionsModel: typeof QRolePermissions,
+        private jwtService: JwtService,
+    ) {}
+
+    async adminLogin(username: string, password: string): Promise<any> {
+        const user = await this.staffModel.findOne({
+            include: ['branch'],
+            where: { username },
+        });
+
+        if (user && user.password === password) {
+            const { password, ...result } = user.get();
+
+            // Get current UTC dateSystem and time
+            const nowUtc = new Date();
+
+            // Convert to IST (UTC+5:30)
+            const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+            const workingDate = new Date(nowUtc.getTime() + istOffset);
+
+            // Format to MySQL dateSystem-only string "YYYY-MM-DD"
+            const year = workingDate.getUTCFullYear();
+            const month = workingDate.getUTCMonth() + 1; // getUTCMonth returns 0-11
+            const day = workingDate.getUTCDate();
+            const workingDateString = `${year}-${month
+                .toString()
+                .padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
+            const tokenData = {
+                ...result,
+                workingDate: workingDateString,
+            };
+
+            const token = this.jwtService.sign(tokenData);
+
+            const role = await this.qRolesModel.findOne({
+                where: { name: user.role },
+            });
+
+            const permissions = [];
+            if (role) {
+                const permissionsModel =
+                    await this.qRolePermissionsModel.findAll({
+                        include: ['entityAction'],
+                        where: { role_id: role.id, status: 1 },
+                    });
+
+                permissionsModel.forEach((permission) => {
+                    permissions.push(
+                        permission.entityAction.Action +
+                            ':' +
+                            permission.entityAction.BaseModel,
+                    );
+                });
+            }
+
+            return {
+                ...tokenData,
+                token,
+                workingDate: workingDateString,
+                permissions,
+                userType: 'admin',
+            };
+        }
+        throw new BadRequestException('Username or password is incorrect');
+    }
+
+    async dateChange(username: string, newDate: string): Promise<any> {
+        const user = await this.staffModel.findOne({
+            include: ['branch'],
+            where: { username },
+        });
+
+        const { password, ...result } = user.get();
+
+        const tokenData = {
+            ...result,
+            workingDate: newDate,
+        };
+
+        const token = this.jwtService.sign(tokenData);
+
+        return { ...tokenData, token, workingDate: newDate, userType: 'admin' };
+    }
+
+    async memberLogin(username: string, password: string): Promise<any> {
+        const member = await this.memberModel.findOne({
+            where: { username },
+        });
+
+        if (member && member.password === password) {
+            const { password, ...result } = member.get();
+
+            // Get current UTC dateSystem and time
+            const nowUtc = new Date();
+
+            // Convert to IST (UTC+5:30)
+            const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+            const workingDate = new Date(nowUtc.getTime() + istOffset);
+
+            // Format to MySQL dateSystem-only string "YYYY-MM-DD"
+            const year = workingDate.getUTCFullYear();
+            const month = workingDate.getUTCMonth() + 1; // getUTCMonth returns 0-11
+            const day = workingDate.getUTCDate();
+            const workingDateString = `${year}-${month
+                .toString()
+                .padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
+            const tokenData = {
+                ...result,
+                workingDate: workingDateString,
+            };
+
+            const token = this.jwtService.sign(tokenData);
+            const permissions = [];
+
+            return {
+                ...tokenData,
+                token,
+                workingDate: workingDateString,
+                permissions,
+                userType: 'member',
+            };
+        }
+        throw new BadRequestException('Username or password is incorrect');
+    }
+
+    async agentLogin(username: string, password: string): Promise<any> {
+        const agent = await this.agentModel.findOne({
+            include: ['member'],
+            where: { username },
+        });
+
+        if (agent && agent.password === password) {
+            const { password, ...result } = agent.get();
+
+            // Get current UTC dateSystem and time
+            const nowUtc = new Date();
+
+            // Convert to IST (UTC+5:30)
+            const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+            const workingDate = new Date(nowUtc.getTime() + istOffset);
+
+            // Format to MySQL dateSystem-only string "YYYY-MM-DD"
+            const year = workingDate.getUTCFullYear();
+            const month = workingDate.getUTCMonth() + 1; // getUTCMonth returns 0-11
+            const day = workingDate.getUTCDate();
+            const workingDateString = `${year}-${month
+                .toString()
+                .padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
+            const tokenData = {
+                ...result,
+                workingDate: workingDateString,
+            };
+
+            const token = this.jwtService.sign(tokenData);
+            const permissions = [];
+
+            return {
+                ...tokenData,
+                token,
+                workingDate: workingDateString,
+                permissions,
+                userType: 'agent',
+            };
+        }
+        throw new BadRequestException('Username or password is incorrect');
+    }
+}

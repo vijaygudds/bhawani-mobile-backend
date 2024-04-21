@@ -1,0 +1,56 @@
+import { ActionListDTO } from '../qnatk/src';
+
+export const LoanAccountExtraActions: ActionListDTO = {
+    forClose: {
+        name: 'forClose',
+        label: 'forClose',
+        icon: 'add',
+        description: 'ForClose Amount Deposit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'forClose Amount',
+            message: 'ForClose Amount Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'forClose',
+        },
+        returnModel: false,
+        condition: {},
+    },
+    penalty: {
+        name: 'penalty',
+        label: 'penalty',
+        icon: 'add',
+        description: 'Penalty Amount Deposit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'penalty Amount',
+            message: 'Penalty Amount Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'penalty',
+        },
+        returnModel: false,
+        condition: {},
+    },
+    guarantor: {
+        name: 'guarantor',
+        label: 'Guarantor',
+        icon: 'add',
+        description: 'Manage Guarantor',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Add Guarantor',
+            message: 'Add Guarantor ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Add Guarantor',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
+};

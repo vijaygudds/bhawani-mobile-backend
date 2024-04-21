@@ -1,0 +1,56 @@
+import { ActionListDTO } from '../qnatk/src';
+
+export const TeleCallerActions: ActionListDTO = {
+    create: {
+        name: 'create',
+        mode: 'NoRecord',
+        label: 'Add New TeleCaller',
+        icon: 'add',
+        iconColor: 'red',
+        description: 'add New TeleCaller',
+        ui: {
+            mode: 'form',
+            title: 'Add New TeleCaller',
+            message: 'Please fill the details',
+            okLabel: 'Add',
+            cancelLabel: 'Cancel',
+        },
+
+        returnModel: false,
+    },
+    edit: {
+        name: 'edit',
+        label: 'Edit',
+        icon: 'edit',
+        description: 'Edit TeleCaller',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Edit TeleCaller',
+            message: 'Edit TeleCaller ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Save',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
+    csvImport: {
+        name: 'csvImport',
+        label: 'Associate Account',
+        icon: 'import_export',
+        description: 'CSV Importer',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'CSV Importer',
+            message: 'CSV Importer ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Save',
+        },
+        condition: {},
+        returnModel: false,
+    },
+};

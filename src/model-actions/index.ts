@@ -1,0 +1,114 @@
+import { ActionListDTO } from '../qnatk/src';
+import { BranchActions } from './branch-actions';
+import { MemberActions } from './member-actions';
+import { SchemeActions } from './scheme-actions';
+import { StaffActions } from './staff-actions';
+import { AccountActions } from './account-actions';
+import { LoanAccountExtraActions } from './loan-account-actions';
+import { PendingLoanAccountExtraActions } from './pending-loan-account-actions';
+import { ClosingActions } from './closing-actions';
+import { SavingAccountExtraActions } from './saving-account-actions';
+import { ItemActions } from './stock/item-actions';
+import { CategoryActions } from './stock/Category-actions';
+import { ContainerTypeAction } from './stock/container-type-actions';
+import { ContainerAction } from './stock/container-actions';
+import { ContainerRowAction } from './stock/container-row-actions';
+import { SupplierActions } from './memorandum/supplier-actions';
+import { DefaultAccountExtraActions } from './default-account-actions';
+import { BalanceSheetActions } from './balancesheet-actions';
+import { AgentCadreActions } from './agent-cadre-actions';
+import { ContentFileActions } from './contentfile-actions';
+import { AgentActions } from './agent-actions';
+import { DealerActions } from './dealer-actions';
+import { DocumentActions } from './Document-actions';
+import { QEntityActionsActions } from '../qnatk/src/models/qentity-actions-actions';
+import { EmployeeActions } from './employee-actions';
+import { MemberInsuranceActions } from './member-insurance-actions';
+import { AccountDocumentsActions } from './Account-Document-actions';
+import { AgentGuarantorActions } from './agent-guarantor-actions';
+import { AccountGuarantorActions } from './account-guarantor-actions';
+import { AccountTransactionActions } from './account-transaction-actions';
+import { DepositAccountExtraActions } from './deposit-account-actions';
+import { StockTransactionActions } from './stock/stockTransaction-actions';
+import { BankActions } from './bank-actions';
+import { BankBranchActions } from './bank-branch-actions';
+import { ShareActions } from './share-actions';
+import { LegalCaseActions } from './legalcase-actions';
+import { LegalCaseHearingActions } from './legalcase-hearing-actions';
+import { SurrenderBikeAndLegalActions } from './BikeAndlegal-actions';
+import { CircularActions } from './circular-actions';
+import { PolicyActions } from './policy-actions';
+import { BranchGodownActions } from './branch-godown-actions';
+import { BhawaniConfigActions } from './bhawani-config-actions';
+import { MoActions } from './mo-actions';
+import { RoActions } from './ro-actions';
+import { TeleCallerActions } from './telecaller-actions';
+import { TeleCallerHistoryActions } from './telecaller-history-actions';
+import { MoAndRoActions } from './mo-and-ro-actions';
+
+export const ModelActions: Record<string, ActionListDTO> = {
+    QEntityActions: QEntityActionsActions,
+    Member: MemberActions,
+    Staff: StaffActions,
+    BalanceSheet: BalanceSheetActions,
+    Branch: BranchActions,
+    AgentCadre: AgentCadreActions,
+    ContentFile: ContentFileActions,
+    DDSScheme: SchemeActions,
+    SavingScheme: SchemeActions,
+    CurrentScheme: SchemeActions,
+    FDScheme: SchemeActions,
+    MisScheme: SchemeActions,
+    LoanScheme: SchemeActions,
+    DefaultScheme: SchemeActions,
+    RDScheme: SchemeActions,
+    SMAccount: AccountActions,
+    Account: AccountActions,
+    DefaultAccount: { ...AccountActions, ...DefaultAccountExtraActions },
+    SavingAccount: { ...AccountActions, ...SavingAccountExtraActions },
+    CurrentAccount: AccountActions,
+    RDAccount: { ...AccountActions, ...DepositAccountExtraActions },
+    DDSAccount: { ...AccountActions, ...DepositAccountExtraActions },
+    FDAccount: { ...AccountActions, ...DepositAccountExtraActions },
+    MISAccount: { ...AccountActions, ...DepositAccountExtraActions },
+    LoanAccount: { ...AccountActions, ...LoanAccountExtraActions },
+    PendingLoanAccount: {
+        ...AccountActions,
+        ...PendingLoanAccountExtraActions,
+    },
+    Closing: ClosingActions,
+    //Stock Actions
+    Items: ItemActions,
+    Category: CategoryActions,
+    ContainerType: ContainerTypeAction,
+    Container: ContainerAction,
+    ContainerRow: ContainerRowAction,
+    StockTransaction: StockTransactionActions,
+    // StockMember: StockMemberActions,
+    // Memorandum Actions
+    Supplier: SupplierActions,
+    Agent: AgentActions,
+    Dealer: DealerActions,
+    Document: DocumentActions,
+    AccountDocuments: AccountDocumentsActions,
+    Employee: EmployeeActions,
+    MemberInsurance: MemberInsuranceActions,
+    AgentGuarantor: AgentGuarantorActions,
+    AccountGuarantors: AccountGuarantorActions,
+    AccountTransaction: AccountTransactionActions,
+    Bank: BankActions,
+    BankBranch: BankBranchActions,
+    Share: ShareActions,
+    LegalCase: LegalCaseActions,
+    LegalCaseHearing: LegalCaseHearingActions,
+    BikeLegal: SurrenderBikeAndLegalActions,
+    Circular: CircularActions,
+    Policy: PolicyActions,
+    Godown: BranchGodownActions,
+    BhawaniConfig: BhawaniConfigActions,
+    MoAndRo: MoAndRoActions,
+    Mo: { ...MoAndRoActions, ...MoActions },
+    Ro: { ...MoAndRoActions, ...RoActions },
+    TeleCaller: TeleCallerActions,
+    TeleCallerAccountHistory: TeleCallerHistoryActions,
+};

@@ -1,0 +1,245 @@
+import { Injectable } from '@nestjs/common';
+import { ActionExecuteParams, Hook } from 'src/qnatk/src';
+import { ClosingDailyDTO } from '../closing-daily-d-t.o';
+import { UserDTO } from '../../../dto/user-token.dto';
+import { Transaction } from 'sequelize';
+import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
+import { Sequelize } from 'sequelize-typescript';
+import { HookNames } from '../../../dto/Hooks';
+import Closing from '../../../models/Closing';
+import { TransactionService } from '../../../transaction/transaction.service';
+import {
+    INTEREST_PAID_ON,
+    TRA_INTEREST_POSTING_IN_MIS_ACCOUNT,
+} from '../../../dto/constants';
+
+@Hook(HookNames.BRANCH_MIS_DAILY_CLOSING)
+@Injectable()
+export class DailyMISCLosingCreateTempTables extends BaseHook {
+    priority = 1;
+
+    constructor(
+        private sequelize: Sequelize,
+        private transactionService: TransactionService,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: ActionExecuteParams<Closing, ClosingDailyDTO, UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
+        const onDate = previousData.data.closing_date;
+        const branch_id = previousData.data.branch_id;
+        const transactionTypeId =
+            await this.transactionService.getTransactionTypeId(
+                TRA_INTEREST_POSTING_IN_MIS_ACCOUNT,
+            );
+
+        const sql = `
+            SET @on_date = '${onDate}';
+            SET @branch_id = ${branch_id};
+            
+            -- Step 1: Select MIS Accounts for Interest Provision
+           
+
+            INSERT INTO TempMISAccountsDailyClosing
+            SELECT
+                NULL as id,
+                '${onDate}' as on_date,
+                ${transactionTypeId} as int_transaction_type_id,
+                ${transactionTypeId} as sb_transaction_type_id,
+                a.branch_id,
+                b.Code AS branch_code,
+                
+                a.id AS mis_account_id,
+                a.AccountNumber as mis_AccountNumber,
+                a.created_at as mis_created_at,
+                a.scheme_id as mis_scheme_id,
+                a.scheme_name as mis_scheme_name,
+                a.scheme_type as mis_scheme_type,
+                a.scheme_sub_type as mis_scheme_sub_type,
+                a.scheme_json->>'$.balance_sheet_id' as mis_balance_sheet_id,
+                a.scheme_json->>'$.mis_interest_posting' as mis_interest_posting_mode,
+
+                int_dr.id AS int_dr_account_id,
+                int_dr.AccountNumber as int_dr_AccountNumber,
+                int_dr.scheme_id as int_dr_scheme_id,
+                int_dr.scheme_name as int_dr_scheme_name,
+                int_dr.scheme_type as int_dr_scheme_type,
+                int_dr.scheme_sub_type as int_dr_scheme_sub_type,
+                int_dr.scheme_json->>'$.balance_sheet_id' as int_dr_balance_sheet_id,
+                
+                sb_cr.id AS sb_cr_account_id,
+                sb_cr.AccountNumber as sb_cr_AccountNumber,
+                sb_cr.scheme_id as sb_cr_scheme_id,
+                sb_cr.scheme_name as sb_cr_scheme_name,
+                sb_cr.scheme_type as sb_cr_scheme_type,
+                sb_cr.scheme_sub_type as sb_cr_scheme_sub_type,
+                sb_cr.scheme_json->>'$.balance_sheet_id' as sb_cr_balance_sheet_id,
+                
+                a.CurrentInterest,
+                0 AS firstInterestPost,
+                0 AS currentCalculateInterest,
+                0 AS PostInterest,
+                a.LastCurrentInterestUpdatedAt,
+                a.MaturedStatus,
+                a.maturity_date AS maturity_date,
+                a.intrest_to_account_id,
+                a.Amount,
+                a.scheme_json->>'$.Interest' as Interest,
+                DATEDIFF(@on_date, a.LastCurrentInterestUpdatedAt) AS interest_days,
+                MONTH(@on_date) as current_month,
+                DAY(@on_date) as current_day,
+                (DATE(a.maturity_date) = DATE_ADD(DATE('${onDate}'), INTERVAL 1 DAY)) AS is_maturing -- True if account has matured
+            FROM accounts a
+            JOIN branches b ON a.branch_id = b.id
+            LEFT JOIN accounts int_dr ON int_dr.AccountNumber = CONCAT(b.Code, ' ${INTEREST_PAID_ON} ',a.scheme_name) AND int_dr.branch_id = a.branch_id
+            LEFT JOIN accounts sb_cr ON sb_cr.id = a.intrest_to_account_id
+            WHERE a.account_type = 'MIS' 
+              AND a.MaturedStatus = FALSE
+              AND a.branch_id = @branch_id
+              AND a.DefaultAC = 0 
+              AND a.created_at < '${onDate}'
+              AND 
+                (DATEDIFF(DATE(a.maturity_date), DATE_ADD(@on_date, INTERVAL 1 DAY)) = 0 
+                -- OR 
+                --     (
+                --         DATEDIFF(@on_date, a.LastCurrentInterestUpdatedAt) > 0 
+                --         -- AND
+                --         -- DATEDIFF(@on_date, a.LastCurrentInterestUpdatedAt) % 365 = 0
+                --     )
+                ) -- Maturity date condition
+                   
+            ;
+            
+            -- Step 2.1: Calculate Interest Provision for MIS Accounts Monthly
+            UPDATE TempMISAccountsDailyClosing
+            
+            SET interest_days = CASE
+                WHEN interest_days >= 30 THEN 30
+                WHEN current_month = 2 AND interest_days >= current_day THEN 30
+                ELSE interest_days + 1
+                END,
+                    
+                currentCalculateInterest = IFNULL (ROUND(
+                    CASE
+                    WHEN interest_days = 30 THEN (Amount * Interest / 1200)
+                    ELSE (Amount * Interest * interest_days / 36500)
+                    END, 0),0),
+                CurrentInterest = IFNULL ( ROUND(
+                        CurrentInterest + 
+                CASE
+                WHEN interest_days = 30 THEN (Amount * Interest / 1200)
+                ELSE (Amount * Interest * interest_days / 36500)
+                END, 0),0),
+                
+            LastCurrentInterestUpdatedAt = @on_date
+            WHERE 
+                on_date = '${onDate}'
+            AND
+                mis_interest_posting_mode = 'Monthly'   
+            ;
+            
+            -- Step 2.2: Calculate Interest Provision for MIS Accounts Quarterly
+            UPDATE TempMISAccountsDailyClosing
+            
+            SET interest_days = CASE
+                WHEN interest_days >= 90 THEN 90
+                WHEN current_month = 2 AND interest_days >= current_day THEN 90
+                ELSE interest_days + 1
+                END,
+                    
+                currentCalculateInterest = IFNULL (ROUND(
+                    CASE
+                    WHEN interest_days = 90 THEN 3 * (Amount * Interest / 1200)
+                    ELSE (Amount * Interest * interest_days / 36500)
+                    END, 0),0),
+                CurrentInterest = IFNULL ( ROUND(
+                        CurrentInterest + 
+                CASE
+                WHEN interest_days = 90 THEN 3 * (Amount * Interest / 1200)
+                ELSE (Amount * Interest * interest_days / 36500)
+                END, 0),0),
+                
+            LastCurrentInterestUpdatedAt = @on_date
+            WHERE 
+                on_date = '${onDate}'
+            AND
+                mis_interest_posting_mode = 'Quarterly'   
+                ;
+            
+            -- Step 2.3: Calculate Interest Provision for MIS Accounts Half-Yearly
+            UPDATE TempMISAccountsDailyClosing
+            
+            SET interest_days = CASE
+                WHEN interest_days >= 180 THEN 180
+                WHEN current_month = 2 AND interest_days >= current_day THEN 180
+                ELSE interest_days + 1
+                END,
+                    
+                currentCalculateInterest = IFNULL (ROUND(
+                    CASE
+                    WHEN interest_days = 180 THEN 6 * (Amount * Interest / 1200)
+                    ELSE (Amount * Interest * interest_days / 36500)
+                    END, 0),0),
+                CurrentInterest = IFNULL ( ROUND(
+                        CurrentInterest + 
+                CASE
+                WHEN interest_days = 180 THEN 6 * (Amount * Interest / 1200)
+                ELSE (Amount * Interest * interest_days / 36500)
+                END, 0),0),
+                
+            LastCurrentInterestUpdatedAt = @on_date
+            WHERE 
+                on_date = '${onDate}'
+            AND
+                mis_interest_posting_mode = 'Half-Yearly'   
+                ;
+            
+            -- Step 3: Get First Interest Post In MIS Accounts
+            UPDATE TempMISAccountsDailyClosing
+            SET 
+                firstInterestPost = IFNULL(
+                    (SELECT tr.amountCr 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = mis_account_id
+                    AND on_date = '${onDate}' 
+                    AND tr.transaction_type_id = ${transactionTypeId} 
+                    ORDER BY tr.id ASC 
+                    LIMIT 1),
+                    0
+                ),
+            PostInterest = (currentCalculateInterest - firstInterestPost)
+            WHERE on_date = '${onDate}';                       
+        `;
+
+        // TODO create procedure to revert provision for matured accounts
+        // TODO Mark accounts as matured
+
+        await this.sequelize.query(sql, { transaction });
+
+        const markAccountsMatured: string = `
+        UPDATE accounts a
+        JOIN TempMISAccountsDailyClosing tfadc ON a.id = tfadc.mis_account_id
+        SET a.MaturedStatus = 1
+        WHERE 
+            tfadc.is_maturing = 1
+        AND
+            tfadc.on_date = '${onDate}'
+        ;
+    `;
+
+        await this.sequelize.query(markAccountsMatured, {
+            transaction,
+        });
+
+        await this.sequelize.query(
+            `CALL ProcessMISAccountInterestPostingToAccountsTransactionsDaily('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        return previousData;
+    }
+}
