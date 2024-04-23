@@ -123,6 +123,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
                                       DATE_ADD(rp.DueDate, INTERVAL 1 DAY),
                                       DATE_ADD(LAST_DAY(rp.DueDate), INTERVAL 1 DAY))
                    AND p2.premium_id <= rp.premium_id
+                   AND on_date = '${onDate}'
                    ) AS new_paid_count
             FROM RankedPremiums rp
         )
@@ -189,6 +190,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
                 FROM TEMP_PREMIUMS mp
                 WHERE mp.account_id = a.id
                 AND mp.DueDate <= '${onDate}'
+                AND mp.PaidOn <= '${onDate}'
                 AND mp.on_date = '${onDate}'
             ) AS MaxPaid,
             a.scheme_json->>'$.Interest' as applicable_percentage,
@@ -201,7 +203,8 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
             0 as interest,
             0 as xLoop,
             IF(a.scheme_json->>'$.PremiumMode' = 'Y',1,12) as int_duration,
-            1 as i
+            1 as i,
+            0 AS is_negative
         FROM accounts a
         INNER JOIN branches b ON a.branch_id = b.id
         LEFT JOIN TEMP_PREMIUMS p ON a.id = p.account_id AND p.Paid >= 1 AND p.on_date = '${onDate}'
@@ -313,17 +316,32 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
         );
 
         await this.sequelize.query(
-            `UPDATE TempRDDailyClosing trc SET trc.interest_due = trc.interest - trc.previously_paid_interest WHERE trc.on_date = '${onDate}';`,
+            `
+            UPDATE TempRDDailyClosing trc SET trc.interest_due = ROUND(trc.interest - trc.previously_paid_interest, 0) WHERE trc.on_date = '${onDate}';
+            
+            UPDATE TempRDDailyClosing trc
+            SET 
+                trc.is_negative = 1,
+                trc.interest_due = ABS(trc.interest_due)
+            WHERE 
+                trc.interest_due < 0 
+                AND     
+                trc.on_date = '${onDate}';
+            `,
             {
                 transaction,
             },
         );
 
         await this.sequelize.query(markAccountsMature, { transaction });
-        // await this.sequelize.query(
-        //     `CALL ProcessRDInterestTransactions('${onDate}')`,
-        //     { transaction },
-        // );
+        await this.sequelize.query(
+            `CALL ProcessRDInterestPositiveTransaction('${onDate}')`,
+            { transaction },
+        );
+        await this.sequelize.query(
+            `CALL ProcessRDInterestNegativeTransaction('${onDate}')`,
+            { transaction },
+        );
         return previousData;
     }
 }

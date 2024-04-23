@@ -75,7 +75,7 @@ export class TODO extends BaseHook {
             // 'FD',
             // 'Loan',
             // 'MIS',
-            // 'RD',
+            'RD',
             // 'Saving',
             // 'Current',
         ];

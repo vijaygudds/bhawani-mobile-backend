@@ -36,23 +36,38 @@ export class CreatePremiumsInTableOnDDSAccountOnCreate extends BaseHook {
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<DDSAccount, DDSAccountCreateDataDTO>> {
         await this.validateData(previousData.data, DDSAccountCreateDataDTO);
-        const applicableDateDay = new Date().getDate();
+        // const applicableDateDay = new Date().getDate();
+        const applicableDate = previousData.user.workingDate;
+        const dayOfMonth = new Date(applicableDate);
+        const applicableDateDay = dayOfMonth.getDate();
+        // const applicableDateDay = applicableDate.getDate();
+        // console.log('applicableDateDay current', new Date().getDate());
+        console.log('applicableDate', applicableDate);
+        console.log('Full Year applicableDate', applicableDate.getFullYear());
+        console.log('Month applicableDate', applicableDate.getMonth() + 1);
+        console.log('dayOfMonth', dayOfMonth);
+        console.log('applicableDateDay user date', applicableDateDay);
 
-        // set emi start dateSystem to applicableDateDay for nest month as start dateSystem
         const today = this.helperService.dateSystem();
+        // console.log('Today Year ', today.getFullYear());
+        // console.log('Today Month ', today.getMonth());
+        // set emi start dateSystem to applicableDateDay for nest month as start dateSystem
+        // let emiStartDate = this.helperService.dateSystem(
+        //     new Date(today.getFullYear(), today.getMonth() + 1, applicableDate),
+        // );
         let emiStartDate = this.helperService.dateSystem(
             new Date(
-                today.getFullYear(),
-                today.getMonth() + 1,
+                applicableDate.getFullYear(),
+                applicableDate.getMonth(),
                 applicableDateDay,
             ),
         );
 
         console.log('emiStartDate', emiStartDate);
-        console.log(
-            'previousData.modelInstance.scheme_json',
-            previousData.modelInstance.scheme_json,
-        );
+        // console.log(
+        //     'previousData.modelInstance.scheme_json',
+        //     previousData.modelInstance.scheme_json,
+        // );
         // Get premium mode and other required details
         const premiumMode = previousData.modelInstance.scheme_json
             .PremiumMode as string;
@@ -68,9 +83,12 @@ export class CreatePremiumsInTableOnDDSAccountOnCreate extends BaseHook {
                     emiStartDate,
                     premiumMode,
                 );
+                console.log('emiStartDate loop', emiStartDate);
             }
             await this.premiumModel.create(
                 {
+                    created_at: previousData.user.workingDate.toString(),
+                    updated_at: previousData.user.workingDate.toString(),
                     account_id: previousData.modelInstance.id,
                     Amount: previousData.data.Amount,
                     DueDate: emiStartDate.toString(),

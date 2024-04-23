@@ -66,8 +66,8 @@ export class DDSDailyCLosingSetup extends BaseHook {
             CREATE TABLE IF NOT EXISTS TempDDSDailyClosing (
                 id INT NOT NULL AUTO_INCREMENT,
                 on_date VARCHAR(20),
-                interest_posting_transaction_type_id INT,
-                excess_amount_revert_transaction_type_id INT,
+                interest_transaction_type_id INT,
+                revert_transaction_type_id INT,
                 branch_id INT,
                 branch_code VARCHAR(10),
                 
@@ -107,13 +107,15 @@ export class DDSDailyCLosingSetup extends BaseHook {
                 xLoop INT,
                 int_duration INT,
                 i INT,
+                is_negative TINYINT,
                 PRIMARY KEY (id)
             ) ${engine};`;
 
-        const createdProcedure: string = createTransactionProcedure(
-            'ProcessDDSInterestTransactions',
+        const createdProcedurePositive: string = createTransactionProcedure(
+            'ProcessDDSInterestTransactionsPositive',
             {
                 readFromTable: 'TempDDSDailyClosing',
+                additionalConditions: 'is_negative = 0',
                 transaction: {
                     creditSide: {
                         transactionRows: [
@@ -127,7 +129,8 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'transaction_type_id',
-                                        tableField: 'transaction_type_id',
+                                        tableField:
+                                            'interest_transaction_type_id',
                                         type: 'INT',
                                     },
                                     {
@@ -200,7 +203,8 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'transaction_type_id',
-                                        tableField: 'transaction_type_id',
+                                        tableField:
+                                            'interest_transaction_type_id',
                                         type: 'INT',
                                     },
                                     {
@@ -260,7 +264,7 @@ export class DDSDailyCLosingSetup extends BaseHook {
                     fieldMapping: [
                         {
                             transactionField: 'transaction_type_id',
-                            tableField: 'transaction_type_id',
+                            tableField: 'interest_transaction_type_id',
                             type: 'INT',
                         },
                         {
@@ -294,10 +298,198 @@ export class DDSDailyCLosingSetup extends BaseHook {
                 },
             },
         );
+        const createdProcedureNegative: string = createTransactionProcedure(
+            'ProcessDDSInterestTransactionsNegative',
+            {
+                readFromTable: 'TempDDSDailyClosing',
+                additionalConditions: 'is_negative = 1',
+                transaction: {
+                    debitSide: {
+                        transactionRows: [
+                            {
+                                fieldsMapping: [
+                                    {
+                                        transactionRowField: 'account_id',
+                                        tableField: 'cr_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'transaction_type_id',
+                                        tableField:
+                                            'revert_transaction_type_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'staff_id',
+                                        value: previousData.user.id,
+                                    },
+                                    {
+                                        transactionRowField: 'amountDr',
+                                        tableField: 'interest_due',
+                                        type: 'DECIMAL(10,2)',
+                                    },
+                                    {
+                                        transactionRowField: 'created_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'updated_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'branch_id',
+                                        tableField: 'branch_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'reference_account_id',
+                                        tableField: 'cr_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'accounts_in_side',
+                                        value: 1,
+                                    },
+                                    {
+                                        transactionRowField: 'side',
+                                        value: '"DR"',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_id',
+                                        tableField: 'cr_scheme_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'balance_sheet_id',
+                                        tableField: 'cr_balance_sheet_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_name',
+                                        tableField: 'cr_scheme_name',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                ],
+                            },
+                        ],
+                        isStatic: false,
+                    },
+                    creditSide: {
+                        transactionRows: [
+                            {
+                                fieldsMapping: [
+                                    {
+                                        transactionRowField: 'account_id',
+                                        tableField: 'dr_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'transaction_type_id',
+                                        tableField:
+                                            'revert_transaction_type_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'staff_id',
+                                        value: previousData.user.id,
+                                    },
+                                    {
+                                        transactionRowField: 'amountCr',
+                                        tableField: 'interest_due',
+                                        type: 'DECIMAL(10,2)',
+                                    },
+                                    {
+                                        transactionRowField: 'created_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'updated_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'branch_id',
+                                        tableField: 'branch_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'reference_account_id',
+                                        tableField: 'cr_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'accounts_in_side',
+                                        value: 1,
+                                    },
+                                    {
+                                        transactionRowField: 'side',
+                                        value: '"CR"',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_id',
+                                        tableField: 'dr_scheme_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'balance_sheet_id',
+                                        tableField: 'dr_balance_sheet_id',
+                                        type: 'INT',
+                                    },
+                                ],
+                            },
+                        ],
+                        isStatic: false,
+                    },
+                    singleTransaction: false,
+                    fieldMapping: [
+                        {
+                            transactionField: 'transaction_type_id',
+                            tableField: 'revert_transaction_type_id',
+                            type: 'INT',
+                        },
+                        {
+                            transactionField: 'staff_id',
+                            value: previousData.user.id,
+                        },
+                        {
+                            transactionField: 'reference_id',
+                            tableField: 'cr_account_id',
+                            type: 'INT',
+                        },
+                        {
+                            transactionField: 'branch_id',
+                            tableField: 'branch_id',
+                        },
+                        {
+                            transactionField: 'narration',
+                            value: '"Excess Interest Revert From Account : cr_AccountNumber "',
+                        },
+                        {
+                            transactionField: 'created_at',
+                            tableField: 'on_date',
+                            type: 'VARCHAR(20)',
+                        },
+                        {
+                            transactionField: 'updated_at',
+                            tableField: 'on_date',
+                            type: 'VARCHAR(20)',
+                        },
+                    ],
+                },
+            },
+        );
 
         await this.sequelize.query(tempPremiumsTableSql);
         await this.sequelize.query(createTableSql);
-        // await this.sequelize.query(createdProcedure);
+        await this.sequelize.query(createdProcedurePositive);
+        await this.sequelize.query(createdProcedureNegative);
 
         const tempLogsTableSql: string = `
             CREATE TABLE TEMP_LOG (

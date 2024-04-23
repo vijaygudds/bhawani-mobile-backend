@@ -36,23 +36,37 @@ export class CreatePremiumsInTableOnRDAccountOnCreate extends BaseHook {
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<RDAccount, RDAccountCreateDataDTO>> {
         await this.validateData(previousData.data, RDAccountCreateDataDTO);
-        const applicableDateDay = new Date().getDate();
-
+        // const applicableDateDay = new Date().getDate();
+        const applicableDate = previousData.user.workingDate;
+        const dayOfMonth = new Date(applicableDate);
+        const applicableDateDay = dayOfMonth.getDate();
         // set emi start dateSystem to applicableDateDay for nest month as start dateSystem
         const today = this.helperService.dateSystem();
+        // let emiStartDate = this.helperService.dateSystem(
+        //     new Date(
+        //         today.getFullYear(),
+        //         today.getMonth() + 1,
+        //         applicableDateDay,
+        //     ),
+        // );
+        console.log('dayOfMonth ', dayOfMonth);
+        console.log('applicable Year ', applicableDate.getFullYear());
+        console.log('applicable Month ', applicableDate.getMonth());
+
         let emiStartDate = this.helperService.dateSystem(
             new Date(
-                today.getFullYear(),
-                today.getMonth() + 1,
+                applicableDate.getFullYear(),
+                applicableDate.getMonth(),
                 applicableDateDay,
             ),
         );
 
-        console.log('emiStartDate', emiStartDate);
+        console.log('emiStartDate RD', emiStartDate);
         console.log(
             'previousData.modelInstance.scheme_json',
             previousData.modelInstance.scheme_json,
         );
+        // throw new Error('csdlksjdlflj');
         // Get premium mode and other required details
         const premiumMode = previousData.modelInstance.scheme_json
             .PremiumMode as string;
@@ -65,12 +79,14 @@ export class CreatePremiumsInTableOnRDAccountOnCreate extends BaseHook {
         for (let i = 1; i <= NumberOfPremiums; i++) {
             if (i > 0) {
                 emiStartDate = this.helperService.addPremiumModeInterval(
-                    emiStartDate,
+                    applicableDate,
                     premiumMode,
                 );
             }
             await this.premiumModel.create(
                 {
+                    created_at: previousData.user.workingDate.toString(),
+                    updated_at: previousData.user.workingDate.toString(),
                     account_id: previousData.modelInstance.id,
                     Amount: previousData.data.Amount,
                     DueDate: emiStartDate.toString(),
