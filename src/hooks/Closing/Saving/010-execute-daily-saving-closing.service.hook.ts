@@ -144,7 +144,7 @@ export class DailySBCAClosing extends BaseHook {
 
         await this.sequelize.query(sql, { transaction });
         // if (!previousData.modelInstance.dry_run) {
-        // await this.sequelize.query(`CALL ApplyMarkDoormat(${onDate})`, {
+        // await this.sequelize.query(`CALL ApplyMarkDoormat('${onDate}')`, {
         //     transaction,
         // });
         // }

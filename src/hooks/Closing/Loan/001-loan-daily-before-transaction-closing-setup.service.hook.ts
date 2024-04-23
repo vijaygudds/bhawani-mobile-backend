@@ -172,13 +172,13 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                 fieldsMapping: [
                                     {
                                         transactionRowField: 'account_id',
-                                        tableField: 'cr_account_id',
+                                        tableField: 'pnt_account_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField:
                                             'transaction_type_id',
-                                        tableField: 'transaction_type_id',
+                                        tableField: 'pnt_transaction_type_id',
                                         type: 'INT',
                                     },
                                     {
@@ -187,7 +187,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountCr',
-                                        tableField: 'interest_due',
+                                        tableField: 'total_due_panelty',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -208,7 +208,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'cr_account_id',
+                                        tableField: 'pnt_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -221,17 +221,17 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
-                                        tableField: 'cr_scheme_id',
+                                        tableField: 'pnt_scheme_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField: 'balance_sheet_id',
-                                        tableField: 'cr_balance_sheet_id',
+                                        tableField: 'pnt_balance_sheet_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField: 'scheme_name',
-                                        tableField: 'cr_scheme_name',
+                                        tableField: 'pnt_scheme_name',
                                         type: 'VARCHAR(255)',
                                     },
                                 ],
@@ -245,13 +245,13 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                 fieldsMapping: [
                                     {
                                         transactionRowField: 'account_id',
-                                        tableField: 'dr_account_id',
+                                        tableField: 'ln_account_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField:
                                             'transaction_type_id',
-                                        tableField: 'transaction_type_id',
+                                        tableField: 'pnt_transaction_type_id',
                                         type: 'INT',
                                     },
                                     {
@@ -260,7 +260,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountDr',
-                                        tableField: 'interest_due',
+                                        tableField: 'total_due_panelty',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -281,7 +281,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'cr_account_id',
+                                        tableField: 'ln_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -294,12 +294,12 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
-                                        tableField: 'dr_scheme_id',
+                                        tableField: 'ln_scheme_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField: 'balance_sheet_id',
-                                        tableField: 'dr_balance_sheet_id',
+                                        tableField: 'ln_balance_sheet_id',
                                         type: 'INT',
                                     },
                                 ],
@@ -311,7 +311,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                     fieldMapping: [
                         {
                             transactionField: 'transaction_type_id',
-                            tableField: 'transaction_type_id',
+                            tableField: 'pnt_transaction_type_id',
                             type: 'INT',
                         },
                         {
@@ -320,7 +320,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'reference_id',
-                            tableField: 'cr_account_id',
+                            tableField: 'ln_account_id',
                             type: 'INT',
                         },
                         {
@@ -329,7 +329,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'narration',
-                            value: '"Interest posting in DDS Account"',
+                            value: `"Penal Interest Received On Loan Account From : on_date"`,
                         },
                         {
                             transactionField: 'created_at',
@@ -351,7 +351,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
             {
                 readFromTable: 'TempLoanAccountsInterestPanelties',
                 transaction: {
-                    debitSide: {
+                    creditSide: {
                         transactionRows: [
                             {
                                 fieldsMapping: [
@@ -393,7 +393,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'ln_AccountNumber',
+                                        tableField: 'int_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -424,13 +424,13 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                         ],
                         isStatic: false,
                     },
-                    creditSide: {
+                    debitSide: {
                         transactionRows: [
                             {
                                 fieldsMapping: [
                                     {
                                         transactionRowField: 'account_id',
-                                        tableField: 'ln_AccountNumber',
+                                        tableField: 'ln_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -466,7 +466,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'int_account_id',
+                                        tableField: 'ln_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -514,7 +514,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'narration',
-                            value: '"Interest posting in DDS Account"',
+                            value: '"Interest posting in Loan Account ln_AccountNumber"',
                         },
                         {
                             transactionField: 'created_at',

@@ -10,6 +10,7 @@ import Closing from '../../../models/Closing';
 import { TransactionService } from '../../../transaction/transaction.service';
 import {
     INTEREST_RECEIVED_ON,
+    PANEL_INTEREST_RECEIVED_ON,
     PENALTY_DUE_TO_LATE_PAYMENT_ON,
     TRA_INTEREST_POSTING_IN_LOAN,
     TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
@@ -174,7 +175,7 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                     ) psub ON psub.account_id = a.id
             JOIN branches b ON a.branch_id = b.id
             LEFT JOIN accounts intr ON intr.AccountNumber = CONCAT(b.Code, ' ${INTEREST_RECEIVED_ON} ',a.scheme_name) AND intr.branch_id = a.branch_id
-            LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' ${PENALTY_DUE_TO_LATE_PAYMENT_ON} ',a.scheme_name) AND pnt.branch_id = a.branch_id
+            LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' ${PANEL_INTEREST_RECEIVED_ON} ',a.scheme_name) AND pnt.branch_id = a.branch_id
             JOIN dealers d ON a.dealer_id = d.id
             WHERE 
                 a.branch_id = @branch_id
@@ -225,10 +226,14 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
 
         // if (!previousData.modelInstance.dry_run) {
         await this.sequelize.query(premiumUpdateSql, { transaction });
-        // await this.sequelize.query(
-        //     `CALL ProcessLoanAccountsPanelty(${onDate})`,
-        //     { transaction },
-        // );
+        await this.sequelize.query(
+            `CALL ProcessLoanAccountsPanelty('${onDate}')`,
+            { transaction },
+        );
+        await this.sequelize.query(
+            `CALL ProcessLoanAccountsInterestProcedure('${onDate}')`,
+            { transaction },
+        );
         // }
         return previousData;
     }

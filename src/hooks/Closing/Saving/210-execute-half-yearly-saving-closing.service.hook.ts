@@ -175,7 +175,7 @@ export class HalfYearlySBCACLosingCreateTempTables extends BaseHook {
 
         await this.sequelize.query(sql, { transaction });
         // await this.sequelize.query(`CALL GiveSavingInterest('${onDate}')`, {
-        // transaction,
+        //     transaction,
         // });
         return previousData;
     }
