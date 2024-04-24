@@ -90,7 +90,12 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                     WHEN accounts.scheme_json->>'$.panelty_grace' = 'null' THEN NULL
                     ELSE CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED)
                 END AS panelty_grace,
-                dealers.loan_panelty_per_day AS dealer_panelty_per_day,
+                CASE 
+                    WHEN dealers.loan_panelty_per_day = '' OR
+                        dealers.loan_panelty_per_day = 'null' OR
+                        dealers.loan_panelty_per_day IS NULL THEN 0
+                    ELSE CAST(dealers.loan_panelty_per_day AS UNSIGNED)  -- Assuming the field should be an unsigned integer
+                END AS dealer_panelty_per_day,
                 premiums.PaneltyCharged AS PaneltyCharged,
                 premiums.PaneltyPosted AS PaneltyPosted,
                 CASE
