@@ -53,10 +53,11 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                 Paid BOOLEAN,
                 panelty DECIMAL(10, 2),
                 panelty_grace INT,
-                dealer_panelty_per_day INT,
+                dealer_panelty_per_day DECIMAL(10, 2),
                 PaneltyCharged DECIMAL(10, 2),
                 PaneltyPosted DECIMAL(10, 2),
                 new_panelty_charged DECIMAL(10, 2),
+                pnt_narration VARCHAR(255),
                 on_date VARCHAR(20),
                 PRIMARY KEY (id)
             )${engine};
@@ -104,6 +105,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                 last_emi VARCHAR(20),
                 next_due_date VARCHAR(20),
                 calculated_interest DECIMAL(10, 0),
+                int_narration VARCHAR(255),
                 PRIMARY KEY (id)
             )${engine};`;
 
@@ -222,6 +224,12 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        // value: `"Penal Interest Received On Loan Account From : on_date"`,
+                                        tableField: 'pnt_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'pnt_account_id',
@@ -295,6 +303,12 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        // value: `"Penal Interest Received On Loan Account From : on_date"`,
+                                        tableField: 'pnt_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'account_id',
@@ -344,8 +358,10 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                             tableField: 'branch_id',
                         },
                         {
-                            transactionField: 'narration',
-                            value: `"Penal Interest Received On Loan Account From : on_date"`,
+                            transactionField: 'Narration',
+                            // value: `"Penal Interest Received On Loan Account From : on_date"`,
+                            tableField: 'pnt_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',
@@ -366,6 +382,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
             'ProcessLoanAccountsInterestProcedure',
             {
                 readFromTable: 'TempLoanAccountsInterestPanelties',
+                additionalConditions: 'calculated_interest > 0 ',
                 transaction: {
                     creditSide: {
                         transactionRows: [
@@ -405,6 +422,11 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                         transactionRowField: 'branch_id',
                                         tableField: 'branch_id',
                                         type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'int_narration',
+                                        type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField:
@@ -480,6 +502,11 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'int_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'ln_account_id',
@@ -528,9 +555,14 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Interest posting in Loan Account ln_AccountNumber"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Interest posting in Loan Account ln_AccountNumber"',
+                            transactionField: 'Narration',
+                            tableField: 'int_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',

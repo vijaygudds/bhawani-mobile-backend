@@ -103,6 +103,7 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                     WHEN accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0 THEN ROUND(premiums.Amount * CAST(accounts.scheme_json->'$.panelty' AS DECIMAL(10, 2)) / 100)
                     ELSE LEAST(dealers.loan_panelty_per_day * 30, 300) -- Max penalty limit
                 END AS new_panelty_charged,
+                NULL AS pnt_narration,
                 '${onDate}' as on_date
             FROM premiums
             JOIN accounts ON premiums.account_id = accounts.id
@@ -182,7 +183,9 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                             (a.Amount * a.scheme_json->'$.Interest' * (a.scheme_json->'$.NumberOfPremiums' + 1)) / 1200 / a.scheme_json->'$.NumberOfPremiums'
                         ELSE 0
                     END
-                , 0) AS calculated_interest
+                , 0) AS calculated_interest,
+                NULL AS int_narration
+
             FROM accounts a
             JOIN (
                         SELECT 
@@ -228,6 +231,14 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
             ;
            
            -- todo UPDATE penalties form above table here
+
+           UPDATE TempLoanPremiumUpdate
+            SET pnt_narration = CONCAT('Penal Interest Received On Loan Account For ', ' ', MONTHNAME(DueDate))
+            WHERE on_date = '${onDate}';
+           
+            UPDATE TempLoanAccountsInterestPanelties
+            SET int_narration = CONCAT('Interest posting in Loan Account  ', ' ', ln_AccountNumber)
+            WHERE on_date = '${onDate}';
            
         `;
 
