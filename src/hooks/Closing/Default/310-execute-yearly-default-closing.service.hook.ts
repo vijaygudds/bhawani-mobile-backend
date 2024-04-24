@@ -79,7 +79,9 @@ export class YearlySBCAInterestPosting extends BaseHook {
                 DepriciationPercentBeforeSep,
                 DepreciationAmount,
                 DepBeforeSepAmount,
-                DepAfterSepAmount
+                DepAfterSepAmount,
+                beforeSepNarration,
+                afterSepNarration
             )
             SELECT
                 '${onDate}' AS on_date,
@@ -152,7 +154,10 @@ export class YearlySBCAInterestPosting extends BaseHook {
                     ELSE (a.CurrentBalanceDr - a.CurrentBalanceCr) * CAST(a.scheme_json->>'$.DepriciationPercentBeforeSep' AS DECIMAL(10,2)) / 100 
                 END AS DepreciationAmount,
                 0 AS DepBeforeSepAmount,
-                0 AS DepAfterSepAmount
+                0 AS DepAfterSepAmount,
+                NULL AS beforeSepNarration,
+                NULL AS afterSepNarration
+                
 
             FROM accounts a
             JOIN branches b ON a.branch_id = b.id
@@ -177,6 +182,17 @@ export class YearlySBCAInterestPosting extends BaseHook {
                 DepAfterSepAmount = ROUND((COALESCE(ClosingBalanceAfter_Sep, 0) * COALESCE(DepriciationPercentAfterSep, 0)) / 100)
             WHERE 
                 on_date = '${onDate}';
+
+            UPDATE TempDefaultAccountDepreciations
+            SET beforeSepNarration = CONCAT('Depreciation Amount Calculated FULL Rate', ' ', (DepriciationPercentBeforeSep),' %')
+            WHERE
+            DepBeforeSepAmount > 0 AND 
+                on_date = '${onDate}';    
+            UPDATE TempDefaultAccountDepreciations
+            SET afterSepNarration = CONCAT('Depreciation Amount Calculated Half Rate', ' ', (COALESCE(DepriciationPercentAfterSep, 0)),' %')
+            WHERE
+            DepAfterSepAmount > 0 AND 
+                on_date = '${onDate}';    
 `;
 
         await this.sequelize.query(sql, { transaction });

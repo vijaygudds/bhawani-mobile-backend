@@ -62,6 +62,8 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                 DepreciationAmount DECIMAL(10, 2),
                 DepBeforeSepAmount DECIMAL(10, 2),
                 DepAfterSepAmount DECIMAL(10, 2),
+                beforeSepNarration VARCHAR(255),
+                afterSepNarration VARCHAR(255),
                 PRIMARY KEY (id)
             )${engine};
             `;
@@ -110,6 +112,11 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                                         transactionRowField: 'branch_id',
                                         tableField: 'branch_id',
                                         type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'beforeSepNarration',
+                                        type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField:
@@ -185,6 +192,11 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'beforeSepNarration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'cr_account_id',
@@ -233,9 +245,14 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Depreciation amount calculated full rate (DepriciationPercentBeforeSep)"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Depreciation amount calculated full rate (DepriciationPercentBeforeSep)"',
+                            transactionField: 'Narration',
+                            tableField: 'beforeSepNarration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',
@@ -297,6 +314,11 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'afterSepNarration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'dr_account_id',
@@ -370,6 +392,11 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'afterSepNarration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'cr_account_id',
@@ -418,9 +445,14 @@ export class DefaultYearlyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Depreciation amount calculated Half rate (DepriciationPercentAfterSep)"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Depreciation amount calculated Half rate (DepriciationPercentAfterSep)"',
+                            transactionField: 'Narration',
+                            tableField: 'afterSepNarration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',
