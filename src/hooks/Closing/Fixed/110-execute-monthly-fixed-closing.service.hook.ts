@@ -106,8 +106,9 @@ export class MonthlyFDClosingUpdatePaidOn extends BaseHook {
                 DATEDIFF(@on_date, a.LastCurrentInterestUpdatedAt) AS interest_days,
                 FLOOR(DATEDIFF(@on_date, a.created_at) / 365) AS years_passed,
                 (DATEDIFF(@on_date, a.created_at) - 1) % 365 AS days_over_years_passed,
-                (DATE(a.maturity_date) = DATE_ADD(@on_date, INTERVAL 1 DAY)) AS is_maturing -- True if account has matured
-                
+                (DATE(a.maturity_date) = DATE_ADD(@on_date, INTERVAL 1 DAY)) AS is_maturing, -- True if account has matured
+                NULL AS prov_narration,
+                NULL AS int_post_narration
             FROM accounts a
             JOIN branches b ON a.branch_id = b.id
             LEFT JOIN accounts prov_a ON prov_a.AccountNumber = CONCAT(b.Code, ' ${INTEREST_PROVISION_ON} ',a.scheme_name) AND prov_a.branch_id = a.branch_id
@@ -158,8 +159,10 @@ export class MonthlyFDClosingUpdatePaidOn extends BaseHook {
             WHERE on_date = '${onDate}'
                 ;
                 -- Step 3: Update given_interest for accounts which are maturing from transaction row
-
                 
+                UPDATE TempFixedAccountsMonthlyClosing 
+                SET prov_narration = CONCAT('FD Interest Provision In', ' ', fd_AccountNumber)
+                WHERE on_date = '${onDate}';    
             `;
 
         await this.sequelize.query(sql, { transaction });

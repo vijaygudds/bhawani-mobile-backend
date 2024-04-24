@@ -108,7 +108,8 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
                 (DATE(a.maturity_date) = DATE_ADD(DATE('${onDate}'), INTERVAL 1 DAY)) AS is_maturing, -- True if account has matured
                 0 as actual_interest,
                 0 as given_interest,
-                0 as adjusted_interest
+                0 as adjusted_interest,
+                NULL AS narration
             FROM accounts a
             JOIN branches b ON a.branch_id = b.id
             LEFT JOIN accounts prov_a ON prov_a.AccountNumber = CONCAT(b.Code, ' ${INTEREST_PROVISION_ON} ',a.scheme_name) AND prov_a.branch_id = a.branch_id
@@ -209,7 +210,11 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
             -- Step 6: Update Interest To Post 
             UPDATE TempFixedAccountsDailyClosing 
             SET InterestToPost = ROUND(CurrentInterest + adjusted_interest,2)
-            WHERE on_date = '${onDate}'
+            WHERE on_date = '${onDate}';
+            
+            UPDATE TempFixedAccountsDailyClosing 
+            SET narration = CONCAT('Yearly/Maturity Interest Posting To', ' ', fd_AccountNumber)
+            WHERE is_maturing = 1 AND on_date = '${onDate}';
         `;
 
         await this.sequelize.query(sql, { transaction });

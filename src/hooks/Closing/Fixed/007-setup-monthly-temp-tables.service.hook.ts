@@ -73,6 +73,8 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                 years_passed INT,
                 days_over_years_passed INT,
                 is_maturing TINYINT,
+                prov_narration VARCHAR(255),
+                int_post_narration VARCHAR(255),
                 PRIMARY KEY (id)
             ) ${engine};`;
 

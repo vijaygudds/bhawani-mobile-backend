@@ -23,7 +23,8 @@ export class FDDailyCLosingSetup extends BaseHook {
             'ProcessFixedAccountInterestPostingTransactionsDaily',
             {
                 readFromTable: 'TempFixedAccountsDailyClosing',
-                additionalConditions: 'is_maturing = 1 AND InterestToPost > 0',
+                additionalConditions:
+                    'is_maturing = 1 AND adjusted_interest > 0',
                 transaction: {
                     debitSide: {
                         transactionRows: [
@@ -47,7 +48,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountCr',
-                                        tableField: 'InterestToPost',
+                                        tableField: 'adjusted_interest',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -64,6 +65,11 @@ export class FDDailyCLosingSetup extends BaseHook {
                                         transactionRowField: 'branch_id',
                                         tableField: 'branch_id',
                                         type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'narration',
+                                        type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField:
@@ -131,7 +137,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountDr',
-                                        tableField: 'InterestToPost',
+                                        tableField: 'adjusted_interest',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -148,6 +154,11 @@ export class FDDailyCLosingSetup extends BaseHook {
                                         transactionRowField: 'branch_id',
                                         tableField: 'branch_id',
                                         type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'narration',
+                                        type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField:
@@ -213,9 +224,14 @@ export class FDDailyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Yearly/Maturity Interest posting to"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Interest posting in FD Account Daily"',
+                            transactionField: 'Narration',
+                            tableField: 'narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',

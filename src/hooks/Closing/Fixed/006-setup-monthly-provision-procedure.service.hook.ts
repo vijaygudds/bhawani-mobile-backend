@@ -65,6 +65,11 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'prov_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'fd_account_id',
@@ -149,6 +154,11 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'prov_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'fd_account_id',
@@ -213,9 +223,14 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Interest posting in FD Account"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Interest posting in FD Account"',
+                            transactionField: 'Narration',
+                            tableField: 'prov_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',

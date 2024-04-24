@@ -215,7 +215,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'narration',
-                            value: '"Interest Provision in FD Account"',
+                            value: '"Interest Provision in FD Accountttttttttt"',
                         },
                         {
                             transactionField: 'created_at',
