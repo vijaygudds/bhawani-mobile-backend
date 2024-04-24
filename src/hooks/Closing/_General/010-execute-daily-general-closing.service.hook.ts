@@ -7,12 +7,6 @@ import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
 import { Sequelize } from 'sequelize-typescript';
 import { HookNames } from '../../../dto/Hooks';
 import Closing from '../../../models/Closing';
-import {
-    INTEREST_PAID_ON,
-    TRA_EXCESS_AMOUNT_REVERT,
-    TRA_INTEREST_POSTING_IN_RECURRING,
-    TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
-} from '../../../dto/constants';
 import { TransactionService } from '../../../transaction/transaction.service';
 
 @Hook(HookNames.BRANCH_GENERAL_DAILY_CLOSING)
