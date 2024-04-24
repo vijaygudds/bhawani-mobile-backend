@@ -64,9 +64,14 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'int_posting_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'int_dr_account_id',
+                                        tableField: 'mis_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -137,9 +142,14 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'int_posting_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'mis_account_id',
+                                        tableField: 'int_dr_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -185,9 +195,14 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Interest posting in MIS Account Monthly"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Interest posting in MIS Account Monthly"',
+                            transactionField: 'Narration',
+                            tableField: 'int_posting_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',
@@ -203,8 +218,216 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                 },
             },
         );
+        const createdProcedureDepositInterestInSaving: string =
+            createTransactionProcedure(
+                'ProcessMISAccountTransferSavingDepositMonthly',
+                {
+                    readFromTable: 'TempMISAccountsMonthlyClosing',
+                    transaction: {
+                        debitSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'mis_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'int_transaction_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountDr',
+                                            tableField: 'PostInterest',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'sb_deposit_narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'int_dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"DR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'mis_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'mis_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'mis_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        creditSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'sb_cr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'int_transaction_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountCr',
+                                            tableField: 'PostInterest',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'sb_deposit_narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'sb_cr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"CR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'sb_cr_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField:
+                                                'sb_cr_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        singleTransaction: false,
+                        fieldMapping: [
+                            {
+                                transactionField: 'transaction_type_id',
+                                tableField: 'int_transaction_type_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'staff_id',
+                                value: previousData.user.id,
+                            },
+                            {
+                                transactionField: 'reference_id',
+                                tableField: 'mis_account_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'branch_id',
+                                tableField: 'branch_id',
+                            },
+                            // {
+                            //     transactionField: 'narration',
+                            //     value: '"Interest posting in MIS Account Monthly"',
+                            // },
+                            {
+                                transactionField: 'Narration',
+                                tableField: 'sb_deposit_narration',
+                                type: 'VARCHAR(255)',
+                            },
+                            {
+                                transactionField: 'created_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                            {
+                                transactionField: 'updated_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                        ],
+                    },
+                },
+            );
 
         await this.sequelize.query(createdProcedure);
+        await this.sequelize.query(createdProcedureDepositInterestInSaving);
 
         return previousData;
     }

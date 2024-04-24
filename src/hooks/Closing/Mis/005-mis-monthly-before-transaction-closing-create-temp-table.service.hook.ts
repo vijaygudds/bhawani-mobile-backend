@@ -72,6 +72,8 @@ export class MisMonthlyCLosingCreateTempTable extends BaseHook {
                 interest_days INT,
                 current_month INT,
                 current_day INT,
+                int_posting_narration VARCHAR(255),
+                sb_deposit_narration VARCHAR(255),
                 PRIMARY KEY (id)
             ) ${engine};`;
 

@@ -74,6 +74,8 @@ export class MISDailyCLosingCreateTempTable extends BaseHook {
                 current_month INT,
                 current_day INT,
                 is_maturing TINYINT,
+                int_posting_narration VARCHAR(255),
+                sb_deposit_narration VARCHAR(255),
                 PRIMARY KEY (id)
             ) ${engine};`;
 

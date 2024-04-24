@@ -91,7 +91,9 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
                 DATEDIFF(@on_date, a.LastCurrentInterestUpdatedAt) AS interest_days,
                 MONTH(@on_date) as current_month,
                 DAY(@on_date) as current_day,
-                (DATE(a.maturity_date) = DATE_ADD(DATE('${onDate}'), INTERVAL 1 DAY)) AS is_maturing -- True if account has matured
+                (DATE(a.maturity_date) = DATE_ADD(DATE('${onDate}'), INTERVAL 1 DAY)) AS is_maturing, -- True if account has matured
+                '' AS int_posting_narration ,
+                '' AS sb_deposit_narration
             FROM accounts a
             JOIN branches b ON a.branch_id = b.id
             LEFT JOIN accounts int_dr ON int_dr.AccountNumber = CONCAT(b.Code, ' ${INTEREST_PAID_ON} ',a.scheme_name) AND int_dr.branch_id = a.branch_id
@@ -211,7 +213,14 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
                     0
                 ),
             PostInterest = (currentCalculateInterest - firstInterestPost)
-            WHERE on_date = '${onDate}';                       
+            WHERE on_date = '${onDate}';  
+            
+            UPDATE TempMISAccountsDailyClosing
+            SET 
+                int_posting_narration = CONCAT('MIS Monthly Interest Posting in ', mis_AccountNumber),
+                sb_deposit_narration = CONCAT('MIS Monthly Interest Deposited from ', mis_AccountNumber, ' to ', sb_cr_account_AccountNumber)
+            WHERE
+                on_date = '${onDate}';
         `;
 
         // TODO create procedure to revert provision for matured accounts
@@ -236,6 +245,12 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
 
         await this.sequelize.query(
             `CALL ProcessMISAccountInterestPostingToAccountsTransactionsDaily('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessMISAccountTransferSavingDepositDaily('${onDate}');`,
             {
                 transaction,
             },

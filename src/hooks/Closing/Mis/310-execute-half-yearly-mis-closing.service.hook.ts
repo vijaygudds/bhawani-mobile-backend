@@ -97,7 +97,10 @@ export class HalfYearlyMISClosingUpdatePaidOn extends BaseHook {
                 END
             ) AS interest_days, 
                MONTH(@on_date) as current_month,
-                DAY(@on_date) as current_day
+                DAY(@on_date) as current_day,
+                '' AS int_posting_narration,
+                '' AS sb_deposit_narration
+
             FROM accounts a
             JOIN branches b ON a.branch_id = b.id
             LEFT JOIN accounts int_dr ON int_dr.AccountNumber = CONCAT(b.Code, ' ${INTEREST_PAID_ON} ',a.scheme_name) AND int_dr.branch_id = a.branch_id
@@ -145,7 +148,13 @@ export class HalfYearlyMISClosingUpdatePaidOn extends BaseHook {
             AND 
                 mis_posting_mode = 'Half-Yearly'
             ;
-
+            UPDATE TempMISAccountsMonthlyClosing
+            SET 
+                int_posting_narration = CONCAT('MIS Half-Yearly Interest Posting in ', mis_AccountNumber),
+                sb_deposit_narration = CONCAT('MIS Half-Yearly Interest Deposited from ', mis_AccountNumber, ' to ', sb_cr_account_AccountNumber)
+            WHERE
+                on_date = '${onDate}';
+            
         `;
 
         // TODO create procedure to revert provision for matured accounts
@@ -155,6 +164,12 @@ export class HalfYearlyMISClosingUpdatePaidOn extends BaseHook {
 
         await this.sequelize.query(
             `CALL ProcessMISAccountInterestPostingMonthly('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessMISAccountTransferSavingDepositMonthly('${onDate}');`,
             {
                 transaction,
             },
