@@ -55,6 +55,11 @@ export enum HookNames {
     BRANCH_SAVING_YEARLY_CLOSING = 'execute:SavingYearlyClosing:Closing',
     BRANCH_DEFAULT_YEARLY_CLOSING = 'execute:DefaultYearlyClosing:Closing',
 
+    BRANCH_GENERAL_DAILY_CLOSING = 'execute:GeneralDailyClosing:Closing',
+    BRANCH_GENERAL_MONTHLY_CLOSING = 'execute:GeneralMonthlyClosing:Closing',
+    BRANCH_GENERAL_HALF_YEARLY_CLOSING = 'execute:GeneralHalfYearlyClosing:Closing',
+    BRANCH_GENERAL_YEARLY_CLOSING = 'execute:GeneralYearlyClosing:Closing',
+
     AFTER_SUPPLIER_CREATE = 'afterCreate:Supplier',
     AFTER_MEMORANDUM_TRANSACTION_CREATE = 'afterCreate:MemorandumTransaction',
 }
