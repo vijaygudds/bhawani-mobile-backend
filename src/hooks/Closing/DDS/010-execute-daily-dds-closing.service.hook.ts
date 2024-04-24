@@ -205,7 +205,9 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
             0 as xLoop,
             IF(a.scheme_json->>'$.PremiumMode' = 'Y',1,12) as int_duration,
             1 as i,
-            0 AS is_negative   
+            0 AS is_negative,
+            NULL AS positive_narration,   
+            NULL AS negative_narration   
         FROM accounts a
         INNER JOIN branches b ON a.branch_id = b.id
         LEFT JOIN TEMP_DDS_PREMIUMS p ON a.id = p.account_id AND p.Paid >= 1 AND p.on_date = '${onDate}'
@@ -321,11 +323,19 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
             UPDATE TempDDSDailyClosing trc
             SET 
                 trc.is_negative = 1,
-                trc.interest_due = ABS(trc.interest_due)
+                trc.interest_due = ABS(trc.interest_due),
+                trc.negative_narration = CONCAT('Excess Interest Revert From Account', ' ', cr_AccountNumber)
             WHERE 
                 trc.interest_due < 0 
                 AND     
                 trc.on_date = '${onDate}';
+
+            UPDATE TempDDSDailyClosing
+            SET positive_narration = CONCAT('Interest posting in DDS Account', ' ', cr_AccountNumber)
+            WHERE
+                is_negative = 0 AND 
+                on_date = '${onDate}';
+
             `,
 
             {

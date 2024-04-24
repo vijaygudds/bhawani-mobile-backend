@@ -108,6 +108,8 @@ export class DDSDailyCLosingSetup extends BaseHook {
                 int_duration INT,
                 i INT,
                 is_negative TINYINT,
+                positive_narration VARCHAR(255),
+                negative_narration VARCHAR(255),
                 PRIMARY KEY (id)
             ) ${engine};`;
 
@@ -156,6 +158,11 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                         transactionRowField: 'branch_id',
                                         tableField: 'branch_id',
                                         type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'positive_narration',
+                                        type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField:
@@ -232,6 +239,11 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'positive_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'cr_account_id',
@@ -280,9 +292,14 @@ export class DDSDailyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Interest posting in DDS Account"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Interest posting in DDS Account"',
+                            transactionField: 'Narration',
+                            tableField: 'positive_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',
@@ -345,6 +362,11 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'negative_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'cr_account_id',
@@ -419,6 +441,11 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'negative_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
                                         tableField: 'cr_account_id',
@@ -467,9 +494,14 @@ export class DDSDailyCLosingSetup extends BaseHook {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Excess Interest Revert From Account : cr_AccountNumber "',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Excess Interest Revert From Account : cr_AccountNumber "',
+                            transactionField: 'Narration',
+                            tableField: 'negative_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',
