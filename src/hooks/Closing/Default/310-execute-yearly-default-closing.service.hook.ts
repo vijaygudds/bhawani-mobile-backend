@@ -189,7 +189,7 @@ export class YearlySBCAInterestPosting extends BaseHook {
             DepBeforeSepAmount > 0 AND 
                 on_date = '${onDate}';    
             UPDATE TempDefaultAccountDepreciations
-            SET afterSepNarration = CONCAT('Depreciation Amount Calculated Half Rate', ' ', (COALESCE(DepriciationPercentAfterSep, 0)),' %')
+            SET afterSepNarration = CONCAT('Depreciation Amount Calculated Half Rate', ' ', (DepriciationPercentAfterSep),' %')
             WHERE
             DepAfterSepAmount > 0 AND 
                 on_date = '${onDate}';    
