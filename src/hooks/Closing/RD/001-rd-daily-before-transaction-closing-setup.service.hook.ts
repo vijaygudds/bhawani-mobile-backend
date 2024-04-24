@@ -234,7 +234,7 @@ export class RDDailyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'cr_account_id',
+                                        tableField: 'dr_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -282,7 +282,7 @@ export class RDDailyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'narration',
-                            value: '"Interest posting in DDS Account"',
+                            value: '"Interest posting in RD Account"',
                         },
                         {
                             transactionField: 'created_at',

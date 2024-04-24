@@ -97,7 +97,7 @@ export class SavingDailyCLosingSetup extends BaseHook {
                 dr_scheme_sub_type VARCHAR(255),
                 dr_balance_sheet_id INT,
                 
-                TotalInterest DECIMAL(20,3),
+                TotalInterest DECIMAL(10,2),
                 PRIMARY KEY (id)
             )${engine};
             CREATE INDEX fk_temp_premiums_accounts1 
@@ -115,6 +115,7 @@ export class SavingDailyCLosingSetup extends BaseHook {
             'GiveSavingInterest',
             {
                 readFromTable: 'TempSBCAAccountsHalfYearlyInterest',
+                additionalConditions: 'TotalInterest > 0',
                 transaction: {
                     creditSide: {
                         transactionRows: [

@@ -28,17 +28,32 @@ export class FDMonthlyCLosingSetup extends BaseHook {
         const createTableSql: string = `
         CREATE TABLE IF NOT EXISTS TempLoanPremiumUpdate (
                 id INT NOT NULL AUTO_INCREMENT,
+                pnt_transaction_type_id INT,
                 account_id INT,
                 premium_id INT,
                 AccountNumber VARCHAR(255),
+                scheme_id INT,
+                scheme_name VARCHAR(255),
+                scheme_type VARCHAR(255),
+                scheme_sub_type VARCHAR(255),
+                balance_sheet_id INT,
                 account_penalty INT,
+
+                pnt_account_id INT,
+                pnt_AccountNumber VARCHAR(255),
+                pnt_scheme_id INT,
+                pnt_scheme_name VARCHAR(255),
+                pnt_scheme_type VARCHAR(255),
+                pnt_scheme_sub_type VARCHAR(255),
+                pnt_balance_sheet_id INT,
+
                 branch_id INT,
                 DueDate DATE,
                 Amount DECIMAL(10, 2),
                 Paid BOOLEAN,
                 panelty DECIMAL(10, 2),
                 panelty_grace INT,
-                dealer_panelty_per_day DECIMAL(10, 2),
+                dealer_panelty_per_day INT,
                 PaneltyCharged DECIMAL(10, 2),
                 PaneltyPosted DECIMAL(10, 2),
                 new_panelty_charged DECIMAL(10, 2),
@@ -164,7 +179,8 @@ export class FDMonthlyCLosingSetup extends BaseHook {
         const createdProcedure: string = createTransactionProcedure(
             'ProcessLoanAccountsPanelty',
             {
-                readFromTable: 'TempLoanAccountsInterestPanelties',
+                readFromTable: 'TempLoanPremiumUpdate',
+                additionalConditions: 'new_panelty_charged > 0',
                 transaction: {
                     creditSide: {
                         transactionRows: [
@@ -187,7 +203,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountCr',
-                                        tableField: 'total_due_panelty',
+                                        tableField: 'new_panelty_charged',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -245,7 +261,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                 fieldsMapping: [
                                     {
                                         transactionRowField: 'account_id',
-                                        tableField: 'ln_account_id',
+                                        tableField: 'account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -260,7 +276,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountDr',
-                                        tableField: 'total_due_panelty',
+                                        tableField: 'new_panelty_charged',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -281,7 +297,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'ln_account_id',
+                                        tableField: 'account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -294,12 +310,12 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
-                                        tableField: 'ln_scheme_id',
+                                        tableField: 'scheme_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField: 'balance_sheet_id',
-                                        tableField: 'ln_balance_sheet_id',
+                                        tableField: 'balance_sheet_id',
                                         type: 'INT',
                                     },
                                 ],
@@ -320,7 +336,7 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'reference_id',
-                            tableField: 'ln_account_id',
+                            tableField: 'account_id',
                             type: 'INT',
                         },
                         {

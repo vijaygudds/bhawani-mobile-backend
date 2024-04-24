@@ -181,10 +181,14 @@ export class YearlySBCAInterestPosting extends BaseHook {
 
         await this.sequelize.query(sql, { transaction });
         // if (!previousData.modelInstance.dry_run) {
-        // await this.sequelize.query(
-        //     `CALL ProcessDepreciationCalculation('${onDate}')`,
-        //     { transaction },
-        // );
+        await this.sequelize.query(
+            `CALL ProcessDepreciationCalculationBeforeSep('${onDate}')`,
+            { transaction },
+        );
+        await this.sequelize.query(
+            `CALL ProcessDepreciationCalculationAfterSep('${onDate}')`,
+            { transaction },
+        );
         // }
         return previousData;
     }

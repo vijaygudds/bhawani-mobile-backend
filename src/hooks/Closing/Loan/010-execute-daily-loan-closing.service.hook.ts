@@ -59,10 +59,23 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
             INSERT INTO TempLoanPremiumUpdate
             SELECT 
                 NULL as id,
+                ${pntTransactionTypeId} as pnt_transaction_type_id,
                 premiums.account_id AS account_id,
                 premiums.id AS premium_id,
                 accounts.AccountNumber AS AccountNumber,
+                accounts.scheme_id AS scheme_id,
+                accounts.scheme_name AS scheme_name,
+                accounts.scheme_type AS scheme_type,
+                accounts.scheme_sub_type AS scheme_sub_type,
+                accounts.scheme_json->>'$.balance_sheet_id' AS balance_sheet_id,
                 accounts.extra_info->>'$.penalty' as account_penalty,
+                pnt.id as pnt_account_id,
+                pnt.AccountNumber as pnt_AccountNumber,
+                pnt.scheme_id as pnt_scheme_id,
+                pnt.scheme_name as pnt_scheme_name,
+                pnt.scheme_type as pnt_scheme_type,
+                pnt.scheme_sub_type as pnt_scheme_sub_type,
+                pnt.scheme_json->>'$.balance_sheet_id' as pnt_balance_sheet_id,
                 accounts.branch_id AS branch_id,
                 premiums.DueDate AS DueDate,
                 premiums.Amount AS Amount,
@@ -88,6 +101,8 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                 '${onDate}' as on_date
             FROM premiums
             JOIN accounts ON premiums.account_id = accounts.id
+            JOIN branches b ON accounts.branch_id = b.id
+            LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' ${PANEL_INTEREST_RECEIVED_ON} ',accounts.scheme_name) AND pnt.branch_id = accounts.branch_id
             LEFT JOIN dealers ON accounts.dealer_id = dealers.id
             WHERE 
               DATE_ADD(premiums.DueDate, INTERVAL IF(accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0, IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0), 1) DAY) <= @on_date 

@@ -29,6 +29,7 @@ export class YearlyRDInterestPosting extends BaseHook {
         previousData: ActionExecuteParams<Closing, ClosingYearlyDto, UserDTO>,
         transaction: Transaction,
     ): Promise<any> {
+        return previousData;
         const onDate = previousData.data.closing_date;
         const branch_id = previousData.data.branch_id;
 

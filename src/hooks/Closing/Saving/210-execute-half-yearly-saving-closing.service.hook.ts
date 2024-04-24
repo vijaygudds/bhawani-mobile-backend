@@ -61,8 +61,9 @@ export class HalfYearlySBCACLosingCreateTempTables extends BaseHook {
                     accounts a
                 WHERE 
                     a.account_type = 'Saving' AND
-                    a.ActiveStatus = TRUE AND
-                    a.DefaultAC = FALSE AND
+                    a.MaturedStatus = 0 AND
+                    a.ActiveStatus = 1 AND
+                    a.DefaultAC = 0 AND
                     a.branch_id = @branch_id;
 
                 
@@ -165,7 +166,7 @@ export class HalfYearlySBCACLosingCreateTempTables extends BaseHook {
                     MAX(da.scheme_sub_type) as dr_scheme_sub_type,
                     MAX(da.scheme_json->>'$.balance_sheet_id') as dr_balance_sheet_id,
                     
-                    SUM(DailyInterest) AS TotalInterest
+                    ROUND(SUM(DailyInterest),2) AS TotalInterest
                 FROM TempSavingAccountRunningInterests sri
                 JOIN accounts acc ON sri.account_id = acc.id
                 JOIN branches br ON acc.branch_id = br.id
@@ -174,9 +175,9 @@ export class HalfYearlySBCACLosingCreateTempTables extends BaseHook {
 `;
 
         await this.sequelize.query(sql, { transaction });
-        // await this.sequelize.query(`CALL GiveSavingInterest('${onDate}')`, {
-        //     transaction,
-        // });
+        await this.sequelize.query(`CALL GiveSavingInterest('${onDate}')`, {
+            transaction,
+        });
         return previousData;
     }
 }
