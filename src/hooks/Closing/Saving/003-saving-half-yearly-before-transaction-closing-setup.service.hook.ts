@@ -280,7 +280,7 @@ export class SavingDailyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'narration',
-                            value: '"Interest posting in DDS Account"',
+                            value: '"Interest posting in Saving Account"',
                         },
                         {
                             transactionField: 'created_at',
