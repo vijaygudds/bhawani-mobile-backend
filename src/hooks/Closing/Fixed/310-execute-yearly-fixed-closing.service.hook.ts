@@ -28,6 +28,9 @@ export class YearlyFDInterestPosting extends BaseHook {
                 SET int_post_narration = CONCAT('Yearly/Maturity Interest Posting to', ' ', fd_AccountNumber)
                 WHERE on_date = '${onDate}';   
         `;
+        await this.sequelize.query(updateYearlyPostingNarration, {
+            transaction,
+        });
 
         console.log(
             'Executing ProcessFixedAccountInterestPostingTransactionsYearly',
@@ -49,9 +52,6 @@ export class YearlyFDInterestPosting extends BaseHook {
         `;
 
         await this.sequelize.query(updateCurrentInterestInAccounts, {
-            transaction,
-        });
-        await this.sequelize.query(updateYearlyPostingNarration, {
             transaction,
         });
         return previousData;

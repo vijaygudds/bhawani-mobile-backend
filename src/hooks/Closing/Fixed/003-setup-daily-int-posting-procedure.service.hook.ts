@@ -47,7 +47,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                         value: previousData.user.id,
                                     },
                                     {
-                                        transactionRowField: 'amountCr',
+                                        transactionRowField: 'amountDr',
                                         tableField: 'adjusted_interest',
                                         type: 'DECIMAL(10,2)',
                                     },
@@ -83,7 +83,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: '"CR"',
+                                        value: '"DR"',
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
@@ -136,7 +136,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                         value: previousData.user.id,
                                     },
                                     {
-                                        transactionRowField: 'amountDr',
+                                        transactionRowField: 'amountCr',
                                         tableField: 'adjusted_interest',
                                         type: 'DECIMAL(10,2)',
                                     },
@@ -172,7 +172,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: '"DR"',
+                                        value: '"CR"',
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
