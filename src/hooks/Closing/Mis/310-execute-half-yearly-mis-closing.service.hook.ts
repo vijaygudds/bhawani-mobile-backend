@@ -163,13 +163,13 @@ export class HalfYearlyMISClosingUpdatePaidOn extends BaseHook {
         await this.sequelize.query(sql, { transaction });
 
         await this.sequelize.query(
-            `CALL ProcessMISAccountInterestPostingMonthly('${onDate}');`,
+            `CALL ProcessMISAccountInterestPostingHalfYearly('${onDate}');`,
             {
                 transaction,
             },
         );
         await this.sequelize.query(
-            `CALL ProcessMISAccountTransferSavingDepositMonthly('${onDate}');`,
+            `CALL ProcessMISAccountTransferSavingDepositHalfYearly('${onDate}');`,
             {
                 transaction,
             },

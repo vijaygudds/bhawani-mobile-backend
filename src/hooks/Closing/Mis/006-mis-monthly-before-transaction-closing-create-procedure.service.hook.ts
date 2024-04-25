@@ -23,6 +23,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
             'ProcessMISAccountInterestPostingMonthly',
             {
                 readFromTable: 'TempMISAccountsMonthlyClosing',
+                additionalConditions: 'mis_posting_mode = "Monthly" ',
                 transaction: {
                     creditSide: {
                         transactionRows: [
@@ -223,6 +224,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                 'ProcessMISAccountTransferSavingDepositMonthly',
                 {
                     readFromTable: 'TempMISAccountsMonthlyClosing',
+                    additionalConditions: 'mis_posting_mode = "Monthly" ',
                     transaction: {
                         debitSide: {
                             transactionRows: [
