@@ -654,3 +654,8 @@ SET
     )
 WHERE
     accounts.scheme_id IN (1422, 273, 272);
+
+-- 27-04-2024
+ALTER TABLE agent_tds
+ADD COLUMN gst DECIMAL(10, 2) DEFAULT 0 NOT NULL,
+ADD COLUMN saving_account_id INT;

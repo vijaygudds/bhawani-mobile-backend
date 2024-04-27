@@ -42,6 +42,8 @@ export class AfterCheckISTransferableThenCreateShareAndCertificates extends Base
                 AccountNumber: previousData.data.debit_account.AccountNumber,
             },
             narration: previousData.data.narration,
+            transaction_reference: 'cash',
+            transaction_reference_type: '',
         };
         await this.qnatkControllerService.executeAction<UserDTO>(
             'SMAccount',

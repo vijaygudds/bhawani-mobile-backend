@@ -129,6 +129,7 @@ import { TempTransactionRows } from './models/Temp/TempTransactionRows';
 import { TempRDPremium } from './models/Temp/TempRDPremium';
 import { TempSBCAAccountsDailyClosing } from './models/Temp/TempSBCAAccountsDailyClosing';
 import { TempDDSPremium } from './models/Temp/TempDDSPremium';
+import { TempAgentTDSRevertYearlyClosing } from './models/Temp/TempAgentTDSRevertYearlyClosing';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -247,6 +248,7 @@ export const sequelizeModelArray = [
     TempRDPremium,
     TempSBCAAccountsDailyClosing,
     TempDDSPremium,
+    TempAgentTDSRevertYearlyClosing,
 ];
 
 @Module({

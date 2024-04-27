@@ -182,4 +182,20 @@ export const ClosingActions: ActionListDTO = {
         name: 'DefaultYearlyClosing',
         loadBy: 'id',
     } as ActionDTO,
+    GeneralDailyClosing: {
+        name: 'GeneralDailyClosing',
+        loadBy: 'id',
+    } as ActionDTO,
+    GeneralMonthlyClosing: {
+        name: 'GeneralMonthlyClosing',
+        loadBy: 'id',
+    } as ActionDTO,
+    GeneralHalfYearlyClosing: {
+        name: 'GeneralHalfYearlyClosing',
+        loadBy: 'id',
+    } as ActionDTO,
+    GeneralYearlyClosing: {
+        name: 'GeneralYearlyClosing',
+        loadBy: 'id',
+    } as ActionDTO,
 };

@@ -108,6 +108,7 @@ export class CheckMinimumBalanceOfTransferInShareAccountData extends BaseHook {
             parseFloat(previousData.data.debit_account.OpeningBalanceDr),
         );
         console.log('balance===>', balance);
+        console.log('previousData.data.Amount ===>', previousData.data.Amount);
         // throw new Error('test');
         if (balance < previousData.data.Amount) {
             throw new ValidationException({
@@ -121,19 +122,35 @@ export class CheckMinimumBalanceOfTransferInShareAccountData extends BaseHook {
                 ],
             });
         }
-        if (balance == previousData.data.Amount) {
-            throw new ValidationException({
-                Amount: [
-                    'Cannot transfer all shares, Have to Keep One Minimum' +
-                        SPACE +
-                        previousData.data.debit_account.AccountNumber +
-                        SPACE +
-                        'Transfer Only ' +
-                        SPACE +
-                        (balance - RATE_PER_SHARE),
-                ],
-            });
-        }
+        // if (balance == previousData.data.Amount) {
+        //     throw new ValidationException({
+        //         Amount: [
+        //             'Cannot transfer all shares, Have to Keep One Minimum' +
+        //                 SPACE +
+        //                 previousData.data.debit_account.AccountNumber +
+        //                 SPACE +
+        //                 'Transfer Only ' +
+        //                 SPACE +
+        //                 (balance - RATE_PER_SHARE),
+        //         ],
+        //     });
+        // }
+        // if (balance == previousData.data.Amount) {
+        //     const confirmation = confirm(
+        //         `Are you sure you want to transfer all shares?
+        //         You have to keep at least one minimum.
+        //         Previous account number: ${
+        //             previousData.data.debit_account.AccountNumber
+        //         }
+        //         You will transfer only ${balance - RATE_PER_SHARE} shares.`,
+        //     );
+
+        //     if (!confirmation) {
+        //         throw new ValidationException({
+        //             Amount: ['Transfer canceled. Cannot transfer all shares.'],
+        //         });
+        //     }
+        // }
         console.log('Minimum Balance Ok ');
         return previousData;
         // transactions: accountTransactions,

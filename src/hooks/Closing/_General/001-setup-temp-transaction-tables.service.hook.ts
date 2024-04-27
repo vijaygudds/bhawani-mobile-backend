@@ -18,6 +18,7 @@ export class FDDailyCLosingSetup extends BaseHook {
     async execute(
         previousData: ActionExecuteParams<Closing, any, UserDTO>,
     ): Promise<any> {
+        return previousData;
         const engine = previousData.data.dry_run ? 'ENGINE=MyISAM' : '';
 
         await this.sequelize.query(`

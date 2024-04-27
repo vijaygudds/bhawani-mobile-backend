@@ -110,6 +110,8 @@ export const TRA_EXCESS_AMOUNT_REVERT = 'EXCESS AMOUNT REVERT';
 export const TRA_PURCHASE_ENTRY = 'PURCHASE ENTRY';
 export const TRA_GENERAL_GST = 'General GST';
 export const TRA_SALARY_AND_ALLOWENCES = 'Salary and Allowances Transaction';
+export const TRA_TDS_REVERT = 'TDS REVERT TRANSACTION';
+export const TDS_ON_COMMISSION = '15000';
 
 export const MEMBER_TYPES = 'General,VIP,VVIP';
 
