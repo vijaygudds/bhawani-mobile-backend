@@ -49,4 +49,18 @@ export default class AgentTDS extends Model {
         type: DataTypes.INTEGER,
     })
     net_commission: number;
+
+    @Column({
+        type: DataTypes.DECIMAL(10, 2),
+    })
+    gst: number;
+
+    @Column({
+        type: DataTypes.INTEGER,
+    })
+    account_id: number;
+    @Column({
+        type: DataTypes.STRING,
+    })
+    remark: string;
 }
