@@ -75,6 +75,11 @@ export interface debitAccountDTO {
     value: number;
 }
 
+export class TaxDTO {
+    label: string;
+    value: number;
+}
+
 export class DefaultAccountTDSDataDTO {
     // @IsString()
     // @IsNotEmpty()
@@ -105,6 +110,12 @@ export class DefaultAccountTDSDataDTO {
     narration: string;
     @IsString()
     pan_no: string;
+    // @IsString()
+    // tax: string;
+    @ValidateNested({ each: true })
+    tax: TaxDTO[];
+    @IsNumber()
+    gst_amount: number;
 
     // @IsString()
     // transaction_type: string | null;
