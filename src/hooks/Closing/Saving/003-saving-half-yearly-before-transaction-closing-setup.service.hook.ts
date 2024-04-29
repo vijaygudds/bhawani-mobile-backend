@@ -28,11 +28,13 @@ export class SavingDailyCLosingSetup extends BaseHook {
 
         const OpeningBalanceTempTable = `
                 CREATE TABLE IF NOT EXISTS TempOpeningBalances (
-                    account_id INT PRIMARY KEY,
+                    id INT NOT NULL AUTO_INCREMENT,
+                    account_id INT,
                     AccountNumber VARCHAR(255),
                     InterestRate DECIMAL(10,2),
                     OpeningBalance DECIMAL(10,2),
-                    on_date VARCHAR(20)
+                    on_date VARCHAR(20),
+                    PRIMARY KEY (id)
                 ) ${engine};
                 
                 CREATE INDEX fk_temp_premiums_accounts1

@@ -70,7 +70,6 @@ export class TODO extends BaseHook {
         );
 
         const closingAccounts = [
-            'General',
             // 'DDS',
             // 'Default',
             // 'FD',
@@ -79,6 +78,7 @@ export class TODO extends BaseHook {
             // 'RD',
             // 'Saving',
             // 'Current',
+            'General',
         ];
 
         for (let i = 1; i <= daysDiff; i++) {
