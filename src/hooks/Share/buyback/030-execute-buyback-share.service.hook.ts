@@ -16,6 +16,7 @@ import ShareHistory from 'src/models/ShareHistory';
 import { TransactionService } from 'src/transaction/transaction.service';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
+import { Member } from 'src/models/Member';
 
 @Injectable()
 export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
@@ -36,6 +37,8 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
         private shareModel: typeof Share,
         @InjectModel(ShareHistory)
         private shareHistoryModel: typeof ShareHistory,
+        @InjectModel(Member)
+        private memberModel: typeof Member,
         private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
@@ -248,6 +251,14 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                 sm.ActiveStatus = false;
                 sm.MaturedStatus = true;
                 await sm.save({ transaction });
+                const smMember = await this.memberModel.findOne({
+                    where: {
+                        id: previousData.data.debit_account.member.id,
+                        is_active: true,
+                    },
+                });
+                smMember.is_active = false;
+                await smMember.save({ transaction });
             }
             if (previousData.data.MarkDeactivatedLoanAccount) {
                 const LoanAccount = await this.loanModel.findOne({
@@ -260,6 +271,14 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                 LoanAccount.ActiveStatus = false;
                 LoanAccount.MaturedStatus = true;
                 await LoanAccount.save({ transaction });
+                const loanMember = await this.memberModel.findOne({
+                    where: {
+                        id: previousData.data.debit_account.member.id,
+                        is_active: true,
+                    },
+                });
+                loanMember.is_active = false;
+                await loanMember.save({ transaction });
             }
         } catch (error) {
             // Handle errors...

@@ -44,7 +44,7 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
         const existLoanAndDepositAccount = await this.accountModel.findAll({
             where: {
                 member_id: previousData.data.debit_account.member.id,
-                id: { [Op.ne]: previousData.data.deposit_in_account.id },
+                // id: { [Op.ne]: previousData.data.deposit_in_account.id },
                 ActiveStatus: true,
                 scheme_type: {
                     [Op.in]: ['SavingAndCurrent', 'DDS', 'FixedAndMis', 'Loan'],
@@ -55,7 +55,12 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
 
         // Iterate over the results and push each account into the array
         existLoanAndDepositAccount.forEach((account) => {
-            foundAccounts.push(account.AccountNumber); // Convert the Sequelize instance to JSON
+            if (
+                account.scheme_type !== 'Loan' &&
+                account.id !== previousData.data.deposit_in_account.id
+            ) {
+                foundAccounts.push(account.AccountNumber); // Convert the Sequelize instance to JSON
+            }
         });
 
         // Now you can use foundAccounts array for display purposes

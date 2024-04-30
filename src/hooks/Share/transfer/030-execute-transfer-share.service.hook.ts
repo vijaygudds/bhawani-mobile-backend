@@ -15,6 +15,8 @@ import { SPACE, TRA_SHARE_TRANSFER } from 'src/dto/constants';
 import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 import { share } from 'rxjs';
 import ShareHistory from 'src/models/ShareHistory';
+import SMAccount from 'src/models/Accounts/SM/SMAccount';
+import { Member } from 'src/models/Member';
 
 @Injectable()
 export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
@@ -26,8 +28,12 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
         private shareService: ShareService,
         @InjectModel(ShareCertificate)
         private shareCertificateModel: typeof ShareCertificate,
+        @InjectModel(Member)
+        private memberModel: typeof Member,
         @InjectModel(Share)
         private shareModel: typeof Share,
+        @InjectModel(SMAccount)
+        private smAccountModel: typeof SMAccount,
         @InjectModel(ShareHistory)
         private shareHistoryModel: typeof ShareHistory,
         private qnatkControllerService: BhawaniQnatkControllerService,
@@ -43,6 +49,8 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
         >,
         transaction: Transaction,
     ) {
+        console.log('Mark SM Detactive', previousData.data.MarkDeactivated);
+        // throw new Error('Mark SM Detactive');
         const currentMemberId = previousData.data.debit_account.member.id;
         const newMemberId = previousData.data.deposit_in_account.member.id;
         const transferAmount = previousData.data.Amount;
@@ -244,6 +252,23 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                 false,
                 transaction,
             );
+            if (previousData.data.MarkDeactivated) {
+                const sm = await this.smAccountModel.findOne({
+                    where: { id: previousData.data.debit_account.id },
+                    transaction,
+                });
+                sm.ActiveStatus = false;
+                sm.MaturedStatus = true;
+                await sm.save({ transaction });
+                const smMember = await this.memberModel.findOne({
+                    where: {
+                        id: previousData.data.debit_account.member.id,
+                        is_active: true,
+                    },
+                });
+                smMember.is_active = false;
+                await smMember.save({ transaction });
+            }
             // throw new Error(`Cannot`);
         } catch (error) {
             // Handle errors...
