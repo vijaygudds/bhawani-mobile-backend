@@ -84,6 +84,8 @@ export class SharePurchaseDataDTO {
     @IsOptional()
     MarkDeactivated: boolean;
     @IsOptional()
+    MarkDeactivatedLoanAccount: boolean;
+    @IsOptional()
     isTransferable: boolean;
 
     @IsOptional()

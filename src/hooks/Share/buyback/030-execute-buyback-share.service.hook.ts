@@ -15,6 +15,7 @@ import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.serv
 import ShareHistory from 'src/models/ShareHistory';
 import { TransactionService } from 'src/transaction/transaction.service';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
+import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 
 @Injectable()
 export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
@@ -27,6 +28,8 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
         private transactionService: TransactionService,
         @InjectModel(SMAccount)
         private accountModel: typeof SMAccount,
+        @InjectModel(LoanAccount)
+        private loanModel: typeof LoanAccount,
         @InjectModel(ShareCertificate)
         private shareCertificateModel: typeof ShareCertificate,
         @InjectModel(Share)
@@ -46,6 +49,16 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
         >,
         transaction: Transaction,
     ) {
+        console.log(
+            'MarkDeactivatedAccount ',
+            previousData.data.MarkDeactivated,
+        );
+        console.log('SM ACCOUNT ', previousData.data.debit_account);
+        console.log(
+            'MarkDeactivatedLoanAccount ',
+            previousData.data.MarkDeactivatedLoanAccount,
+        );
+        console.log('Loan ACCOUNT ', previousData.data.deposit_in_account);
         const currentMemberId = previousData.data.debit_account.member.id;
         const transferAmount = previousData.data.Amount;
         // const transferShareCount = Math.floor(transferAmount / 100); // Assuming 100 Rs per share
@@ -233,7 +246,20 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                     transaction,
                 });
                 sm.ActiveStatus = false;
+                sm.MaturedStatus = true;
                 await sm.save({ transaction });
+            }
+            if (previousData.data.MarkDeactivatedLoanAccount) {
+                const LoanAccount = await this.loanModel.findOne({
+                    where: {
+                        id: previousData.data.deposit_in_account.id,
+                        scheme_type: 'Loan',
+                    },
+                    transaction,
+                });
+                LoanAccount.ActiveStatus = false;
+                LoanAccount.MaturedStatus = true;
+                await LoanAccount.save({ transaction });
             }
         } catch (error) {
             // Handle errors...
