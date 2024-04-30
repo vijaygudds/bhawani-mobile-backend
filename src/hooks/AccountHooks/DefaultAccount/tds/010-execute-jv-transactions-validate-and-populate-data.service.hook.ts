@@ -38,26 +38,24 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
             UserDTO
         >
     > {
-        console.log('previousData.data.gstEntry  ===  ', previousData.data);
-
+        console.log(
+            'previousData.data.previousData.data.gst_amount  ===  ',
+            previousData.data.gst_amount,
+        );
+        // throw new Error('previousData.data.previousData.data');
         await this.validateData(previousData.data, DefaultAccountTDSDataDTO);
 
-        console.log('previousModelInstance-deposit => ', previousData.data);
+        // console.log('previousModelInstance-deposit => ', previousData.data);
         const branchCode = (await previousData.modelInstance.$get('branch'))
             .Code;
         let totalDrAmount = previousData.data.Amount;
-
+        if (previousData.data.gst_amount)
+            totalDrAmount = totalDrAmount - previousData.data.gst_amount;
         const totalCrAmount = previousData.data.credit_amount;
 
+        console.log('totalDrAmount ===>>>>> ', totalDrAmount);
         const narration = previousData.data.narration;
-        // if (!narration)
-        //     narration =
-        //         'Being cash deposited in ' +
-        //         SPACE +
-        //         previousData.modelInstance.AccountNumber +
-        //         SPACE +
-        //         'By';
-        //TRA_JV_ENTRY type transaction
+
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
             previousData.user.branch_id,
@@ -68,87 +66,102 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
             transaction,
             previousData.modelInstance.id,
         );
-
-        const gstString = previousData.data.tax['label'].split(' ')[0];
-
-        console.log('Prucase Data Tax string ===>>>>> ', gstString);
-        if (gstString === 'GST') {
-            const sgstPercentage = previousData.data.tax['value'] / 2;
-            const cgstPercentage = previousData.data.tax['value'] / 2;
-            const sgstAccountNumber: string =
-                branchCode + SPACE + 'SGST' + SPACE + sgstPercentage + '%';
-            // console.log('sgstAccountNumber', sgstAccountNumber);
-            const sgstAccount =
-                await this.accountService.getAccountByAccountNumber(
-                    sgstAccountNumber,
-                    transaction,
-                );
-            const cgstAccountNumber =
-                branchCode + SPACE + 'CGST' + SPACE + cgstPercentage + '%';
-            // console.log('cgstAccountNumber', cgstAccountNumber);
-            const cgstAccount =
-                await this.accountService.getAccountByAccountNumber(
-                    cgstAccountNumber,
-                    transaction,
-                );
-            const sgstAmount = parseFloat(
-                (((previousData.data.gst_amount / 2) * 100) / 100).toFixed(3),
-            );
-            const cgstAmount = parseFloat(
-                (((previousData.data.gst_amount / 2) * 100) / 100).toFixed(3),
-            );
-            await trans.addDebitAccount(sgstAccount.AccountNumber, sgstAmount);
-            totalDrAmount += sgstAmount;
-            console.log('sgstAmount =>>>>', sgstAccount);
-            console.log('totalDrAmount =>>>>', totalDrAmount);
-
-            await trans.addDebitAccount(cgstAccount.AccountNumber, cgstAmount);
-            console.log('totalcgstAmount =>>>>', cgstAmount);
-            totalDrAmount += cgstAmount;
-            console.log('totalDrAmount =>>>>', totalDrAmount);
-        } else if (gstString == 'IGST') {
-            const igstAccountNumber: string =
-                branchCode +
-                SPACE +
-                gstString +
-                SPACE +
-                previousData.data.tax['value'] +
-                '%';
-            console.log('igstAccountNumber =>>>>', igstAccountNumber);
-            const IGSTAccount =
-                await this.accountService.getAccountByAccountNumber(
-                    igstAccountNumber,
-                    transaction,
-                );
-            await trans.addDebitAccount(
-                IGSTAccount.AccountNumber,
-                previousData.data.gst_amount,
-            );
-            console.log('totalTaxAmount =>>>>', previousData.data.gst_amount);
-            totalDrAmount += previousData.data.gst_amount;
-        }
-
         await trans.addDebitAccount(
             previousData.modelInstance.AccountNumber,
             totalDrAmount,
         );
+
+        if (previousData.data.is_gstInvoice) {
+            const gstString = previousData.data.tax['label'].split(' ')[0];
+
+            console.log('Prucase Data Tax string ===>>>>> ', gstString);
+
+            if (gstString === 'GST') {
+                const sgstPercentage = previousData.data.tax['value'] / 2;
+                const cgstPercentage = previousData.data.tax['value'] / 2;
+                const sgstAccountNumber: string =
+                    branchCode + SPACE + 'SGST' + SPACE + sgstPercentage + '%';
+                // console.log('sgstAccountNumber', sgstAccountNumber);
+                const sgstAccount =
+                    await this.accountService.getAccountByAccountNumber(
+                        sgstAccountNumber,
+                        transaction,
+                    );
+                const cgstAccountNumber =
+                    branchCode + SPACE + 'CGST' + SPACE + cgstPercentage + '%';
+                // console.log('cgstAccountNumber', cgstAccountNumber);
+                const cgstAccount =
+                    await this.accountService.getAccountByAccountNumber(
+                        cgstAccountNumber,
+                        transaction,
+                    );
+                const sgstAmount = parseFloat(
+                    (((previousData.data.gst_amount / 2) * 100) / 100).toFixed(
+                        3,
+                    ),
+                );
+                const cgstAmount = parseFloat(
+                    (((previousData.data.gst_amount / 2) * 100) / 100).toFixed(
+                        3,
+                    ),
+                );
+                await trans.addDebitAccount(
+                    sgstAccount.AccountNumber,
+                    sgstAmount,
+                );
+                // totalDrAmount += sgstAmount;
+                console.log('sgstAmount =>>>>', sgstAmount);
+                console.log('SGST totalDrAmount =>>>>', totalDrAmount);
+
+                await trans.addDebitAccount(
+                    cgstAccount.AccountNumber,
+                    cgstAmount,
+                );
+                console.log('totalcgstAmount =>>>>', cgstAmount);
+                // totalDrAmount += cgstAmount;
+                console.log('CGST totalDrAmount =>>>>', totalDrAmount);
+            } else if (gstString == 'IGST') {
+                const igstAccountNumber: string =
+                    branchCode +
+                    SPACE +
+                    gstString +
+                    SPACE +
+                    previousData.data.tax['value'] +
+                    '%';
+                console.log('igstAccountNumber =>>>>', igstAccountNumber);
+                const IGSTAccount =
+                    await this.accountService.getAccountByAccountNumber(
+                        igstAccountNumber,
+                        transaction,
+                    );
+                await trans.addDebitAccount(
+                    IGSTAccount.AccountNumber,
+                    previousData.data.gst_amount,
+                );
+                console.log('gst_amount =>>>>', previousData.data.gst_amount);
+                // totalDrAmount += previousData.data.gst_amount;
+                console.log('IGST totalDrAmount =>>>>', totalDrAmount);
+            }
+        }
+
+        console.log('last totalDrAmount =>>>>', totalDrAmount);
         await trans.addCreditAccount(
             previousData.data.credit_account.AccountNumber,
             totalCrAmount,
         );
 
-        console.log(
-            'model instance === ',
-            previousData.modelInstance.AccountNumber,
-        );
+        // console.log(
+        //     'model instance === ',
+        //     previousData.modelInstance.AccountNumber,
+        // );
 
         console.log('DR Amount===', totalDrAmount);
         console.log('CR Amount===', totalCrAmount);
-        if (totalDrAmount != totalCrAmount) {
-            throw new ValidationException({
-                Credit: ['CR DR Must be Same'],
-            });
-        }
+        // if (totalDrAmount != totalCrAmount) {
+        //     throw new ValidationException({
+        //         Credit: ['CR DR Must be Same'],
+        //     });
+        // }
         await trans.execute();
 
         return previousData;

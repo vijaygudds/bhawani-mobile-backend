@@ -1,5 +1,7 @@
 import {
+    IsBoolean,
     IsNumber,
+    IsObject,
     IsOptional,
     IsString,
     ValidateNested,
@@ -112,10 +114,14 @@ export class DefaultAccountTDSDataDTO {
     pan_no: string;
     // @IsString()
     // tax: string;
-    @ValidateNested({ each: true })
+    @IsOptional()
     tax: TaxDTO[];
+
     @IsNumber()
+    @IsOptional()
     gst_amount: number;
+    @IsBoolean()
+    is_gstInvoice: boolean;
 
     // @IsString()
     // transaction_type: string | null;
