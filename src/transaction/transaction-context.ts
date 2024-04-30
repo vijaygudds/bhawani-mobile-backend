@@ -485,12 +485,10 @@ export class TransactionContext {
             (sum, { amount }) => sum + amount,
             0,
         );
-        console.log('drTotal', drTotal);
         const crTotal = this.crAccounts.reduce(
             (sum, { amount }) => sum + amount,
             0,
         );
-        console.log('crTotal', crTotal);
         return (
             drTotal === crTotal &&
             !(
