@@ -42,6 +42,8 @@ export class DepositInitialAmountInSMAccountOnCreate extends BaseHook {
                 AccountNumber: debitAccount.AccountNumber,
             },
             narration: TRA_SM_ACCOUNT_DEPOSIT_ENTRY,
+            transaction_reference_type: 'cash',
+            transaction_reference: ' ',
         };
 
         await this.qnatkControllerService.executeAction<UserDTO>(

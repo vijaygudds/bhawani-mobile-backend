@@ -22,7 +22,8 @@ export class ValidateSMAccountData extends BaseHook {
         previousData.data.staff_id = previousData.user.id;
         previousData.data.PAndLGroup = 'Share Capital';
         previousData.data.Group = 'Share Capital';
-
+        console.log('SM previousData', previousData);
+        console.log('SM OLD Account Number', previousData.data.AccountNumber);
         previousData.data.AccountNumber =
             await this.accountService.getNewAccountNumber(
                 0,
@@ -31,6 +32,7 @@ export class ValidateSMAccountData extends BaseHook {
                 transaction,
             );
 
+        console.log('SM New Account Number', previousData.data.AccountNumber);
         const accountDataDto = await this.validateData(
             previousData.data,
             SMAccountDataDTO,

@@ -103,20 +103,24 @@ export class CreateMemberDTO {
     IsMinor: boolean;
 
     @IsNumber()
+    @IsOptional()
     @Type(() => Number)
     bankbranch_a_id: number;
 
     @IsNumber()
+    @IsOptional()
     @Type(() => Number)
     bankbranch_b_id: number;
 
     @IsString()
+    @IsOptional()
     bank_account_number_1: string;
 
     @IsString()
     bank_account_number_2: string;
 
     @IsString()
+    @IsOptional()
     member_type: string;
 
     @IsNumber()

@@ -59,7 +59,7 @@ export class MemorandumTransaction extends Model<MemorandumTransaction> {
     narration: string;
 
     @CreatedAt
-    createdAt: Date;
+    created_at: Date;
 
     // Associations, Scopes, etc.
 }
