@@ -50,14 +50,19 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
         try {
             for (const item of previousData.data.items) {
                 const memorandum_transaction =
-                    await this.transactionModel.create({
-                        name: 0,
-                        branch_id: branch.id,
-                        memorandum_type: previousData.data.memorandum_type,
-                        narration: narration,
-                        staff_id: previousData.user.id,
-                        // created_at: previousData.user.workingDate,
-                    });
+                    await this.transactionModel.create(
+                        {
+                            name: 0,
+                            branch_id: branch.id,
+                            memorandum_type: previousData.data.memorandum_type,
+                            narration: narration,
+                            staff_id: previousData.user.id,
+                            // created_at: previousData.user.workingDate,
+                        },
+                        {
+                            transaction,
+                        },
+                    );
                 const accountDr = await this.accountModel.findOne({
                     where: { id: item.item.id },
                     transaction,
@@ -96,7 +101,7 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                     100;
                 await this.rowModel.create({
                     account_id: accountDr.id,
-                    memorandum_transaction_id: previousData.modelInstance.id,
+                    memorandum_transaction_id: memorandum_transaction.id,
                     tax_narration: customNarration,
                     tax: 'GST 18',
                     tax_amount: taxAmount,
@@ -123,8 +128,7 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                     console.log(' crAccount', crAccount);
                     await this.rowModel.create({
                         account_id: crAccount.id,
-                        memorandum_transaction_id:
-                            previousData.modelInstance.id,
+                        memorandum_transaction_id: memorandum_transaction.id,
                         tax_narration: null,
                         tax: null,
                         tax_amount: null,
@@ -142,8 +146,7 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                 if (sgstAccount) {
                     await this.rowModel.create({
                         account_id: sgstAccount.id,
-                        memorandum_transaction_id:
-                            previousData.modelInstance.id,
+                        memorandum_transaction_id: memorandum_transaction.id,
                         tax_narration: null,
                         tax: null,
                         tax_amount: null,
@@ -159,8 +162,7 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                 if (cgstAccount) {
                     await this.rowModel.create({
                         account_id: cgstAccount.id,
-                        memorandum_transaction_id:
-                            previousData.modelInstance.id,
+                        memorandum_transaction_id: memorandum_transaction.id,
                         tax_narration: null,
                         tax: null,
                         tax_amount: null,
