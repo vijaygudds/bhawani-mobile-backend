@@ -1,4 +1,10 @@
-import { BelongsTo, Column, Model, Table } from 'sequelize-typescript';
+import {
+    BelongsTo,
+    Column,
+    ForeignKey,
+    Model,
+    Table,
+} from 'sequelize-typescript';
 import Branch from './Branch';
 import { DataTypes } from 'sequelize';
 //import { Member } from './Member';
@@ -9,15 +15,21 @@ import { DataTypes } from 'sequelize';
 })
 export default class Closing extends Model {
     @Column
-    daily: Date;
+    daily: string;
     @Column
-    weekly: Date;
+    weekly: string;
     @Column
-    monthly: Date;
+    monthly: string;
     @Column
-    halfyearly: Date;
+    halfyearly: string;
     @Column
-    yearly: Date;
+    yearly: string;
+
+    @ForeignKey(() => Branch)
+    @Column({
+        type: DataTypes.INTEGER,
+    })
+    branch_id: number;
 
     @BelongsTo(() => Branch, 'branch_id')
     branch: Branch;

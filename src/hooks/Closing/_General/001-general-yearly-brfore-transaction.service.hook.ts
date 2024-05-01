@@ -5,11 +5,11 @@ import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
 import { Sequelize } from 'sequelize-typescript';
 import { HookNames } from '../../../dto/Hooks';
 import Closing from '../../../models/Closing';
-import { createTransactionProcedure } from '../../../helper/procedure-creator';
+import { createTransactionProcedure } from 'src/helper/procedure-creator';
 
 @Hook(HookNames.BEFORE_TRANSACTION_BRANCH_CLOSING)
 @Injectable()
-export class SavingHalfYearlyCLosingSetup extends BaseHook {
+export class GeneralYearlyCLosingSetup extends BaseHook {
     priority = 1;
 
     constructor(private sequelize: Sequelize) {
@@ -19,18 +19,25 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
     async execute(
         previousData: ActionExecuteParams<Closing, any, UserDTO>,
     ): Promise<any> {
-        return previousData;
+        const engine = previousData.data.dry_run ? 'ENGINE=MyISAM' : '';
         await this.sequelize.query(`
-            DROP TABLE IF EXISTS TempSBCAForMinBalanceCharge;
+            DROP TABLE IF EXISTS TempAgentTDSRevertYearlyClosing;
             `);
 
         const createTableSql: string = `
-            CREATE TABLE IF NOT EXISTS TempSBCAForMinBalanceCharge (
+            
+
+            CREATE TABLE IF NOT EXISTS TempAgentTDSRevertYearlyClosing (
                 id INT NOT NULL AUTO_INCREMENT,
                 on_date VARCHAR(20),
-                transaction_type_id INT,
                 branch_id INT,
                 branch_code VARCHAR(10),
+                transaction_tds_revert_type_id INT,
+
+                agent_id INT,
+                agent_code VARCHAR(255),
+                agent_created_at VARCHAR(20),
+                agent_member_name VARCHAR(255),
                 
                 sb_account_id INT,
                 sb_AccountNumber VARCHAR(255),
@@ -40,103 +47,28 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                 sb_scheme_sub_type VARCHAR(255),
                 sb_balance_sheet_id INT,
                 
-                cr_account_id INT,
-                cr_account_AccountNumber VARCHAR(255),
-                cr_scheme_id INT,
-                cr_scheme_name VARCHAR(255),
-                cr_scheme_type VARCHAR(255),
-                cr_scheme_sub_type VARCHAR(255),
-                cr_balance_sheet_id INT,
+                dr_account_id INT,
+                dr_AccountNumber VARCHAR(255),
+                dr_created_at VARCHAR(20),
+                dr_scheme_id INT,
+                dr_scheme_name VARCHAR(255),
+                dr_scheme_type VARCHAR(255),
+                dr_scheme_sub_type VARCHAR(255),
+                dr_balance_sheet_id INT,
                 
-                OpeningBalanceCr DECIMAL(20,3),
-                CurrentBalanceCr DECIMAL(20,3),
-                OpeningBalanceDr DECIMAL(20,3),
-                CurrentBalanceDr DECIMAL(20,3),
-                min_limit INT,
-                balance DECIMAL(20,3),
-                is_min_balance_charge_applied TINYINT,
-                
+                totalCommission DECIMAL(20,3),
+                totalTDS DECIMAL(20,3),
+                totalNetCommission DECIMAL(20,3),
+                narration VARCHAR(255),
                 PRIMARY KEY (id)
-            );`;
+            )${engine};`;
 
         const createdProcedure: string = createTransactionProcedure(
-            'ApplyMinBalanceCharge',
+            'ProcessAgentTdsRevertTransactionsYearly',
             {
-                readFromTable: 'TempSBCAForMinBalanceCharge',
+                readFromTable: 'TempAgentTDSRevertYearlyClosing',
+                additionalConditions: ' totalTDS > 0',
                 transaction: {
-                    creditSide: {
-                        transactionRows: [
-                            {
-                                fieldsMapping: [
-                                    {
-                                        transactionRowField: 'account_id',
-                                        tableField: 'cr_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'transaction_type_id',
-                                        tableField: 'transaction_type_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'staff_id',
-                                        value: previousData.user.id,
-                                    },
-                                    {
-                                        transactionRowField: 'amountCr',
-                                        tableField: 'interest_due',
-                                        type: 'DECIMAL(10,2)',
-                                    },
-                                    {
-                                        transactionRowField: 'created_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'updated_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'branch_id',
-                                        tableField: 'branch_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'reference_account_id',
-                                        tableField: 'cr_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'accounts_in_side',
-                                        value: 1,
-                                    },
-                                    {
-                                        transactionRowField: 'side',
-                                        value: 'CR',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_id',
-                                        tableField: 'cr_scheme_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'balance_sheet_id',
-                                        tableField: 'cr_balance_sheet_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_name',
-                                        tableField: 'cr_scheme_name',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                ],
-                            },
-                        ],
-                        isStatic: false,
-                    },
                     debitSide: {
                         transactionRows: [
                             {
@@ -149,7 +81,8 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField:
                                             'transaction_type_id',
-                                        tableField: 'transaction_type_id',
+                                        tableField:
+                                            'transaction_tds_revert_type_id',
                                         type: 'INT',
                                     },
                                     {
@@ -158,7 +91,7 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'amountDr',
-                                        tableField: 'interest_due',
+                                        tableField: 'totalTDS',
                                         type: 'DECIMAL(10,2)',
                                     },
                                     {
@@ -177,9 +110,14 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                                         type: 'INT',
                                     },
                                     {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
                                         transactionRowField:
                                             'reference_account_id',
-                                        tableField: 'cr_account_id',
+                                        tableField: 'dr_account_id',
                                         type: 'INT',
                                     },
                                     {
@@ -188,7 +126,7 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: 'DR',
+                                        value: '"DR"',
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
@@ -200,6 +138,110 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                                         tableField: 'dr_balance_sheet_id',
                                         type: 'INT',
                                     },
+                                    {
+                                        transactionRowField: 'scheme_name',
+                                        tableField: 'dr_scheme_name',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_type',
+                                        tableField: 'dr_scheme_type',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_sub_type',
+                                        tableField: 'dr_scheme_sub_type',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                ],
+                            },
+                        ],
+                        isStatic: false,
+                    },
+                    creditSide: {
+                        transactionRows: [
+                            {
+                                fieldsMapping: [
+                                    {
+                                        transactionRowField: 'account_id',
+                                        tableField: 'sb_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'transaction_type_id',
+                                        tableField:
+                                            'transaction_tds_revert_type_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'staff_id',
+                                        value: previousData.user.id,
+                                    },
+                                    {
+                                        transactionRowField: 'amountCr',
+                                        tableField: 'totalTDS',
+                                        type: 'DECIMAL(10,2)',
+                                    },
+                                    {
+                                        transactionRowField: 'created_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'updated_at',
+                                        tableField: 'on_date',
+                                        type: 'VARCHAR(20)',
+                                    },
+                                    {
+                                        transactionRowField: 'branch_id',
+                                        tableField: 'branch_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'narration',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
+                                        transactionRowField:
+                                            'reference_account_id',
+                                        tableField: 'sb_account_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'accounts_in_side',
+                                        value: 1,
+                                    },
+                                    {
+                                        transactionRowField: 'side',
+                                        value: '"CR"',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_id',
+                                        tableField: 'sb_scheme_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'balance_sheet_id',
+                                        tableField: 'sb_balance_sheet_id',
+                                        type: 'INT',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_name',
+                                        tableField: 'sb_scheme_name',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_type',
+                                        tableField: 'sb_scheme_type',
+                                        type: 'VARCHAR(255)',
+                                    },
+                                    {
+                                        transactionRowField: 'scheme_sub_type',
+                                        tableField: 'sb_scheme_sub_type',
+                                        type: 'VARCHAR(255)',
+                                    },
                                 ],
                             },
                         ],
@@ -209,7 +251,7 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                     fieldMapping: [
                         {
                             transactionField: 'transaction_type_id',
-                            tableField: 'transaction_type_id',
+                            tableField: 'transaction_tds_revert_type_id',
                             type: 'INT',
                         },
                         {
@@ -218,16 +260,21 @@ export class SavingHalfYearlyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'reference_id',
-                            tableField: 'cr_account_id',
+                            tableField: 'sb_account_id',
                             type: 'INT',
                         },
                         {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
                         },
+                        // {
+                        //     transactionField: 'narration',
+                        //     value: '"Yearly/Maturity Interest posting to"',
+                        // },
                         {
-                            transactionField: 'narration',
-                            value: '"Interest posting in DDS Account"',
+                            transactionField: 'Narration',
+                            tableField: 'narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',

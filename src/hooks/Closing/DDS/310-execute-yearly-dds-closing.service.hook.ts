@@ -49,6 +49,8 @@ export class YearlyDDSInterestPosting extends BaseHook {
         
         SET @financial_year_start = '${financialYearStartDate}';
         SET @financial_year_end = '${financialYearEndDate}';
+
+        SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
         
        
         INSERT INTO TempDDSYearlyInterestData

@@ -27,6 +27,7 @@ export class TODO extends BaseHook {
         private eventsGateway: EventsGateway,
         @InjectModel(AccountTransaction)
         private readonly accountTransactionModel: typeof AccountTransaction,
+        @InjectModel(Closing) private readonly closingModel: typeof Closing,
     ) {
         super();
     }
@@ -70,13 +71,13 @@ export class TODO extends BaseHook {
         );
 
         const closingAccounts = [
-            // 'DDS',
-            // 'Default',
-            // 'FD',
-            // 'Loan',
-            // 'MIS',
-            // 'RD',
-            // 'Saving',
+            'DDS',
+            'Default',
+            'FD',
+            'Loan',
+            'MIS',
+            'RD',
+            'Saving',
             // 'Current',
             'General',
         ];
@@ -93,6 +94,11 @@ export class TODO extends BaseHook {
                 branch_id: previousData.data.branch.id,
                 closing_date: date.toString() + ' 23:59:59',
             };
+
+            const branchClosing = await this.closingModel.findOne({
+                where: { branch_id: closingData.branch_id },
+                transaction,
+            });
 
             for (const closing of closingAccounts) {
                 // start recording time to check later how much time it took to execute this hook
@@ -114,6 +120,9 @@ export class TODO extends BaseHook {
 
                 console.log('time taken to execute this hook => ', end - start);
             }
+
+            branchClosing.daily = closingData.closing_date;
+            await branchClosing.save({ transaction });
 
             // if date is last day of month then do monthly closing
             if (date.isLastDayOfMonth()) {
@@ -145,6 +154,9 @@ export class TODO extends BaseHook {
                         end - start,
                     );
                 }
+
+                branchClosing.monthly = closingData.closing_date;
+                await branchClosing.save({ transaction });
             }
 
             if (date.isHalfYearDone()) {
@@ -180,6 +192,9 @@ export class TODO extends BaseHook {
                         end - start,
                     );
                 }
+
+                branchClosing.halfyearly = closingData.closing_date;
+                await branchClosing.save({ transaction });
             }
 
             if (date.isFinancialYearEnd()) {
@@ -215,6 +230,9 @@ export class TODO extends BaseHook {
                         end - start,
                     );
                 }
+
+                branchClosing.yearly = closingData.closing_date;
+                await branchClosing.save({ transaction });
             }
         }
 
