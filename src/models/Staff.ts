@@ -1,6 +1,7 @@
 import { BelongsTo, Column, Model, Table } from 'sequelize-typescript';
 import Branch from './Branch';
 import { ValidationException } from '../qnatk/src/Exceptions/ValidationException';
+import { Op } from 'sequelize';
 
 @Table({
     tableName: 'staffs',
@@ -11,19 +12,19 @@ export default class Staff extends Model {
     @Column({
         allowNull: false,
         validate: {
-            is: /^[a-z0-9\_\-]+$/i, // regex for alphanumeric characters, underscores, and hyphens
             notEmpty: true, // ensures the username is not empty
-            isUnique(value: string) {
+            async isUnique(value: string) {
                 // Custom async validator for checking if the username is unique
-                return Staff.findOne({ where: { username: value } }).then(
-                    (user) => {
-                        if (user) {
-                            throw new ValidationException({
-                                user_name: ['username already in use'],
-                            });
-                        }
-                    },
-                );
+                const condition = this.id
+                    ? { username: value, id: { [Op.ne]: this.id } }
+                    : { username: value };
+                const user = await Staff.findOne({ where: condition });
+                if (user) {
+                    throw new ValidationException({
+                        user_name: ['username already in use'],
+                    });
+                }
+                return true;
             },
             // You can add more custom validators here
         },

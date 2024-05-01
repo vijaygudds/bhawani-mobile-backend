@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SequelizeModule } from '@nestjs/sequelize';
@@ -130,6 +130,7 @@ import { TempRDPremium } from './models/Temp/TempRDPremium';
 import { TempSBCAAccountsDailyClosing } from './models/Temp/TempSBCAAccountsDailyClosing';
 import { TempDDSPremium } from './models/Temp/TempDDSPremium';
 import { TempAgentTDSRevertYearlyClosing } from './models/Temp/TempAgentTDSRevertYearlyClosing';
+import { ClsModule, ClsService } from 'nestjs-cls';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -257,9 +258,13 @@ export const sequelizeModelArray = [
         ConfigModule.forRoot({
             isGlobal: true, // Makes the ConfigService available throughout the application
         }),
+        ClsModule.forRoot({
+            global: true,
+            middleware: { mount: true },
+        }),
         SequelizeModule.forRootAsync({
             imports: [ConfigModule],
-            useFactory: (configService: ConfigService) => ({
+            useFactory: (configService: ConfigService, cls: ClsService) => ({
                 dialect: 'mysql',
                 host: configService.get<string>('DB_HOST'),
                 port: +configService.get<string>('DB_PORT'), // plus sign for converting string to number
@@ -269,15 +274,53 @@ export const sequelizeModelArray = [
                 autoLoadModels: true,
                 synchronize: false,
                 logQueryParameters: true,
-                logging: console.log,
+                logging: false,
                 timezone: '+05:30',
                 dialectOptions: {
                     dateStrings: true,
                     typeCast: true,
                     multipleStatements: true,
                 },
+                define: {
+                    hooks: {
+                        beforeUpdate: async (instance) => {
+                            const changedFields = instance.changed();
+                            const oldData = {};
+                            const newData = {};
+
+                            if (changedFields) {
+                                changedFields.forEach((field) => {
+                                    oldData[field] = (
+                                        instance as any
+                                    )._previousDataValues[field];
+                                    newData[field] = instance[field];
+                                });
+
+                                const user = cls.get('user');
+                                const changeLog = {
+                                    id: (instance as any).id, // Assuming there's an id field
+                                    changes: {
+                                        oldData,
+                                        newData,
+                                    },
+                                    timestamp: new Date(),
+                                    user_id: user.id,
+                                };
+
+                                // Create xLog Entry
+
+                                // console.log('Current User:', user);
+
+                                console.log(changeLog);
+
+                                // Optionally, you can save this log to a more permanent storage
+                                // await saveChangeLog(changeLog); // Implement this function as needed
+                            }
+                        },
+                    },
+                },
             }),
-            inject: [ConfigService],
+            inject: [ConfigService, ClsService],
         }),
         AuthModule,
         QnatkModule.forRoot(

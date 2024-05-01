@@ -8,11 +8,14 @@ import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { HelperService } from '../helper/helper.service';
 
+import { ClsService } from 'nestjs-cls';
+
 @Injectable()
 export class AuthGuard implements CanActivate {
     constructor(
         private jwtService: JwtService,
         private helperService: HelperService,
+        private readonly cls: ClsService,
     ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -31,6 +34,8 @@ export class AuthGuard implements CanActivate {
             user.workingDate = this.helperService.dateSystem(user.workingDate);
 
             request['user'] = user;
+
+            this.cls.set('user', user);
         } catch {
             throw new UnauthorizedException();
         }
