@@ -107,6 +107,9 @@ export class AccountTransactionRow extends Model {
     @Column
     Narration: string;
 
+    @Column
+    uuid: string;
+
     @Column({
         defaultValue: 0,
     })

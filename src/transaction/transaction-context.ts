@@ -61,6 +61,8 @@ export class TransactionContext {
     private transaction_reference_type: string;
     private transaction_reference: string;
 
+    private readonly uuid: string;
+
     constructor(
         private readonly transactionModel: typeof AccountTransaction,
         private readonly transactionRowModel: typeof AccountTransactionRow,
@@ -71,6 +73,7 @@ export class TransactionContext {
         private readonly hooksService: HooksService,
         private readonly sequelizeTransaction: Transaction,
         transactionDetails: TransactionDetails,
+        uuid?: string,
     ) {
         this.transactionTypeId = transactionDetails.transactionTypeId;
         this.narration = transactionDetails.narration;
@@ -84,6 +87,8 @@ export class TransactionContext {
         this.transaction_reference_type =
             transactionDetails.transaction_reference_type;
         this.transaction_reference = transactionDetails.transaction_reference;
+
+        this.uuid = uuid ? uuid : this.helperService.generateUUID();
     }
 
     async getAccountStructure(
@@ -272,6 +277,7 @@ export class TransactionContext {
                 voucher_no: this.voucher_no,
                 transaction_reference_type: this.transaction_reference_type,
                 transaction_reference: this.transaction_reference,
+                uuid: this.uuid,
             },
             {
                 transaction: this.sequelizeTransaction,
@@ -296,6 +302,7 @@ export class TransactionContext {
                 transactionDate: this.transactionDate,
                 transaction_reference_type: this.transaction_reference_type,
                 transaction_reference: this.transaction_reference,
+                uuid: this.uuid,
             };
             await this.hooksService.triggerHooks(
                 'execute:debit:Account',
@@ -322,6 +329,7 @@ export class TransactionContext {
                 transactionDate: this.transactionDate,
                 transaction_reference_type: this.transaction_reference_type,
                 transaction_reference: this.transaction_reference,
+                uuid: this.uuid,
             };
             await this.hooksService.triggerHooks(
                 'execute:credit:Account',
@@ -477,6 +485,7 @@ export class TransactionContext {
                 transaction_reference_type: this.transaction_reference_type,
                 transaction_reference: this.transaction_reference,
             },
+            this.uuid,
         );
     }
 

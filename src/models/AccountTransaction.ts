@@ -65,6 +65,9 @@ export class AccountTransaction extends Model<AccountTransaction> {
     @Column
     transaction_reference_type: string;
 
+    @Column
+    uuid: string;
+
     @CreatedAt
     created_at: Date;
 

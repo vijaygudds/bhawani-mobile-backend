@@ -9,6 +9,8 @@ import {
 import { MyDate } from './my-date';
 import { format } from 'date-fns';
 
+import { v4 as uuidv4 } from 'uuid';
+
 @Injectable()
 export class HelperService {
     private defaultDateInstance: MyDate | null = null;
@@ -46,5 +48,9 @@ export class HelperService {
             return this.defaultDateInstance;
         }
         return new MyDate(dateInput);
+    }
+
+    generateUUID(): string {
+        return uuidv4();
     }
 }

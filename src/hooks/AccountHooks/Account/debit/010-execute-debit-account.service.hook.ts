@@ -36,6 +36,7 @@ export class DebitAccountExecuteHook extends BaseHook {
             previousData.data.transaction_reference_type,
             previousData.data.transaction_reference,
             transaction,
+            previousData.data.uuid,
         );
         return previousData;
     }

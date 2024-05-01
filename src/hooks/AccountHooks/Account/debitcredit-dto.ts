@@ -49,4 +49,7 @@ export class DebitCreditWithTransactionDto {
 
     @IsString()
     transaction_reference: string;
+
+    @IsString()
+    uuid: string;
 }

@@ -682,6 +682,7 @@ export class AccountService {
         transaction_reference_type: string,
         transaction_reference: string,
         sequelizeTransaction: Transaction,
+        uuid: string,
     ): Promise<void> {
         // Create a new transaction row for debit
         await this.transactionRowModel.create(
@@ -704,6 +705,7 @@ export class AccountService {
                 transaction_reference_type: transaction_reference_type,
                 transaction_reference: transaction_reference,
                 created_at: transactionDate,
+                uuid: uuid,
             },
             {
                 transaction: sequelizeTransaction,
@@ -737,6 +739,7 @@ export class AccountService {
         transaction_reference_type: string,
         transaction_reference: string,
         sequelizeTransaction: Transaction,
+        uuid: string,
     ): Promise<void> {
         // Create a new transaction row for credit
         await this.transactionRowModel.create(
@@ -759,6 +762,7 @@ export class AccountService {
                 transaction_reference_type: transaction_reference_type,
                 transaction_reference: transaction_reference,
                 created_at: transactionDate,
+                uuid: uuid,
             },
             {
                 transaction: sequelizeTransaction,

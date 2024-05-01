@@ -660,3 +660,8 @@ ALTER TABLE agent_tds
 ADD COLUMN gst DECIMAL(10, 2) DEFAULT 0 NOT NULL,
 ADD COLUMN account_id INT,
 ADD COLUMN remark VARCHAR(255) DEFAULT NULL;
+
+-- 01 -may -2024
+ALTER table transactions ADD COLUMN `uuid` VARCHAR(255) NULL;
+
+ALTER table transaction_row ADD COLUMN `uuid` VARCHAR(255) NULL;
