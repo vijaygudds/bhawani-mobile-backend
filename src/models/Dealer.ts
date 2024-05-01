@@ -46,15 +46,16 @@ export class Dealer extends Model {
     @Column
     ActiveStatus: boolean;
 
-    @ForeignKey(() => DSA)
-    @Column({
-        type: DataTypes.INTEGER,
-        allowNull: false, // This makes the account_id mandatory
-    })
+    // @ForeignKey(() => DSA)
+    // @Column({
+    //     type: DataTypes.INTEGER,
+    //     allowNull: false, // This makes the account_id mandatory
+    // })
+    @Column
     dsa_id: number;
 
-    @BelongsTo(() => DSA, 'dsa_id')
-    dsa: DSA;
+    // @BelongsTo(() => DSA, 'dsa_id')
+    // dsa: DSA;
 
     @Column
     agreement_valid_till: Date;
