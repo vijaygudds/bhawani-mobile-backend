@@ -131,6 +131,7 @@ import { TempSBCAAccountsDailyClosing } from './models/Temp/TempSBCAAccountsDail
 import { TempDDSPremium } from './models/Temp/TempDDSPremium';
 import { TempAgentTDSRevertYearlyClosing } from './models/Temp/TempAgentTDSRevertYearlyClosing';
 import { ClsModule, ClsService } from 'nestjs-cls';
+import { MyDate } from './helper/my-date';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -303,7 +304,9 @@ export const sequelizeModelArray = [
                                         oldData,
                                         newData,
                                     },
-                                    timestamp: new Date(),
+                                    timestamp: new MyDate(new Date()).toString(
+                                        false,
+                                    ),
                                     user_id: user.id,
                                 };
 

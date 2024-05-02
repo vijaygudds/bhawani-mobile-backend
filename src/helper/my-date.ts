@@ -45,8 +45,11 @@ export class MyDate {
         return new Date(this.date);
     }
 
-    toString(): string {
-        return format(this.date, 'yyyy-MM-dd');
+    toString(onlyDate = true): string {
+        return format(
+            this.date,
+            onlyDate ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH:mm:ss',
+        );
     }
 
     daysDifference(date: Date): number {
