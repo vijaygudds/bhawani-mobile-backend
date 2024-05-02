@@ -52,4 +52,21 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    setODLimit: {
+        name: 'setODLimit',
+        label: 'OD Limit',
+        icon: 'add',
+        description: 'OD Limit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'OD Limit',
+            message: 'OD Limit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'OD Limit',
+        },
+        returnModel: false,
+        condition: {},
+    },
 };
