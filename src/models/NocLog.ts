@@ -26,9 +26,9 @@ export default class NocLog extends Model {
         type: DataTypes.INTEGER,
         allowNull: false,
     })
-    account_id: number;
+    accounts_id: number;
 
-    @BelongsTo(() => Account, 'account_id')
+    @BelongsTo(() => Account, 'accounts_id')
     account: Account;
 
     @ForeignKey(() => Branch)
