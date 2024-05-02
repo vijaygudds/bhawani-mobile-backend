@@ -275,7 +275,7 @@ export const sequelizeModelArray = [
                 autoLoadModels: true,
                 synchronize: false,
                 logQueryParameters: true,
-                logging: false,
+                logging: console.log,
                 timezone: '+05:30',
                 dialectOptions: {
                     dateStrings: true,
