@@ -288,40 +288,42 @@ export const sequelizeModelArray = [
                 },
                 define: {
                     hooks: {
-                        beforeUpdate: async (instance) => {
+                        afterUpdate: async (instance) => {
                             const changedFields = instance.changed();
-                            const oldData = {};
-                            const newData = {};
+                            const changes = {};
 
                             if (changedFields) {
                                 changedFields.forEach((field) => {
-                                    oldData[field] = (
-                                        instance as any
-                                    )._previousDataValues[field];
-                                    newData[field] = instance[field];
+                                    changes[field] = {
+                                        from: (instance as any)
+                                            ._previousDataValues[field],
+                                        to: instance[field],
+                                    };
                                 });
 
-                                const user = cls.get('user');
+                                const user = cls.get('user'); // Assuming cls is context with user info
                                 const changeLog = {
-                                    id: (instance as any).id, // Assuming there's an id field
-                                    changes: {
-                                        oldData,
-                                        newData,
-                                    },
+                                    id: (instance as any).id, // Assuming instance has an id
+                                    changes,
                                     timestamp: new MyDate(new Date()).toString(
                                         false,
                                     ),
                                     user_id: user.id,
                                 };
 
+                                // console.log(changeLog); // Debugging
+
                                 // Create xLog Entry
+                                const logEntry = await xLog.create({
+                                    staff_id: user.id, // Assuming the user corresponds to a staff
+                                    model_class: instance.constructor.name, // Name of the model class
+                                    pk_id: (instance as any).id, // Primary key of the updated record
+                                    name: changes, // Store changes as JSON string
+                                    type: 'Update', // Type of operation
+                                    created_at: new Date(), // Current timestamp
+                                });
 
-                                // console.log('Current User:', user);
-
-                                console.log(changeLog);
-
-                                // Optionally, you can save this log to a more permanent storage
-                                // await saveChangeLog(changeLog); // Implement this function as needed
+                                console.log('Log entry created:', logEntry);
                             }
                         },
                     },

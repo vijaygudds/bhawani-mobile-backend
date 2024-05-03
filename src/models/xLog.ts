@@ -9,6 +9,14 @@ import {
 import { DataTypes } from 'sequelize';
 import Staff from './Staff';
 
+// Define a TypeScript interface for the JSON structure of the `name` field
+interface NameRecord {
+    [key: string]: {
+        from: string;
+        to: string;
+    };
+}
+
 @Table({
     tableName: 'xLog',
     createdAt: 'created_at',
@@ -28,7 +36,7 @@ export default class xLog extends Model {
     model_class: string;
 
     @Column({
-        type: DataTypes.NUMBER,
+        type: DataTypes.INTEGER,
         defaultValue: 0,
     })
     pk_id: number;
@@ -36,8 +44,8 @@ export default class xLog extends Model {
     @CreatedAt
     created_at: Date;
 
-    @Column
-    name: string;
+    @Column(DataTypes.JSON) // JSON column type for MySQL
+    name: NameRecord; // Use 'any' type if storing various structures
 
     @Column
     type: string;
