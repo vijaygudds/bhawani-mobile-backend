@@ -665,3 +665,36 @@ ADD COLUMN remark VARCHAR(255) DEFAULT NULL;
 ALTER table transactions ADD COLUMN `uuid` VARCHAR(255) NULL;
 
 ALTER table transaction_row ADD COLUMN `uuid` VARCHAR(255) NULL;
+
+-- 3-5-24
+SET sql_mode = REPLACE ( @@sql_mode, 'NO_ZERO_DATE', '' );
+
+UPDATE `noclog`
+SET
+    `return_at` = NULL
+WHERE
+    `return_at` = '0000-00-00 00:00:00';
+
+ALTER TABLE `noclog`
+MODIFY COLUMN `return_received_by_id` INT NULL,
+MODIFY COLUMN `noc_letter_received_on` DATETIME NULL,
+MODIFY COLUMN `send_at` DATETIME NULL,
+MODIFY COLUMN `send_narration` TEXT NULL,
+MODIFY COLUMN `received_at` DATETIME NULL,
+MODIFY COLUMN `received_narration` TEXT NULL,
+MODIFY COLUMN `is_dispatch_to_customer` BOOLEAN NULL,
+MODIFY COLUMN `dispatch_narration` TEXT NULL,
+MODIFY COLUMN `dispatch_at` DATETIME NULL,
+MODIFY COLUMN `is_return` BOOLEAN NULL,
+MODIFY COLUMN `return_at` DATETIME NULL,
+MODIFY COLUMN `return_received_narration` TEXT NULL,
+MODIFY COLUMN `dispatch_by_id` INT NULL,
+MODIFY COLUMN `return_narration` TEXT NULL,
+MODIFY COLUMN `return_by_id` INT NULL,
+MODIFY COLUMN `is_noc_not_made` BOOLEAN NULL,
+MODIFY COLUMN `noc_not_made_due_to` TEXT NULL,
+MODIFY COLUMN `is_noc_hold` BOOLEAN NULL,
+MODIFY COLUMN `noc_hold_due_to` TEXT NULL;
+
+ALTER table mo_account_association
+ADD COLUMN `type` VARCHAR(255) NULL;

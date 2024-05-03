@@ -47,6 +47,8 @@ import { TeleCallerHistoryActions } from './telecaller-history-actions';
 import { MoAndRoActions } from './mo-and-ro-actions';
 import { MemorandumTransaction } from 'src/models/Memorandum/MemorandumTransaction';
 import { memorandumTranasctionActions } from './memorandum/memorandumTranasction-actions';
+import NocLog from 'src/models/NocLog';
+import { NocLogActions } from './noc-log-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -114,4 +116,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     TeleCaller: TeleCallerActions,
     TeleCallerAccountHistory: TeleCallerHistoryActions,
     MemorandumTransaction: memorandumTranasctionActions,
+    NocLog: NocLogActions,
 };

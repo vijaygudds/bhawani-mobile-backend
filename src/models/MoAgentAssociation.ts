@@ -41,4 +41,6 @@ export default class MoAgentAssociation extends Model {
 
     @Column
     _to_date: Date;
+    @Column
+    type: string;
 }

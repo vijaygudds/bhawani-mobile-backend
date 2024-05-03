@@ -6,19 +6,14 @@ import {
     Model,
     Table,
 } from 'sequelize-typescript';
-import { Member } from './Member';
-import AgentCadre from './AgentCadre';
 import { DataTypes } from 'sequelize';
 import Account from './Account';
-import MoAgentAssociation from './MoAgentAssociation';
-import Mo from './Mo';
 import Branch from './Branch';
 import Staff from './Staff';
 
 @Table({
     tableName: 'noclog',
-    createdAt: 'created_at',
-    updatedAt: 'updated_at',
+    timestamps: false,
 })
 export default class NocLog extends Model {
     @ForeignKey(() => Account)

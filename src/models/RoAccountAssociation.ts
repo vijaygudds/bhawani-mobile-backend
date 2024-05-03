@@ -39,4 +39,6 @@ export default class RoAccountAssociation extends Model {
 
     @Column
     _to_date: Date;
+    @Column
+    type: string;
 }

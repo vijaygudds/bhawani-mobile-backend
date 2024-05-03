@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import RoAccountAssociation from 'src/models/RoAccountAssociation';
 import Ro from 'src/models/Ro';
+import Premium from 'src/models/Premium';
 
 @Injectable()
 export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook {
@@ -18,6 +19,8 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
         private roAccountAssociationModel: typeof RoAccountAssociation,
         @InjectModel(Ro)
         private roModel: typeof Ro,
+        @InjectModel(Premium)
+        private emiModel: typeof Premium,
     ) {
         super();
     }
@@ -116,13 +119,54 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
                 ],
             });
         }
-
         for (const accountId of accountIds) {
+            const dueEmi = await this.emiModel.count({
+                where: {
+                    account_id: accountId,
+                    PaidOn: null,
+                    DueDate: {
+                        [Op.lt]: previousData.user.workingDate.toString(),
+                    },
+                },
+                transaction,
+            });
+            const lastEMI = await this.emiModel.findOne({
+                where: {
+                    account_id: accountId,
+                },
+                order: [['id', 'DESC']], // Order by createdAt column in descending order
+                limit: 1, // Limit the result to 1 record
+                transaction,
+            });
+            let type = '';
+            if (
+                dueEmi > 0 &&
+                dueEmi <= 2 &&
+                lastEMI >= previousData.user.workingDate.toString()
+            ) {
+                type = 'DUE';
+            } else if (
+                dueEmi > 2 &&
+                dueEmi <= 4 &&
+                lastEMI >= previousData.user.workingDate.toString()
+            ) {
+                type = 'HARD';
+            } else if (
+                dueEmi >= 5 &&
+                lastEMI >= previousData.user.workingDate.toString()
+            ) {
+                type = 'NPA';
+            } else if (lastEMI < previousData.user.workingDate.toString()) {
+                type = 'Time Over';
+            }
+            console.log('type', type);
+            // throw new Error('Invalid' + type);
             const roAccountAssociateData = {
                 mo_id: previousData.data.id,
                 account_id: accountId,
                 from_date: previousData.data.from_date,
-                final_to_date: previousData.data.final_to_date,
+                _to_date: previousData.data.final_to_date,
+                type: type,
             };
 
             try {
