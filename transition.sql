@@ -696,5 +696,7 @@ MODIFY COLUMN `noc_not_made_due_to` TEXT NULL,
 MODIFY COLUMN `is_noc_hold` BOOLEAN NULL,
 MODIFY COLUMN `noc_hold_due_to` TEXT NULL;
 
+SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');
+
 ALTER table mo_account_association
 ADD COLUMN `type` VARCHAR(255) NULL;
