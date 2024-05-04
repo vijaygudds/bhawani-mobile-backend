@@ -700,3 +700,7 @@ SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');
 
 ALTER table mo_account_association
 ADD COLUMN `type` VARCHAR(255) NULL;
+
+-- 4-5-24
+ALTER TABLE noclog
+ADD COLUMN is_return_received TINYINT NOT NULL DEFAULT 0;

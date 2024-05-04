@@ -159,4 +159,6 @@ export default class NocLog extends Model {
 
     @Column
     noc_hold_due_to: string;
+    @Column
+    is_return_received: boolean;
 }

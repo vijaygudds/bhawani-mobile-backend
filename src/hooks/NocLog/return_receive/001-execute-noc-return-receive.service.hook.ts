@@ -14,6 +14,7 @@ export class ExecuteNOCReturnReceiveHook extends BaseHook {
     ): Promise<any> {
         console.log('Return Receive NOc', previousData);
         // throw new Error('Return Receive NOc');
+        previousData.modelInstance.is_return_received = true;
         previousData.modelInstance.return_received_narration =
             previousData.data.return_received_narration;
         previousData.modelInstance.return_received_by_id = previousData.user.id;
