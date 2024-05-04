@@ -100,9 +100,27 @@ export const NocLogActions: ActionListDTO = {
         loadBy: 'id',
         ui: {
             mode: 'form',
-            title: 'Teturn this Noc',
+            title: 'Return this Noc',
             message: 'Please fill the details',
             okLabel: 'Return',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
+    return_receive: {
+        name: 'return_receive',
+        label: 'Return Receive',
+        icon: 'unpublished',
+        description: 'Return Received NOC',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Return Received this Noc',
+            message: 'Please fill the details',
+            okLabel: 'Return Received',
             cancelLabel: 'Cancel',
         },
 

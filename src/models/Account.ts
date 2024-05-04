@@ -19,6 +19,7 @@ import { AccountTransactionRow } from './AccountTransactionRow';
 import TeleCaller from './TeleCaller';
 import Ro from './Ro';
 import { MemberInsurance } from './MemberInsurance';
+import NocLog from './NocLog';
 
 @Table({
     tableName: 'accounts',
@@ -414,4 +415,7 @@ export default class Account extends Model {
     doc_image: string;
     @Column
     bank_ifsc: string;
+
+    @HasMany(() => NocLog)
+    noc_logs: NocLog[];
 }
