@@ -185,6 +185,9 @@ export class AgentCadreService {
                 total_commission: amount,
                 tds: tds,
                 net_commission: amount - tds,
+                member_id: account.member_id,
+                related_branch_id: debitAccount.branch_id,
+                saving_branch_id: account.branch_id,
             },
             {
                 transaction,
@@ -270,6 +273,9 @@ export class AgentCadreService {
                 total_commission: commission,
                 tds: tds,
                 net_commission: commission - tds,
+                member_id: account.member_id,
+                related_branch_id: debitAccount.branch_id,
+                saving_branch_id: account.branch_id,
             },
             {
                 transaction,
@@ -365,6 +371,9 @@ export class AgentCadreService {
                 total_commission: commission,
                 tds: tds,
                 net_commission: commission - tds,
+                member_id: account.member_id,
+                related_branch_id: debitAccount.branch_id,
+                saving_branch_id: account.branch_id,
             },
             {
                 transaction,

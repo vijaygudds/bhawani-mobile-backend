@@ -63,4 +63,10 @@ export default class AgentTDS extends Model {
         type: DataTypes.STRING,
     })
     remark: string;
+    @Column
+    member_id: number;
+    @Column
+    related_branch_id: number;
+    @Column
+    saving_branch_id: number;
 }

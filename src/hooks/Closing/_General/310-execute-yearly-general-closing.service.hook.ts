@@ -64,11 +64,12 @@ export class YearlyGeneralClosing extends BaseHook {
                 ${transactionInterestPostingTypeId} AS transaction_tds_revert_type_id,
 
 
-                at.agent_id AS agent_id,
+                att.agent_id AS agent_id,
                 MAX(ag.code_no) AS agent_code,
                 MAX(ag.created_at) AS agent_created_at,
                 MAX(m.name) AS agent_member_name,
 
+                
                 MAX(acc.id) AS sb_account_id,
                 MAX(acc.AccountNumber) AS sb_AccountNumber,
                 MAX(acc.scheme_id) AS sb_scheme_id,
@@ -86,22 +87,27 @@ export class YearlyGeneralClosing extends BaseHook {
                 MAX(dr.scheme_sub_type) AS dr_scheme_sub_type,
                 MAX(dr.scheme_json->>'$.balance_sheet_id') AS dr_balance_sheet_id,
 
-                SUM(at.total_commission) AS totalCommission,
-                SUM(at.tds) AS totalTDS,
-                SUM(at.net_commission) AS totalNetCommission,
+                SUM(att.total_commission) AS totalCommission,
+                SUM(att.tds) AS totalTDS,
+                SUM(att.net_commission) AS totalNetCommission,
 
                 '' AS narration
 
-            FROM agent_tds at
-            LEFT JOIN agents ag ON at.agent_id = ag.id
-            LEFT JOIN accounts acc ON ag.account_id = acc.id
+            FROM agent_tds att
+            LEFT JOIN agents ag ON att.agent_id = ag.id
             LEFT JOIN members m ON ag.member_id = m.id
             LEFT JOIN branches br ON acc.branch_id = br.id
+            LEFT JOIN accounts acc ON ag.account_id = acc.id 
+                -- AND acc.account_type = 'Saving' 
+                -- AND acc.scheme_json->>'$.is_security' = FALSE 
+                -- AND acc.ModeOfOperation = 'Self'
+                
+            LEFT JOIN branches br ON acc.branch_id = br.id
             LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(br.Code, ' ${BRANCH_TDS_ACCOUNT} ') AND dr.branch_id = acc.branch_id
-            WHERE at.created_at >= '${financialYearStartDate}'
-                AND at.created_at < '${financialYearEndDate}'
-            GROUP BY at.agent_id
-            HAVING SUM(at.total_commission) < 15000;
+            WHERE att.created_at >= '${financialYearStartDate}'
+                AND att.created_at < '${financialYearEndDate}'
+            GROUP BY att.agent_id,att.related_branch_id,
+            HAVING SUM(att.total_commission) < 15000;
 
             
             -- INSERT INTO TempAgentTDSRevertYearlyClosing

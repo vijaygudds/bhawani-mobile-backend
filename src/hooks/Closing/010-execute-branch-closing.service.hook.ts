@@ -243,7 +243,7 @@ export class TODO extends BaseHook {
             await this.sequelize.query(
                 `
                 INSERT INTO TempTransactionTable
-                (id, transaction_type_id, staff_id, reference_id, branch_id, voucher_no_original, voucher_no, Narration, created_at, updated_at, invoice_no, is_sale_invoice, is_invoice_cancel, transaction_reference, transaction_reference_type, transaction_json)
+                (id, transaction_type_id, staff_id, reference_id, branch_id, voucher_no_original, voucher_no, Narration, created_at, updated_at, invoice_no, is_sale_invoice, is_invoice_cancel, transaction_reference, transaction_reference_type,uuid, transaction_json)
                 SELECT
                     t.id,
                     t.transaction_type_id,
@@ -260,6 +260,7 @@ export class TODO extends BaseHook {
                     t.is_invoice_cancel,
                     t.transaction_reference,
                     t.transaction_reference_type,
+                    t.uuid,
                     JSON_OBJECT(
                         'reference_account', a.AccountNumber,
                         'credit', (
@@ -298,8 +299,33 @@ export class TODO extends BaseHook {
 
             await this.sequelize.query(
                 `INSERT INTO TempTransactionRowTable
-                                        SELECT * FROM transaction_row
-                                        WHERE transaction_id > ${lastTransactionId};`,
+                    (id, transaction_type_id,transaction_id, staff_id,account_id, reference_account_id, branch_id,scheme_id,balance_sheet_id,voucher_no,amountDr,amountCr,Narration,side,accounts_in_side,scheme_name,scheme_type,scheme_sub_type, created_at, updated_at, transaction_reference, transaction_reference_type,uuid)
+                        SELECT
+                                tr.id,
+                                tr.transaction_type_id,
+                                tr.transaction_id,
+                                tr.staff_id,
+                                tr.account_id,
+                                tr.reference_account_id,
+                                tr.branch_id,
+                                tr.scheme_id,
+                                tr.balance_sheet_id,
+                                tr.voucher_no,  
+                                tr.amountDr,  
+                                tr.amountCr,  
+                                tr.Narration,  
+                                tr.side,  
+                                tr.accounts_in_side,  
+                                tr.scheme_name,  
+                                tr.scheme_type,   
+                                tr.scheme_sub_type, 
+                                tr.created_at, 
+                                tr.updated_at, 
+                                tr.transaction_reference,
+                                tr.transaction_reference_type,
+                                tr.uuid
+                            FROM transaction_row tr
+                        WHERE tr.transaction_id > ${lastTransactionId};`,
                 { transaction },
             );
 

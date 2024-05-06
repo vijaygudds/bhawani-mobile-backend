@@ -7,7 +7,10 @@ ALTER TABLE schemes ADD COLUMN is_system BOOLEAN DEFAULT false;
 
 ALTER TABLE schemes
 ADD COLUMN mis_interest_posting ENUM(
-    'Monthly', 'Quarterly', 'Half-Yearly', 'Yearly'
+    'Monthly',
+    'Quarterly',
+    'Half-Yearly',
+    'Yearly'
 ) DEFAULT NULL;
 
 UPDATE schemes
@@ -90,10 +93,12 @@ JOIN schemes s ON a.scheme_id = s.id
 SET
     a.maturity_date = CASE
         WHEN s.SchemeType = 'FixedAndMis' THEN DATE_ADD(
-            DATE(a.created_at), INTERVAL s.MaturityPeriod DAY
+            DATE(a.created_at),
+            INTERVAL s.MaturityPeriod DAY
         )
         ELSE DATE_ADD(
-            DATE(a.created_at), INTERVAL s.MaturityPeriod MONTH
+            DATE(a.created_at),
+            INTERVAL s.MaturityPeriod MONTH
         )
     END
 WHERE
@@ -144,7 +149,104 @@ SET
     accounts.scheme_type = schemes.SchemeType,
     accounts.scheme_sub_type = schemes.type,
     accounts.scheme_json = JSON_OBJECT(
-        'id', schemes.id, 'name', schemes.name, 'MinLimit', schemes.MinLimit, 'MaxLimit', schemes.MaxLimit, 'Interest', schemes.Interest, 'InterestMode', schemes.InterestMode, 'InterestRateMode', schemes.InterestRateMode, 'AccountOpenningCommission', schemes.AccountOpenningCommission, 'Commission', schemes.Commission, 'ActiveStatus', schemes.ActiveStatus, 'created_at', schemes.created_at, 'updated_at', schemes.updated_at, 'ProcessingFees', schemes.ProcessingFees, 'balance_sheet_id', schemes.balance_sheet_id, 'PostingMode', schemes.PostingMode, 'PremiumMode', schemes.PremiumMode, 'CreateDefaultAccount', schemes.CreateDefaultAccount, 'SchemeType', schemes.SchemeType, 'SchemeGroup', schemes.SchemeGroup, 'InterestToAnotherAccount', schemes.InterestToAnotherAccount, 'NumberOfPremiums', schemes.NumberOfPremiums, 'MaturityPeriod', schemes.MaturityPeriod, 'InterestToAnotherAccountPercent', schemes.InterestToAnotherAccountPercent, 'isDepriciable', schemes.isDepriciable, 'DepriciationPercentBeforeSep', schemes.DepriciationPercentBeforeSep, 'DepriciationPercentAfterSep', schemes.DepriciationPercentAfterSep, 'ProcessingFeesinPercent', schemes.ProcessingFeesinPercent, 'published', schemes.published, 'SchemePoints', schemes.SchemePoints, 'AgentSponsorCommission', schemes.AgentSponsorCommission, 'CollectorCommissionRate', schemes.CollectorCommissionRate, 'ReducingOrFlatRate', schemes.ReducingOrFlatRate, 'type', schemes.type, 'CRPB', schemes.CRPB, 'percent_loan_on_deposit', schemes.percent_loan_on_deposit, 'no_loan_on_deposit_till', schemes.no_loan_on_deposit_till, 'pre_mature_interests', schemes.pre_mature_interests, 'valid_till', schemes.valid_till, 'effective_from', schemes.effective_from, 'mature_interests_for_uncomplete_product', schemes.mature_interests_for_uncomplete_product, 'panelty', schemes.panelty, 'panelty_grace', schemes.panelty_grace, 'balance_sheet_name', schemes.balance_sheet_name, 'balance_sheet_id', schemes.balance_sheet_id, 'ReducingPreClosureInterestPercentage', schemes.ReducingPreClosureInterestPercentage, 'ReducingPreClosureInterestCal', schemes.ReducingPreClosureInterestCal, 'mis_interest_posting', schemes.mis_interest_posting, 'timeOverChargeInPercent', schemes.timeOverChargeInPercent, 'is_security', schemes.is_security
+        'id',
+        schemes.id,
+        'name',
+        schemes.name,
+        'MinLimit',
+        schemes.MinLimit,
+        'MaxLimit',
+        schemes.MaxLimit,
+        'Interest',
+        schemes.Interest,
+        'InterestMode',
+        schemes.InterestMode,
+        'InterestRateMode',
+        schemes.InterestRateMode,
+        'AccountOpenningCommission',
+        schemes.AccountOpenningCommission,
+        'Commission',
+        schemes.Commission,
+        'ActiveStatus',
+        schemes.ActiveStatus,
+        'created_at',
+        schemes.created_at,
+        'updated_at',
+        schemes.updated_at,
+        'ProcessingFees',
+        schemes.ProcessingFees,
+        'balance_sheet_id',
+        schemes.balance_sheet_id,
+        'PostingMode',
+        schemes.PostingMode,
+        'PremiumMode',
+        schemes.PremiumMode,
+        'CreateDefaultAccount',
+        schemes.CreateDefaultAccount,
+        'SchemeType',
+        schemes.SchemeType,
+        'SchemeGroup',
+        schemes.SchemeGroup,
+        'InterestToAnotherAccount',
+        schemes.InterestToAnotherAccount,
+        'NumberOfPremiums',
+        schemes.NumberOfPremiums,
+        'MaturityPeriod',
+        schemes.MaturityPeriod,
+        'InterestToAnotherAccountPercent',
+        schemes.InterestToAnotherAccountPercent,
+        'isDepriciable',
+        schemes.isDepriciable,
+        'DepriciationPercentBeforeSep',
+        schemes.DepriciationPercentBeforeSep,
+        'DepriciationPercentAfterSep',
+        schemes.DepriciationPercentAfterSep,
+        'ProcessingFeesinPercent',
+        schemes.ProcessingFeesinPercent,
+        'published',
+        schemes.published,
+        'SchemePoints',
+        schemes.SchemePoints,
+        'AgentSponsorCommission',
+        schemes.AgentSponsorCommission,
+        'CollectorCommissionRate',
+        schemes.CollectorCommissionRate,
+        'ReducingOrFlatRate',
+        schemes.ReducingOrFlatRate,
+        'type',
+        schemes.type,
+        'CRPB',
+        schemes.CRPB,
+        'percent_loan_on_deposit',
+        schemes.percent_loan_on_deposit,
+        'no_loan_on_deposit_till',
+        schemes.no_loan_on_deposit_till,
+        'pre_mature_interests',
+        schemes.pre_mature_interests,
+        'valid_till',
+        schemes.valid_till,
+        'effective_from',
+        schemes.effective_from,
+        'mature_interests_for_uncomplete_product',
+        schemes.mature_interests_for_uncomplete_product,
+        'panelty',
+        schemes.panelty,
+        'panelty_grace',
+        schemes.panelty_grace,
+        'balance_sheet_name',
+        schemes.balance_sheet_name,
+        'balance_sheet_id',
+        schemes.balance_sheet_id,
+        'ReducingPreClosureInterestPercentage',
+        schemes.ReducingPreClosureInterestPercentage,
+        'ReducingPreClosureInterestCal',
+        schemes.ReducingPreClosureInterestCal,
+        'mis_interest_posting',
+        schemes.mis_interest_posting,
+        'timeOverChargeInPercent',
+        schemes.timeOverChargeInPercent,
+        'is_security',
+        schemes.is_security
     )
 WHERE
     accounts.scheme_id IS NOT NULL;
@@ -295,20 +397,31 @@ SET
 -- ACL
 
 CREATE TABLE `q_entity_actions` (
-    `id` BIGINT UNSIGNED AUTO_INCREMENT NOT NULL, `BaseModel` VARCHAR(250) NULL, `Action` VARCHAR(250) NULL, CONSTRAINT `PRIMARY` PRIMARY KEY (`id`)
+    `id` BIGINT UNSIGNED AUTO_INCREMENT NOT NULL,
+    `BaseModel` VARCHAR(250) NULL,
+    `Action` VARCHAR(250) NULL,
+    CONSTRAINT `PRIMARY` PRIMARY KEY (`id`)
 );
 
 CREATE INDEX `BaseModelActionIndex` ON `q_entity_actions` (`BaseModel` ASC, `Action` ASC);
 
 CREATE TABLE `q_roles` (
-    `id` int(11) NOT NULL AUTO_INCREMENT, `name` varchar(255) NOT NULL, PRIMARY KEY (`id`)
+    `id` int(11) NOT NULL AUTO_INCREMENT,
+    `name` varchar(255) NOT NULL,
+    PRIMARY KEY (`id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE `q_permissions` (
-    `id` int(11) NOT NULL AUTO_INCREMENT, `entity_action_id` bigint UNSIGNED NOT NULL, -- Corrected datatype
-    `role_id` int(11) NOT NULL, `status` tinyint(1) NOT NULL DEFAULT '0', `from_ips` varchar(255) DEFAULT NULL, PRIMARY KEY (`id`), KEY `entity_action_id_idx` (`entity_action_id`), -- Renamed for clarity
+    `id` int(11) NOT NULL AUTO_INCREMENT,
+    `entity_action_id` bigint UNSIGNED NOT NULL, -- Corrected datatype
+    `role_id` int(11) NOT NULL,
+    `status` tinyint(1) NOT NULL DEFAULT '0',
+    `from_ips` varchar(255) DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `entity_action_id_idx` (`entity_action_id`), -- Renamed for clarity
     KEY `role_id_idx` (`role_id`), -- Renamed for clarity
-    CONSTRAINT `q_permissions_ibfk_1` FOREIGN KEY (`entity_action_id`) REFERENCES `q_entity_actions` (`id`), CONSTRAINT `q_permissions_ibfk_2` FOREIGN KEY (`role_id`) REFERENCES `q_roles` (`id`)
+    CONSTRAINT `q_permissions_ibfk_1` FOREIGN KEY (`entity_action_id`) REFERENCES `q_entity_actions` (`id`),
+    CONSTRAINT `q_permissions_ibfk_2` FOREIGN KEY (`role_id`) REFERENCES `q_roles` (`id`)
 ) ENGINE = InnoDB AUTO_INCREMENT = 2 DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 ALTER TABLE `accounts`
@@ -352,7 +465,8 @@ SET
     Amount = REGEXP_REPLACE(Amount, '[^0-9.]+', '')
 WHERE
     NOT REGEXP_LIKE(
-        Amount, '^[-+]?[0-9]*\\.?[0-9]+$'
+        Amount,
+        '^[-+]?[0-9]*\\.?[0-9]+$'
     );
 
 -- ALTER TABLE `premiums` CHANGE COLUMN `Amount` `Amount` DECIMAL(10,2) NULL;
@@ -419,7 +533,12 @@ ALTER TABLE stocknew_transactiontemplate
 ADD `add_qty_to_person` TINYINT NOT NULL DEFAULT 0;
 
 CREATE TABLE scheme_history (
-    id SERIAL PRIMARY KEY, scheme_id INTEGER, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, current_scheme_json JSON, old_scheme_json JSON, CONSTRAINT fk_scheme_history_scheme_id FOREIGN KEY (scheme_id) REFERENCES schemes (id)
+    id SERIAL PRIMARY KEY,
+    scheme_id INTEGER,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    current_scheme_json JSON,
+    old_scheme_json JSON,
+    CONSTRAINT fk_scheme_history_scheme_id FOREIGN KEY (scheme_id) REFERENCES schemes (id)
 );
 
 ALTER TABLE `members`
@@ -484,18 +603,34 @@ WHERE (`transaction_types`.`id` = 38);
 -- 13- march 24
 INSERT INTO
     `transaction_types` (
-        `id`, `name`, `FromAC`, `ToAC`, `Default_Narration`
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
     )
 VALUES (
-        NULL, 'SHARE TRANSFER', NULL, NULL, ''
+        NULL,
+        'SHARE TRANSFER',
+        NULL,
+        NULL,
+        ''
     );
 
 INSERT INTO
     `transaction_types` (
-        `id`, `name`, `FromAC`, `ToAC`, `Default_Narration`
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
     )
 VALUES (
-        NULL, 'SHARE BUY BACK', NULL, NULL, ''
+        NULL,
+        'SHARE BUY BACK',
+        NULL,
+        NULL,
+        ''
     );
 
 ALTER TABLE transactions
@@ -515,14 +650,26 @@ ALTER TABLE members ADD COLUMN photo_image VARCHAR(255);
 
 -- 26-3-24
 CREATE TABLE policy_and_circular (
-    id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), is_policy BOOLEAN, is_circular BOOLEAN, policy_type VARCHAR(255), file VARCHAR(255)
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255),
+    is_policy BOOLEAN,
+    is_circular BOOLEAN,
+    policy_type VARCHAR(255),
+    file VARCHAR(255)
 );
 -- -- 27-3-24
 -- ALTER TABLE schemes
 -- ADD COLUMN timeOverChargeInPercent VARCHAR(255);
 
 CREATE TABLE branch_godown (
-    id INT AUTO_INCREMENT PRIMARY KEY, address VARCHAR(255), rent INT, agreement_date DATETIME, agreement_tenure VARCHAR(50), paidIn VARCHAR(50), branch_id INT NOT NULL, FOREIGN KEY (branch_id) REFERENCES branches (id)
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    address VARCHAR(255),
+    rent INT,
+    agreement_date DATETIME,
+    agreement_tenure VARCHAR(50),
+    paidIn VARCHAR(50),
+    branch_id INT NOT NULL,
+    FOREIGN KEY (branch_id) REFERENCES branches (id)
 );
 -- ALTER TABLE branches ADD COLUMN agreement_file VARCHAR(255);
 -- ALTER TABLE branch_godown ADD COLUMN agreement_file VARCHAR(255);
@@ -548,7 +695,9 @@ UPDATE dealers SET extra_info = '{}' WHERE extra_info IS NULL;
 ALTER TABLE documents ADD `is_multiple` TINYINT NOT NULL DEFAULT 0;
 
 CREATE TABLE config (
-    id INT(11) PRIMARY KEY AUTO_INCREMENT, `config_key` VARCHAR(255) UNIQUE NOT NULL, `config_value` JSON NOT NULL
+    id INT(11) PRIMARY KEY AUTO_INCREMENT,
+    `config_key` VARCHAR(255) UNIQUE NOT NULL,
+    `config_value` JSON NOT NULL
 );
 
 -- 31-3-24
@@ -580,7 +729,8 @@ WHERE
 INSERT INTO
     config (config_key, config_value)
 VALUES (
-        'ACCOUNT_TYPE', '[{"label": "Two Wheeler Loan", "value": "Two Wheeler Loan"}, {"label": "Auto Loan", "value": "Auto Loan"}, {"label": "Personal Loan", "value": "Personal Loan"}, {"label": "Loan Against Deposit", "value": "Loan Against Deposit"}, {"label": "Home Loan", "value": "Home Loan"}, {"label": "Mortage Loan", "value": "Mortage Loan"}, {"label": "Agriculture Loan", "value": "Agriculture Loan"}, {"label": "Education Loan", "value": "Education Loan"}, {"label": "Gold Loan", "value": "Gold Loan"}, {"label": "Other", "value": "Other"}]'
+        'ACCOUNT_TYPE',
+        '[{"label": "Two Wheeler Loan", "value": "Two Wheeler Loan"}, {"label": "Auto Loan", "value": "Auto Loan"}, {"label": "Personal Loan", "value": "Personal Loan"}, {"label": "Loan Against Deposit", "value": "Loan Against Deposit"}, {"label": "Home Loan", "value": "Home Loan"}, {"label": "Mortage Loan", "value": "Mortage Loan"}, {"label": "Agriculture Loan", "value": "Agriculture Loan"}, {"label": "Education Loan", "value": "Education Loan"}, {"label": "Gold Loan", "value": "Gold Loan"}, {"label": "Other", "value": "Other"}]'
     );
 
 /* default GST Types  */
@@ -588,20 +738,23 @@ VALUES (
 INSERT INTO
     config (config_key, config_value)
 VALUES (
-        'GST_TYPES', '[{"label": "GST 18 %", "value": 18}, {"label": "IGST 18 %", "value": 18}, {"label": "GST 28 %", "value": 28}, {"label": "IGST 28 %", "value": 28}, {"label": "GST 12 %", "value": 12}, {"label": "IGST 12 %", "value": 12}, {"label": "GST 5 %", "value": 5}, {"label": "IGST 5 %", "value": 5}, {"label": "GST 6 %", "value": 6}, {"label": "IGST 6 %", "value": 6}]'
+        'GST_TYPES',
+        '[{"label": "GST 18 %", "value": 18}, {"label": "IGST 18 %", "value": 18}, {"label": "GST 28 %", "value": 28}, {"label": "IGST 28 %", "value": 28}, {"label": "GST 12 %", "value": 12}, {"label": "IGST 12 %", "value": 12}, {"label": "GST 5 %", "value": 5}, {"label": "IGST 5 %", "value": 5}, {"label": "GST 6 %", "value": 6}, {"label": "IGST 6 %", "value": 6}]'
     );
 
 /* default LOCK RESION  */
 INSERT INTO
     config (config_key, config_value)
 VALUES (
-        'LOCK_RESION', '[{"label": "GIFT","value": "GIFT"},{"label": "Financial Irregularities","value": "Financial Irregularities"},{"label": "Legal Case","value": "Legal Case"},{"label": "NOC Hold","value": "NOC Hold"},{"label": "InOperative","value": "InOperative"},{"label": "Dont Followup","value": "Dont Followup"},{"label": "Advance Cheque","value": "Advance Cheque"},{"label": "Death","value": "Death"}]'
+        'LOCK_RESION',
+        '[{"label": "GIFT","value": "GIFT"},{"label": "Financial Irregularities","value": "Financial Irregularities"},{"label": "Legal Case","value": "Legal Case"},{"label": "NOC Hold","value": "NOC Hold"},{"label": "InOperative","value": "InOperative"},{"label": "Dont Followup","value": "Dont Followup"},{"label": "Advance Cheque","value": "Advance Cheque"},{"label": "Death","value": "Death"}]'
     );
 /* default MEMORANDUM_TRANSACTION  */
 INSERT INTO
     config (config_key, config_value)
 VALUES (
-        'MEMORANDUM_TRANSACTION', '[{"label": "NACH Registration Fees Charge Received", "value": "nach_registration_fees_charge_received"}, {"label": "NACH Transaction File Canceling Charge Received", "value": "nach_transaction_file_canceling_charge_received"}, {"label": "Society Notice Charge Received", "value": "society_notice_sent"}, {"label": "Visit Charge", "value": "visit_charge"}, {"label": "Legal Notice Charge Received", "value": "legal_notice_sent"}, {"label": "Vechicle Godown Rent Received", "value": "godowncharge_debited"}, {"label": "Legal Notice Sent For Bike Auction Charge Received", "value": "legal_notice_sent_for_bike_auction"}, {"label": "Final Recovery Notice Charge Received", "value": "final_recovery_notice_sent"}, {"label": "Cheque Return Charge Received", "value": "cheque_returned"}, {"label": "Cheque Return Notice Charge Received", "value": "notice_sent_after_cheque_returned"}, {"label": "LEGAL CASE CHARGE RECEIVED", "value": "legal_expenses_received"}, {"label": "NOC Handling Charge", "value": "noc_handling_charge_received"}, {"label": "Insurance Processing Fees", "value": "insurance_processing_fees"}, {"label": "File Cancel Charge Received", "value": "file_cancel_charge"}, {"label": "PRINTING & STATIONERY Charge Received", "value": "staff_stationary_charge_received"}, {"label": "GST OTHER CHARGE RECEIVED", "value": "gst_other_charge"}]'
+        'MEMORANDUM_TRANSACTION',
+        '[{"label": "NACH Registration Fees Charge Received", "value": "nach_registration_fees_charge_received"}, {"label": "NACH Transaction File Canceling Charge Received", "value": "nach_transaction_file_canceling_charge_received"}, {"label": "Society Notice Charge Received", "value": "society_notice_sent"}, {"label": "Visit Charge", "value": "visit_charge"}, {"label": "Legal Notice Charge Received", "value": "legal_notice_sent"}, {"label": "Vechicle Godown Rent Received", "value": "godowncharge_debited"}, {"label": "Legal Notice Sent For Bike Auction Charge Received", "value": "legal_notice_sent_for_bike_auction"}, {"label": "Final Recovery Notice Charge Received", "value": "final_recovery_notice_sent"}, {"label": "Cheque Return Charge Received", "value": "cheque_returned"}, {"label": "Cheque Return Notice Charge Received", "value": "notice_sent_after_cheque_returned"}, {"label": "LEGAL CASE CHARGE RECEIVED", "value": "legal_expenses_received"}, {"label": "NOC Handling Charge", "value": "noc_handling_charge_received"}, {"label": "Insurance Processing Fees", "value": "insurance_processing_fees"}, {"label": "File Cancel Charge Received", "value": "file_cancel_charge"}, {"label": "PRINTING & STATIONERY Charge Received", "value": "staff_stationary_charge_received"}, {"label": "GST OTHER CHARGE RECEIVED", "value": "gst_other_charge"}]'
     );
 
 -- 3-4-2024
@@ -650,7 +803,104 @@ SET
     accounts.scheme_type = schemes.SchemeType,
     accounts.scheme_sub_type = schemes.type,
     accounts.scheme_json = JSON_OBJECT(
-        'id', schemes.id, 'name', schemes.name, 'MinLimit', schemes.MinLimit, 'MaxLimit', schemes.MaxLimit, 'Interest', schemes.Interest, 'InterestMode', schemes.InterestMode, 'InterestRateMode', schemes.InterestRateMode, 'AccountOpenningCommission', schemes.AccountOpenningCommission, 'Commission', schemes.Commission, 'ActiveStatus', schemes.ActiveStatus, 'created_at', schemes.created_at, 'updated_at', schemes.updated_at, 'ProcessingFees', schemes.ProcessingFees, 'balance_sheet_id', schemes.balance_sheet_id, 'PostingMode', schemes.PostingMode, 'PremiumMode', schemes.PremiumMode, 'CreateDefaultAccount', schemes.CreateDefaultAccount, 'SchemeType', schemes.SchemeType, 'SchemeGroup', schemes.SchemeGroup, 'InterestToAnotherAccount', schemes.InterestToAnotherAccount, 'NumberOfPremiums', schemes.NumberOfPremiums, 'MaturityPeriod', schemes.MaturityPeriod, 'InterestToAnotherAccountPercent', schemes.InterestToAnotherAccountPercent, 'isDepriciable', schemes.isDepriciable, 'DepriciationPercentBeforeSep', schemes.DepriciationPercentBeforeSep, 'DepriciationPercentAfterSep', schemes.DepriciationPercentAfterSep, 'ProcessingFeesinPercent', schemes.ProcessingFeesinPercent, 'published', schemes.published, 'SchemePoints', schemes.SchemePoints, 'AgentSponsorCommission', schemes.AgentSponsorCommission, 'CollectorCommissionRate', schemes.CollectorCommissionRate, 'ReducingOrFlatRate', schemes.ReducingOrFlatRate, 'type', schemes.type, 'CRPB', schemes.CRPB, 'percent_loan_on_deposit', schemes.percent_loan_on_deposit, 'no_loan_on_deposit_till', schemes.no_loan_on_deposit_till, 'pre_mature_interests', schemes.pre_mature_interests, 'valid_till', schemes.valid_till, 'effective_from', schemes.effective_from, 'mature_interests_for_uncomplete_product', schemes.mature_interests_for_uncomplete_product, 'panelty', schemes.panelty, 'panelty_grace', schemes.panelty_grace, 'balance_sheet_name', schemes.balance_sheet_name, 'balance_sheet_id', schemes.balance_sheet_id, 'ReducingPreClosureInterestPercentage', schemes.ReducingPreClosureInterestPercentage, 'ReducingPreClosureInterestCal', schemes.ReducingPreClosureInterestCal, 'mis_interest_posting', schemes.mis_interest_posting, 'timeOverChargeInPercent', schemes.timeOverChargeInPercent, 'is_security', 1
+        'id',
+        schemes.id,
+        'name',
+        schemes.name,
+        'MinLimit',
+        schemes.MinLimit,
+        'MaxLimit',
+        schemes.MaxLimit,
+        'Interest',
+        schemes.Interest,
+        'InterestMode',
+        schemes.InterestMode,
+        'InterestRateMode',
+        schemes.InterestRateMode,
+        'AccountOpenningCommission',
+        schemes.AccountOpenningCommission,
+        'Commission',
+        schemes.Commission,
+        'ActiveStatus',
+        schemes.ActiveStatus,
+        'created_at',
+        schemes.created_at,
+        'updated_at',
+        schemes.updated_at,
+        'ProcessingFees',
+        schemes.ProcessingFees,
+        'balance_sheet_id',
+        schemes.balance_sheet_id,
+        'PostingMode',
+        schemes.PostingMode,
+        'PremiumMode',
+        schemes.PremiumMode,
+        'CreateDefaultAccount',
+        schemes.CreateDefaultAccount,
+        'SchemeType',
+        schemes.SchemeType,
+        'SchemeGroup',
+        schemes.SchemeGroup,
+        'InterestToAnotherAccount',
+        schemes.InterestToAnotherAccount,
+        'NumberOfPremiums',
+        schemes.NumberOfPremiums,
+        'MaturityPeriod',
+        schemes.MaturityPeriod,
+        'InterestToAnotherAccountPercent',
+        schemes.InterestToAnotherAccountPercent,
+        'isDepriciable',
+        schemes.isDepriciable,
+        'DepriciationPercentBeforeSep',
+        schemes.DepriciationPercentBeforeSep,
+        'DepriciationPercentAfterSep',
+        schemes.DepriciationPercentAfterSep,
+        'ProcessingFeesinPercent',
+        schemes.ProcessingFeesinPercent,
+        'published',
+        schemes.published,
+        'SchemePoints',
+        schemes.SchemePoints,
+        'AgentSponsorCommission',
+        schemes.AgentSponsorCommission,
+        'CollectorCommissionRate',
+        schemes.CollectorCommissionRate,
+        'ReducingOrFlatRate',
+        schemes.ReducingOrFlatRate,
+        'type',
+        schemes.type,
+        'CRPB',
+        schemes.CRPB,
+        'percent_loan_on_deposit',
+        schemes.percent_loan_on_deposit,
+        'no_loan_on_deposit_till',
+        schemes.no_loan_on_deposit_till,
+        'pre_mature_interests',
+        schemes.pre_mature_interests,
+        'valid_till',
+        schemes.valid_till,
+        'effective_from',
+        schemes.effective_from,
+        'mature_interests_for_uncomplete_product',
+        schemes.mature_interests_for_uncomplete_product,
+        'panelty',
+        schemes.panelty,
+        'panelty_grace',
+        schemes.panelty_grace,
+        'balance_sheet_name',
+        schemes.balance_sheet_name,
+        'balance_sheet_id',
+        schemes.balance_sheet_id,
+        'ReducingPreClosureInterestPercentage',
+        schemes.ReducingPreClosureInterestPercentage,
+        'ReducingPreClosureInterestCal',
+        schemes.ReducingPreClosureInterestCal,
+        'mis_interest_posting',
+        schemes.mis_interest_posting,
+        'timeOverChargeInPercent',
+        schemes.timeOverChargeInPercent,
+        'is_security',
+        1
     )
 WHERE
     accounts.scheme_id IN (1422, 273, 272);
@@ -704,3 +954,35 @@ ADD COLUMN `type` VARCHAR(255) NULL;
 -- 4-5-24
 ALTER TABLE noclog
 ADD COLUMN is_return_received TINYINT NOT NULL DEFAULT 0;
+
+-- 06-5-24
+ALTER TABLE agent_tds ADD COLUMN member_id INT NOT NULL DEFAULT 0;
+
+ALTER TABLE agent_tds
+ADD COLUMN related_branch_id INT NOT NULL DEFAULT 0;
+
+ALTER TABLE agent_tds
+ADD COLUMN saving_branch_id INT NOT NULL DEFAULT 0;
+
+-- update member_id field value according to agent_id
+UPDATE agent_tds AS td
+INNER JOIN agents AS ag ON td.agent_id = ag.id
+SET
+    td.member_id = ag.member_id;
+
+UPDATE agent_tds AS td
+INNER JOIN agents AS ag ON td.agent_id = ag.id
+SET
+    td.account_id = ag.account_id;
+
+UPDATE agent_tds AS td
+INNER JOIN accounts AS a ON td.account_id = a.id
+SET
+    td.saving_branch_id = a.branch_id;
+
+UPDATE agent_tds AS td
+INNER JOIN accounts AS a ON td.related_account_id = a.id
+SET
+    td.related_branch_id = a.branch_id;
+
+-- SELECT SUM(total_commission) AS total_commission_sum FROM agent_tds WHERE member_id = 10011 AND created_at >= '2023-04-01' AND created_at < '2024-03-31';

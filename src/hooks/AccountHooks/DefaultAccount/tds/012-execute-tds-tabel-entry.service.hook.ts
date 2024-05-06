@@ -13,6 +13,8 @@ import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationExceptio
 import { DefaultAccountTDSDataDTO } from './tds-account.dto';
 import AgentTDS from 'src/models/AgentTDS';
 import { InjectModel } from '@nestjs/sequelize';
+import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
+import Agent from 'src/models/Agent';
 
 @Injectable()
 export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook {
@@ -24,6 +26,8 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
         private accountService: AccountService,
         @InjectModel(AgentTDS)
         private agentTDSModel: typeof AgentTDS,
+        @InjectModel(Agent)
+        private agentModel: typeof Agent,
     ) {
         super();
     }
@@ -51,8 +55,17 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
                 SPACE +
                 previousData.data.credit_account.AccountNumber;
         //TRA_JV_ENTRY type transaction
+        const agent = await this.agentModel.findOne({
+            where: {
+                account_id: previousData.data.credit_account.id,
+                ActiveStatus: true,
+            },
+            transaction,
+        });
+        console.log('agent', agent);
         await this.agentTDSModel.create(
             {
+                agent_id: agent ? agent.id : null,
                 account_id: previousData.data.credit_account.id,
                 created_at: previousData.user.workingDate.toString(),
                 remark: narration,
@@ -61,6 +74,9 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
                 net_commission:
                     previousData.data.credit_amount - previousData.data.tds,
                 gst: previousData.data.gst_amount,
+                member_id: previousData.data.credit_account.member.id,
+                related_branch_id: previousData.data.tds_account.branch_id,
+                saving_branch_id: previousData.data.credit_account.branch_id,
             },
             {
                 transaction,
