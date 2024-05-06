@@ -60,6 +60,8 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                 totalTDS DECIMAL(20,3),
                 totalNetCommission DECIMAL(20,3),
                 narration VARCHAR(255),
+                related_branch_id INT,
+                saving_branch_id INT,
                 PRIMARY KEY (id)
             )${engine};`;
 

@@ -59,55 +59,57 @@ export class YearlyGeneralClosing extends BaseHook {
             SELECT
                 NULL AS id,
                 '${onDate}' AS on_date,
-                MAX(acc.branch_id) AS branch_id,
-                MAX(br.Code) AS branch_code,
+                acc.branch_id AS branch_id,
+                br.Code AS branch_code,
                 ${transactionInterestPostingTypeId} AS transaction_tds_revert_type_id,
 
-
                 att.agent_id AS agent_id,
-                MAX(ag.code_no) AS agent_code,
-                MAX(ag.created_at) AS agent_created_at,
-                MAX(m.name) AS agent_member_name,
+                ag.code_no AS agent_code,
+                ag.created_at AS agent_created_at,
+                m.name AS agent_member_name,
 
-                
-                MAX(acc.id) AS sb_account_id,
-                MAX(acc.AccountNumber) AS sb_AccountNumber,
-                MAX(acc.scheme_id) AS sb_scheme_id,
-                MAX(acc.scheme_name) AS sb_scheme_name,
-                MAX(acc.scheme_type) AS sb_scheme_type,
-                MAX(acc.scheme_sub_type) AS sb_scheme_sub_type,
-                MAX(acc.scheme_json->>'$.balance_sheet_id') AS sb_balance_sheet_id,
+                acc.id AS sb_account_id,
+                acc.AccountNumber AS sb_AccountNumber,
+                acc.scheme_id AS sb_scheme_id,
+                acc.scheme_name AS sb_scheme_name,
+                acc.scheme_type AS sb_scheme_type,
+                acc.scheme_sub_type AS sb_scheme_sub_type,
+                acc.scheme_json->>'$.balance_sheet_id' AS sb_balance_sheet_id,
 
-                MAX(dr.id) AS dr_account_id,
-                MAX(dr.AccountNumber) AS dr_AccountNumber,
-                MAX(dr.created_at) AS dr_created_at,
-                MAX(dr.scheme_id) AS dr_scheme_id,
-                MAX(dr.scheme_name) AS dr_scheme_name,
-                MAX(dr.scheme_type) AS dr_scheme_type,
-                MAX(dr.scheme_sub_type) AS dr_scheme_sub_type,
-                MAX(dr.scheme_json->>'$.balance_sheet_id') AS dr_balance_sheet_id,
+                dr.id AS dr_account_id,
+                dr.AccountNumber AS dr_AccountNumber,
+                dr.created_at AS dr_created_at,
+                dr.scheme_id AS dr_scheme_id,
+                dr.scheme_name AS dr_scheme_name,
+                dr.scheme_type AS dr_scheme_type,
+                dr.scheme_sub_type AS dr_scheme_sub_type,
+                dr.scheme_json->>'$.balance_sheet_id' AS dr_balance_sheet_id,
 
                 SUM(att.total_commission) AS totalCommission,
                 SUM(att.tds) AS totalTDS,
                 SUM(att.net_commission) AS totalNetCommission,
+                '' AS narration,
 
-                '' AS narration
+                att.related_branch_id,
+                att.saving_branch_id
 
             FROM agent_tds att
             LEFT JOIN agents ag ON att.agent_id = ag.id
             LEFT JOIN members m ON ag.member_id = m.id
             LEFT JOIN branches br ON acc.branch_id = br.id
             LEFT JOIN accounts acc ON ag.account_id = acc.id 
-                -- AND acc.account_type = 'Saving' 
-                -- AND acc.scheme_json->>'$.is_security' = FALSE 
-                -- AND acc.ModeOfOperation = 'Self'
-                
-            LEFT JOIN branches br ON acc.branch_id = br.id
             LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(br.Code, ' ${BRANCH_TDS_ACCOUNT} ') AND dr.branch_id = acc.branch_id
             WHERE att.created_at >= '${financialYearStartDate}'
                 AND att.created_at < '${financialYearEndDate}'
-            GROUP BY att.agent_id,att.related_branch_id,
-            HAVING SUM(att.total_commission) < 15000;
+                AND att.agent_id IN (
+                    SELECT agent_id
+                    FROM agent_tds
+                    WHERE created_at >= '${financialYearStartDate}' AND created_at < '${financialYearEndDate}'
+                    GROUP BY agent_id
+                    HAVING SUM(tds) < 15000
+                )
+            GROUP BY att.agent_id, att.related_branch_id
+
 
             
             -- INSERT INTO TempAgentTDSRevertYearlyClosing
