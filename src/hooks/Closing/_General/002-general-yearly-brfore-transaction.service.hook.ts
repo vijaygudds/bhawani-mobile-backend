@@ -320,7 +320,8 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                     fieldsMapping: [
                                         {
                                             transactionRowField: 'account_id',
-                                            tableField: 'dr_account_id',
+                                            tableField:
+                                                'in_related_branch_bad_for_saving',
                                             type: 'INT',
                                         },
                                         {
@@ -556,7 +557,8 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                     fieldsMapping: [
                                         {
                                             transactionRowField: 'account_id',
-                                            tableField: 'dr_account_id',
+                                            tableField:
+                                                'in_saving_branch_bad_for_related',
                                             type: 'INT',
                                         },
                                         {

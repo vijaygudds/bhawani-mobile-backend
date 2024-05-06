@@ -113,7 +113,7 @@ export class YearlyGeneralClosing extends BaseHook {
                     FROM agent_tds
                     WHERE created_at >= '${financialYearStartDate}' AND created_at < '${financialYearEndDate}'
                     GROUP BY agent_id
-                    HAVING SUM(tds) < 15000
+                    HAVING SUM(total_commission) < 15000
                 )
             GROUP BY att.agent_id, att.related_branch_id;
 
