@@ -69,7 +69,8 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
             'ProcessAgentTdsRevertTransactionsYearly',
             {
                 readFromTable: 'TempAgentTDSRevertYearlyClosing',
-                additionalConditions: ' totalTDS > 0',
+                additionalConditions:
+                    ' totalTDS > 0 and related_branch_id = saving_branch_id',
                 transaction: {
                     debitSide: {
                         transactionRows: [
