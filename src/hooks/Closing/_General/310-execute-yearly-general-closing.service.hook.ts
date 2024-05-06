@@ -97,15 +97,15 @@ export class YearlyGeneralClosing extends BaseHook {
                 (SELECT id from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS in_related_branch_bad_for_saving,
                 (SELECT id from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS in_saving_branch_bad_for_related,
                 CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) as in_related_branch_bad_for_saving_name,
-                CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) as in_saving_branch_bad_for_related_name
-
+                CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) as in_saving_branch_bad_for_related_name,
+                UUID() as uuid
             FROM agent_tds att
             LEFT JOIN agents ag ON att.agent_id = ag.id
             LEFT JOIN members m ON ag.member_id = m.id
             LEFT JOIN branches rel_br ON att.related_branch_id = rel_br.id
             LEFT JOIN branches sav_br ON att.saving_branch_id = sav_br.id
             LEFT JOIN accounts acc ON ag.account_id = acc.id 
-            LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(rel_br.Code, ' ${BRANCH_TDS_ACCOUNT} ') AND dr.branch_id = acc.branch_id
+            LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(rel_br.Code, ' ${BRANCH_TDS_ACCOUNT} ')
             WHERE att.created_at >= '${financialYearStartDate}'
                 AND att.created_at < '${financialYearEndDate}'
                 AND att.agent_id IN (
@@ -177,6 +177,18 @@ export class YearlyGeneralClosing extends BaseHook {
         // if (!previousData.modelInstance.dry_run) {
         await this.sequelize.query(
             `CALL ProcessAgentTdsRevertTransactionsYearly('${onDate}')`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessAgentTdsRevertTransactionsYearlyPart1('${onDate}')`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessAgentTdsRevertTransactionsYearlyPart2('${onDate}')`,
             {
                 transaction,
             },

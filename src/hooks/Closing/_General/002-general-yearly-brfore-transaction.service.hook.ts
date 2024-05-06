@@ -66,240 +66,722 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                 in_saving_branch_bad_for_related INT,
                 in_related_branch_bad_for_saving_name VARCHAR(255),
                 in_saving_branch_bad_for_related_name VARCHAR(255),
+                UUID VARCHAR(255),
                 PRIMARY KEY (id)
             )${engine};`;
 
-        const createdProcedure: string = createTransactionProcedure(
-            'ProcessAgentTdsRevertTransactionsYearly',
-            {
-                readFromTable: 'TempAgentTDSRevertYearlyClosing',
-                additionalConditions:
-                    ' totalTDS > 0 and related_branch_id = saving_branch_id',
-                transaction: {
-                    debitSide: {
-                        transactionRows: [
+        const createdProcedureForSameBranch: string =
+            createTransactionProcedure(
+                'ProcessAgentTdsRevertTransactionsYearly',
+                {
+                    readFromTable: 'TempAgentTDSRevertYearlyClosing',
+                    additionalConditions:
+                        ' totalTDS > 0 and related_branch_id = saving_branch_id',
+                    transaction: {
+                        debitSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'transaction_tds_revert_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountDr',
+                                            tableField: 'totalTDS',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"DR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'dr_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'dr_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'dr_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_type',
+                                            tableField: 'dr_scheme_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'scheme_sub_type',
+                                            tableField: 'dr_scheme_sub_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        creditSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'sb_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'transaction_tds_revert_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountCr',
+                                            tableField: 'totalTDS',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'sb_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"CR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'sb_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'sb_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'sb_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_type',
+                                            tableField: 'sb_scheme_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'scheme_sub_type',
+                                            tableField: 'sb_scheme_sub_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        singleTransaction: false,
+                        fieldMapping: [
                             {
-                                fieldsMapping: [
-                                    {
-                                        transactionRowField: 'account_id',
-                                        tableField: 'dr_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'transaction_type_id',
-                                        tableField:
-                                            'transaction_tds_revert_type_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'staff_id',
-                                        value: previousData.user.id,
-                                    },
-                                    {
-                                        transactionRowField: 'amountDr',
-                                        tableField: 'totalTDS',
-                                        type: 'DECIMAL(10,2)',
-                                    },
-                                    {
-                                        transactionRowField: 'created_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'updated_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'branch_id',
-                                        tableField: 'branch_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'Narration',
-                                        tableField: 'narration',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'reference_account_id',
-                                        tableField: 'dr_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'accounts_in_side',
-                                        value: 1,
-                                    },
-                                    {
-                                        transactionRowField: 'side',
-                                        value: '"DR"',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_id',
-                                        tableField: 'dr_scheme_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'balance_sheet_id',
-                                        tableField: 'dr_balance_sheet_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_name',
-                                        tableField: 'dr_scheme_name',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_type',
-                                        tableField: 'dr_scheme_type',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_sub_type',
-                                        tableField: 'dr_scheme_sub_type',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                ],
+                                transactionField: 'transaction_type_id',
+                                tableField: 'transaction_tds_revert_type_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'staff_id',
+                                value: previousData.user.id,
+                            },
+                            {
+                                transactionField: 'reference_id',
+                                tableField: 'sb_account_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'branch_id',
+                                tableField: 'branch_id',
+                            },
+                            // {
+                            //     transactionField: 'narration',
+                            //     value: '"Yearly/Maturity Interest posting to"',
+                            // },
+                            {
+                                transactionField: 'Narration',
+                                tableField: 'narration',
+                                type: 'VARCHAR(255)',
+                            },
+                            {
+                                transactionField: 'created_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                            {
+                                transactionField: 'updated_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
                             },
                         ],
-                        isStatic: false,
                     },
-                    creditSide: {
-                        transactionRows: [
-                            {
-                                fieldsMapping: [
-                                    {
-                                        transactionRowField: 'account_id',
-                                        tableField: 'sb_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'transaction_type_id',
-                                        tableField:
-                                            'transaction_tds_revert_type_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'staff_id',
-                                        value: previousData.user.id,
-                                    },
-                                    {
-                                        transactionRowField: 'amountCr',
-                                        tableField: 'totalTDS',
-                                        type: 'DECIMAL(10,2)',
-                                    },
-                                    {
-                                        transactionRowField: 'created_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'updated_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'branch_id',
-                                        tableField: 'branch_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'Narration',
-                                        tableField: 'narration',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'reference_account_id',
-                                        tableField: 'sb_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'accounts_in_side',
-                                        value: 1,
-                                    },
-                                    {
-                                        transactionRowField: 'side',
-                                        value: '"CR"',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_id',
-                                        tableField: 'sb_scheme_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'balance_sheet_id',
-                                        tableField: 'sb_balance_sheet_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_name',
-                                        tableField: 'sb_scheme_name',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_type',
-                                        tableField: 'sb_scheme_type',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_sub_type',
-                                        tableField: 'sb_scheme_sub_type',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                ],
-                            },
-                        ],
-                        isStatic: false,
-                    },
-                    singleTransaction: false,
-                    fieldMapping: [
-                        {
-                            transactionField: 'transaction_type_id',
-                            tableField: 'transaction_tds_revert_type_id',
-                            type: 'INT',
-                        },
-                        {
-                            transactionField: 'staff_id',
-                            value: previousData.user.id,
-                        },
-                        {
-                            transactionField: 'reference_id',
-                            tableField: 'sb_account_id',
-                            type: 'INT',
-                        },
-                        {
-                            transactionField: 'branch_id',
-                            tableField: 'branch_id',
-                        },
-                        // {
-                        //     transactionField: 'narration',
-                        //     value: '"Yearly/Maturity Interest posting to"',
-                        // },
-                        {
-                            transactionField: 'Narration',
-                            tableField: 'narration',
-                            type: 'VARCHAR(255)',
-                        },
-                        {
-                            transactionField: 'created_at',
-                            tableField: 'on_date',
-                            type: 'VARCHAR(20)',
-                        },
-                        {
-                            transactionField: 'updated_at',
-                            tableField: 'on_date',
-                            type: 'VARCHAR(20)',
-                        },
-                    ],
                 },
-            },
-        );
+            );
+
+        const createdProcedureForDiffBranchPart1: string =
+            createTransactionProcedure(
+                'ProcessAgentTdsRevertTransactionsYearlyPart1',
+                {
+                    readFromTable: 'TempAgentTDSRevertYearlyClosing',
+                    additionalConditions:
+                        ' totalTDS > 0 and related_branch_id <> saving_branch_id',
+                    transaction: {
+                        debitSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'transaction_tds_revert_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountDr',
+                                            tableField: 'totalTDS',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"DR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'dr_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'dr_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'dr_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_type',
+                                            tableField: 'dr_scheme_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'scheme_sub_type',
+                                            tableField: 'dr_scheme_sub_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        creditSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'sb_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'transaction_tds_revert_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountCr',
+                                            tableField: 'totalTDS',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'sb_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"CR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'sb_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'sb_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'sb_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_type',
+                                            tableField: 'sb_scheme_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'scheme_sub_type',
+                                            tableField: 'sb_scheme_sub_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        singleTransaction: false,
+                        fieldMapping: [
+                            {
+                                transactionField: 'transaction_type_id',
+                                tableField: 'transaction_tds_revert_type_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'staff_id',
+                                value: previousData.user.id,
+                            },
+                            {
+                                transactionField: 'reference_id',
+                                tableField: 'sb_account_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'branch_id',
+                                tableField: 'branch_id',
+                            },
+                            // {
+                            //     transactionField: 'narration',
+                            //     value: '"Yearly/Maturity Interest posting to"',
+                            // },
+                            {
+                                transactionField: 'Narration',
+                                tableField: 'narration',
+                                type: 'VARCHAR(255)',
+                            },
+                            {
+                                transactionField: 'created_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                            {
+                                transactionField: 'updated_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                        ],
+                    },
+                },
+            );
+
+        const createdProcedureForDiffBranchPart2: string =
+            createTransactionProcedure(
+                'ProcessAgentTdsRevertTransactionsYearlyPart2',
+                {
+                    readFromTable: 'TempAgentTDSRevertYearlyClosing',
+                    additionalConditions:
+                        ' totalTDS > 0 and related_branch_id <> saving_branch_id',
+                    transaction: {
+                        debitSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'transaction_tds_revert_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountDr',
+                                            tableField: 'totalTDS',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'dr_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"DR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'dr_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'dr_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'dr_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_type',
+                                            tableField: 'dr_scheme_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'scheme_sub_type',
+                                            tableField: 'dr_scheme_sub_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        creditSide: {
+                            transactionRows: [
+                                {
+                                    fieldsMapping: [
+                                        {
+                                            transactionRowField: 'account_id',
+                                            tableField: 'sb_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'transaction_type_id',
+                                            tableField:
+                                                'transaction_tds_revert_type_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'staff_id',
+                                            value: previousData.user.id,
+                                        },
+                                        {
+                                            transactionRowField: 'amountCr',
+                                            tableField: 'totalTDS',
+                                            type: 'DECIMAL(10,2)',
+                                        },
+                                        {
+                                            transactionRowField: 'created_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'updated_at',
+                                            tableField: 'on_date',
+                                            type: 'VARCHAR(20)',
+                                        },
+                                        {
+                                            transactionRowField: 'branch_id',
+                                            tableField: 'branch_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'Narration',
+                                            tableField: 'narration',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'reference_account_id',
+                                            tableField: 'sb_account_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'accounts_in_side',
+                                            value: 1,
+                                        },
+                                        {
+                                            transactionRowField: 'side',
+                                            value: '"CR"',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_id',
+                                            tableField: 'sb_scheme_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'balance_sheet_id',
+                                            tableField: 'sb_balance_sheet_id',
+                                            type: 'INT',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_name',
+                                            tableField: 'sb_scheme_name',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField: 'scheme_type',
+                                            tableField: 'sb_scheme_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                        {
+                                            transactionRowField:
+                                                'scheme_sub_type',
+                                            tableField: 'sb_scheme_sub_type',
+                                            type: 'VARCHAR(255)',
+                                        },
+                                    ],
+                                },
+                            ],
+                            isStatic: false,
+                        },
+                        singleTransaction: false,
+                        fieldMapping: [
+                            {
+                                transactionField: 'transaction_type_id',
+                                tableField: 'transaction_tds_revert_type_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'staff_id',
+                                value: previousData.user.id,
+                            },
+                            {
+                                transactionField: 'reference_id',
+                                tableField: 'sb_account_id',
+                                type: 'INT',
+                            },
+                            {
+                                transactionField: 'branch_id',
+                                tableField: 'branch_id',
+                            },
+                            // {
+                            //     transactionField: 'narration',
+                            //     value: '"Yearly/Maturity Interest posting to"',
+                            // },
+                            {
+                                transactionField: 'Narration',
+                                tableField: 'narration',
+                                type: 'VARCHAR(255)',
+                            },
+                            {
+                                transactionField: 'created_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                            {
+                                transactionField: 'updated_at',
+                                tableField: 'on_date',
+                                type: 'VARCHAR(20)',
+                            },
+                        ],
+                    },
+                },
+            );
 
         await this.sequelize.query(createTableSql);
-        await this.sequelize.query(createdProcedure);
+        await this.sequelize.query(createdProcedureForSameBranch);
+        await this.sequelize.query(createdProcedureForDiffBranchPart1);
+        await this.sequelize.query(createdProcedureForDiffBranchPart2);
 
         return previousData;
     }
