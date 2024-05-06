@@ -71,13 +71,13 @@ export class TODO extends BaseHook {
         );
 
         const closingAccounts = [
-            'DDS',
-            'Default',
-            'FD',
-            'Loan',
-            'MIS',
-            'RD',
-            'Saving',
+            // 'DDS',
+            // 'Default',
+            // 'FD',
+            // 'Loan',
+            // 'MIS',
+            // 'RD',
+            // 'Saving',
             // 'Current',
             'General',
         ];

@@ -62,6 +62,10 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                 narration VARCHAR(255),
                 related_branch_id INT,
                 saving_branch_id INT,
+                in_related_branch_bad_for_saving INT,
+                in_saving_branch_bad_for_related INT,
+                in_related_branch_bad_for_saving_name VARCHAR(255),
+                in_saving_branch_bad_for_related_name VARCHAR(255),
                 PRIMARY KEY (id)
             )${engine};`;
 

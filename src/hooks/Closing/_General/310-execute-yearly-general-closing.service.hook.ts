@@ -8,6 +8,7 @@ import { UserDTO } from '../../../dto/user-token.dto';
 import { HookNames } from '../../../dto/Hooks';
 import Closing from '../../../models/Closing';
 import {
+    BRANCH_AND_DIVISIONS,
     BRANCH_TDS_ACCOUNT,
     MINIMUM_BALANCE_CHARGE_RECEIVED_ON,
     TRA_DIVIDEND_PAID,
@@ -60,7 +61,7 @@ export class YearlyGeneralClosing extends BaseHook {
                 NULL AS id,
                 '${onDate}' AS on_date,
                 acc.branch_id AS branch_id,
-                br.Code AS branch_code,
+                rel_br.Code AS branch_code,
                 ${transactionInterestPostingTypeId} AS transaction_tds_revert_type_id,
 
                 att.agent_id AS agent_id,
@@ -76,29 +77,35 @@ export class YearlyGeneralClosing extends BaseHook {
                 acc.scheme_sub_type AS sb_scheme_sub_type,
                 acc.scheme_json->>'$.balance_sheet_id' AS sb_balance_sheet_id,
 
-                dr.id AS dr_account_id,
-                dr.AccountNumber AS dr_AccountNumber,
-                dr.created_at AS dr_created_at,
-                dr.scheme_id AS dr_scheme_id,
-                dr.scheme_name AS dr_scheme_name,
-                dr.scheme_type AS dr_scheme_type,
-                dr.scheme_sub_type AS dr_scheme_sub_type,
-                dr.scheme_json->>'$.balance_sheet_id' AS dr_balance_sheet_id,
+                MAX(dr.id) AS dr_account_id,
+                MAX(dr.AccountNumber) AS dr_AccountNumber,
+                MAX(dr.created_at) AS dr_created_at,
+                MAX(dr.scheme_id) AS dr_scheme_id,
+                MAX(dr.scheme_name) AS dr_scheme_name,
+                MAX(dr.scheme_type) AS dr_scheme_type,
+                MAX(dr.scheme_sub_type) AS dr_scheme_sub_type,
+                MAX(dr.scheme_json->>'$.balance_sheet_id') AS dr_balance_sheet_id,
 
                 SUM(att.total_commission) AS totalCommission,
                 SUM(att.tds) AS totalTDS,
                 SUM(att.net_commission) AS totalNetCommission,
                 '' AS narration,
 
-                att.related_branch_id,
-                att.saving_branch_id
+                MAX(att.related_branch_id),
+                MAX(att.saving_branch_id),
+
+                (SELECT id from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS in_related_branch_bad_for_saving,
+                (SELECT id from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS in_saving_branch_bad_for_related,
+                CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) as in_related_branch_bad_for_saving_name,
+                CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) as in_saving_branch_bad_for_related_name
 
             FROM agent_tds att
             LEFT JOIN agents ag ON att.agent_id = ag.id
             LEFT JOIN members m ON ag.member_id = m.id
-            LEFT JOIN branches br ON acc.branch_id = br.id
+            LEFT JOIN branches rel_br ON att.related_branch_id = rel_br.id
+            LEFT JOIN branches sav_br ON att.saving_branch_id = sav_br.id
             LEFT JOIN accounts acc ON ag.account_id = acc.id 
-            LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(br.Code, ' ${BRANCH_TDS_ACCOUNT} ') AND dr.branch_id = acc.branch_id
+            LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(rel_br.Code, ' ${BRANCH_TDS_ACCOUNT} ') AND dr.branch_id = acc.branch_id
             WHERE att.created_at >= '${financialYearStartDate}'
                 AND att.created_at < '${financialYearEndDate}'
                 AND att.agent_id IN (
@@ -108,7 +115,7 @@ export class YearlyGeneralClosing extends BaseHook {
                     GROUP BY agent_id
                     HAVING SUM(tds) < 15000
                 )
-            GROUP BY att.agent_id, att.related_branch_id
+            GROUP BY att.agent_id, att.related_branch_id;
 
 
             
