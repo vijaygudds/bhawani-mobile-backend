@@ -181,8 +181,15 @@ export class YearlyGeneralClosing extends BaseHook {
 
             -- step 1 - Update Narrations
             UPDATE TempAgentTDSRevertYearlyClosing 
-            SET narration = CONCAT('TDS Revert entry for ', ' ', agent_member_name)
-            WHERE  on_date = '${onDate}';
+            SET narration = CONCAT(
+                'Being TDS Amount Revert for ( BCCSAG- ', agent_code , ' ) In Agent Saving Account, ',
+                sb_AccountNumber,
+                ' As Per TDS Rule Not Covered in F.Y ',
+                YEAR('${financialYearStartDate}') - 2000, -- Extract the last two digits of the year
+                '-',
+                YEAR('${financialYearEndDate}') - 2000 -- Extract the last two digits of the year
+            )
+            WHERE on_date = '${onDate}';
  
            `;
 

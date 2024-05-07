@@ -67,14 +67,14 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                 in_saving_branch_bad_for_related INT,
                 
                 in_related_branch_bad_for_saving_name VARCHAR(255),
-                rel_scheme_name INT,
+                rel_scheme_name VARCHAR(255),
                 rel_scheme_id INT,
                 rel_scheme_type VARCHAR(255),
                 rel_scheme_sub_type VARCHAR(255),
                 rel_balance_sheet_id INT,
                 
                 in_saving_branch_bad_for_related_name VARCHAR(255),
-                sav_scheme_name INT,
+                sav_scheme_name VARCHAR(255),
                 sav_scheme_id INT,
                 sav_scheme_type VARCHAR(255),
                 sav_scheme_sub_type VARCHAR(255),
@@ -335,7 +335,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         {
                                             transactionRowField: 'account_id',
                                             tableField:
-                                                'in_saving_branch_bad_for_related',
+                                                'in_related_branch_bad_for_saving',
                                             type: 'INT',
                                         },
                                         {
@@ -378,7 +378,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                             transactionRowField:
                                                 'reference_account_id',
                                             tableField:
-                                                'in_saving_branch_bad_for_related',
+                                                'in_related_branch_bad_for_saving',
                                             type: 'INT',
                                         },
                                         {
@@ -392,29 +392,29 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'scheme_id',
-                                            tableField: 'sav_scheme_id',
+                                            tableField: 'rel_scheme_id',
                                             type: 'INT',
                                         },
                                         {
                                             transactionRowField:
                                                 'balance_sheet_id',
-                                            tableField: 'sav_balance_sheet_id',
+                                            tableField: 'rel_balance_sheet_id',
                                             type: 'INT',
                                         },
                                         {
                                             transactionRowField: 'scheme_name',
-                                            tableField: 'sav_scheme_name',
+                                            tableField: 'rel_scheme_name',
                                             type: 'VARCHAR(255)',
                                         },
                                         {
                                             transactionRowField: 'scheme_type',
-                                            tableField: 'sav_scheme_type',
+                                            tableField: 'rel_scheme_type',
                                             type: 'VARCHAR(255)',
                                         },
                                         {
                                             transactionRowField:
                                                 'scheme_sub_type',
-                                            tableField: 'sav_scheme_sub_type',
+                                            tableField: 'rel_scheme_sub_type',
                                             type: 'VARCHAR(255)',
                                         },
                                     ],
