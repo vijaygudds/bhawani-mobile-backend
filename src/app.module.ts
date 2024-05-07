@@ -134,6 +134,7 @@ import { ClsModule, ClsService } from 'nestjs-cls';
 import { MyDate } from './helper/my-date';
 import NocLog from './models/NocLog';
 import xLog from './models/xLog';
+import { AccountTransactionRequest } from './models/AccountTransactionRequest';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -255,6 +256,7 @@ export const sequelizeModelArray = [
     TempAgentTDSRevertYearlyClosing,
     NocLog,
     xLog,
+    AccountTransactionRequest,
 ];
 
 @Module({

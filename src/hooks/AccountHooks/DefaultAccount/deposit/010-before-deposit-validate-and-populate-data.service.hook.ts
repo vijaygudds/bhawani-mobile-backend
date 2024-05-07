@@ -73,6 +73,8 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
                 false,
                 transaction,
                 previousData.modelInstance.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
             );
             const branchCode =
                 previousData.user.branch.Code; /* .$get('branch')) */

@@ -259,5 +259,7 @@ export class Member extends Model {
     @Column
     photo_image: string;
     @Column
+    doc_image: string;
+    @Column
     MarkDeath: boolean;
 }

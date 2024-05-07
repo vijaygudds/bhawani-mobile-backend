@@ -126,7 +126,9 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
                         schemeName,
                     processingFees,
                 );
+            // accountCredit = accountCredit - processingFees;
         }
+        console.log('processingFees', processingFees);
         if (insuranceAmount) {
             const account = await this.accountModel.findOne({
                 where: {
@@ -135,6 +137,8 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
                 },
                 limit: 1,
             });
+            console.log('accountCredit', accountCredit);
+
             console.log('In Insurance Amount', insuranceAmount);
             await trans.addCreditAccount(
                 account.AccountNumber,
@@ -146,6 +150,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             'previousData.modelInstance.AccountNumber',
             previousData.modelInstance.AccountNumber,
         );
+        console.log('accountCredit', accountCredit);
         if (otherCRAmount) {
             console.log('In OtherCr Amount', otherCRAmount);
             await trans.addCreditAccount(
@@ -154,7 +159,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             );
             accountCredit = accountCredit - otherCRAmount;
         }
-
+        console.log('accountCredit', accountCredit);
         console.log('Debit Accountdsfds', debitAccount.AccountNumber);
         await trans.addCreditAccount(debitAccount.AccountNumber, accountCredit);
         console.log('after this', debitAccount.AccountNumber);

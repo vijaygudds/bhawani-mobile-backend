@@ -986,3 +986,18 @@ SET
     td.related_branch_id = a.branch_id;
 
 -- SELECT SUM(total_commission) AS total_commission_sum FROM agent_tds WHERE member_id = 10011 AND created_at >= '2023-04-01' AND created_at < '2024-03-31';
+
+-- 07-05-24 create table for transactions edit or remove related accounts data
+CREATE TABLE transaction_request (
+    id SERIAL PRIMARY KEY,
+    transaction_id INTEGER,
+    staff_id INTEGER,
+    executed_by_id INTEGER,
+    voucher_no DECIMAL(20, 3),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP,
+    status VARCHAR(255),
+    reason VARCHAR(255),
+    request_type VARCHAR(255),
+    uuid VARCHAR(255)
+);

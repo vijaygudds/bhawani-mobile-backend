@@ -1,4 +1,5 @@
 import {
+    AllowNull,
     BelongsTo,
     Column,
     ForeignKey,
@@ -35,7 +36,7 @@ export default class Employee extends Model {
     DOB: Date;
     @Column
     date_of_joining: Date;
-    @Column
+    @Column({ allowNull: true })
     date_of_leaving: Date;
     @Column
     effective_cl_date: Date;

@@ -49,7 +49,7 @@ export class CreateAllSchemeDefaultAccountsOnBranchCreate extends BaseHook {
                 previousData.modelInstance,
                 transaction,
             );
-            // console.log('staff====>>>', defaultStaff.name);
+            console.log('staff====>>>', defaultStaff);
             const defaultMember = await this.createDefaultMember(
                 previousData.modelInstance,
                 defaultStaff,
@@ -344,7 +344,7 @@ export class CreateAllSchemeDefaultAccountsOnBranchCreate extends BaseHook {
                 'Branch must be loaded before creating default Staff',
             );
         }
-
+        console.log('branhc', branch);
         const staff = await this.staffModel.create(
             {
                 name: branch.name,
@@ -387,6 +387,7 @@ export class CreateAllSchemeDefaultAccountsOnBranchCreate extends BaseHook {
                 username: 'abc',
                 password: 'abc',
                 AdharNumber: 123498034512,
+                CurrentAddress_json: {},
             },
             {
                 transaction,
