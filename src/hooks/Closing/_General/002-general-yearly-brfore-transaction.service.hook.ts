@@ -62,10 +62,24 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                 narration VARCHAR(255),
                 related_branch_id INT,
                 saving_branch_id INT,
+                
                 in_related_branch_bad_for_saving INT,
                 in_saving_branch_bad_for_related INT,
+                
                 in_related_branch_bad_for_saving_name VARCHAR(255),
+                rel_scheme_name INT,
+                rel_scheme_id INT,
+                rel_scheme_type VARCHAR(255),
+                rel_scheme_sub_type VARCHAR(255),
+                rel_balance_sheet_id INT,
+                
                 in_saving_branch_bad_for_related_name VARCHAR(255),
+                sav_scheme_name INT,
+                sav_scheme_id INT,
+                sav_scheme_type VARCHAR(255),
+                sav_scheme_sub_type VARCHAR(255),
+                sav_balance_sheet_id INT,
+                
                 UUID VARCHAR(255),
                 PRIMARY KEY (id)
             )${engine};`;
@@ -321,7 +335,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         {
                                             transactionRowField: 'account_id',
                                             tableField:
-                                                'in_related_branch_bad_for_saving',
+                                                'in_saving_branch_bad_for_related',
                                             type: 'INT',
                                         },
                                         {
@@ -352,7 +366,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'branch_id',
-                                            tableField: 'branch_id',
+                                            tableField: 'saving_branch_id',
                                             type: 'INT',
                                         },
                                         {
@@ -363,7 +377,8 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         {
                                             transactionRowField:
                                                 'reference_account_id',
-                                            tableField: 'dr_account_id',
+                                            tableField:
+                                                'in_saving_branch_bad_for_related',
                                             type: 'INT',
                                         },
                                         {
@@ -377,29 +392,29 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'scheme_id',
-                                            tableField: 'dr_scheme_id',
+                                            tableField: 'sav_scheme_id',
                                             type: 'INT',
                                         },
                                         {
                                             transactionRowField:
                                                 'balance_sheet_id',
-                                            tableField: 'dr_balance_sheet_id',
+                                            tableField: 'sav_balance_sheet_id',
                                             type: 'INT',
                                         },
                                         {
                                             transactionRowField: 'scheme_name',
-                                            tableField: 'dr_scheme_name',
+                                            tableField: 'sav_scheme_name',
                                             type: 'VARCHAR(255)',
                                         },
                                         {
                                             transactionRowField: 'scheme_type',
-                                            tableField: 'dr_scheme_type',
+                                            tableField: 'sav_scheme_type',
                                             type: 'VARCHAR(255)',
                                         },
                                         {
                                             transactionRowField:
                                                 'scheme_sub_type',
-                                            tableField: 'dr_scheme_sub_type',
+                                            tableField: 'sav_scheme_sub_type',
                                             type: 'VARCHAR(255)',
                                         },
                                     ],
@@ -517,7 +532,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                             },
                             {
                                 transactionField: 'branch_id',
-                                tableField: 'branch_id',
+                                tableField: 'saving_branch_id',
                             },
                             // {
                             //     transactionField: 'narration',
@@ -557,8 +572,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                     fieldsMapping: [
                                         {
                                             transactionRowField: 'account_id',
-                                            tableField:
-                                                'in_saving_branch_bad_for_related',
+                                            tableField: 'dr_account_id',
                                             type: 'INT',
                                         },
                                         {
@@ -650,7 +664,8 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                     fieldsMapping: [
                                         {
                                             transactionRowField: 'account_id',
-                                            tableField: 'sb_account_id',
+                                            tableField:
+                                                'in_saving_branch_bad_for_related',
                                             type: 'INT',
                                         },
                                         {
@@ -681,7 +696,7 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'branch_id',
-                                            tableField: 'branch_id',
+                                            tableField: 'saving_branch_id',
                                             type: 'INT',
                                         },
                                         {
@@ -706,29 +721,29 @@ export class GeneralYearlyCLosingSetup extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'scheme_id',
-                                            tableField: 'sb_scheme_id',
+                                            tableField: 'sav_scheme_id',
                                             type: 'INT',
                                         },
                                         {
                                             transactionRowField:
                                                 'balance_sheet_id',
-                                            tableField: 'sb_balance_sheet_id',
+                                            tableField: 'sav_balance_sheet_id',
                                             type: 'INT',
                                         },
                                         {
                                             transactionRowField: 'scheme_name',
-                                            tableField: 'sb_scheme_name',
+                                            tableField: 'sav_scheme_name',
                                             type: 'VARCHAR(255)',
                                         },
                                         {
                                             transactionRowField: 'scheme_type',
-                                            tableField: 'sb_scheme_type',
+                                            tableField: 'sav_scheme_type',
                                             type: 'VARCHAR(255)',
                                         },
                                         {
                                             transactionRowField:
                                                 'scheme_sub_type',
-                                            tableField: 'sb_scheme_sub_type',
+                                            tableField: 'sav_scheme_sub_type',
                                             type: 'VARCHAR(255)',
                                         },
                                     ],

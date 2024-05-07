@@ -97,8 +97,21 @@ export class YearlyGeneralClosing extends BaseHook {
                 (SELECT id from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS in_related_branch_bad_for_saving,
                 (SELECT id from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS in_saving_branch_bad_for_related,
                 CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) as in_related_branch_bad_for_saving_name,
+                (SELECT scheme_name from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS rel_scheme_name,
+                (SELECT scheme_id from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS rel_scheme_id,
+                (SELECT scheme_type from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS rel_scheme_type,
+                (SELECT scheme_sub_type from accounts where AccountNumber = CONCAT(MAX(rel_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(sav_br.Code)) AND branch_id = MAX(sav_br.id)) AS rel_scheme_sub_type,
+                8 AS rel_balance_sheet_id,
+                
                 CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) as in_saving_branch_bad_for_related_name,
+                (SELECT scheme_name from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS sav_scheme_name,
+                (SELECT scheme_id from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS sav_scheme_id,
+                (SELECT scheme_id from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS sav_scheme_type,
+                (SELECT scheme_id from accounts where AccountNumber = CONCAT(MAX(sav_br.Code), ' ${BRANCH_AND_DIVISIONS} FOR ', MAX(rel_br.Code)) AND branch_id = MAX(rel_br.id)) AS sav_scheme_sub_type,
+                8 AS sav_balance_sheet_id,
+                
                 UUID() as uuid
+
             FROM agent_tds att
             LEFT JOIN agents ag ON att.agent_id = ag.id
             LEFT JOIN members m ON ag.member_id = m.id
