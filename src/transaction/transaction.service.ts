@@ -39,6 +39,7 @@ export class TransactionService {
         reference_id?: number,
         transaction_reference_type?: 'cash' | 'online' | 'cheque',
         transaction_reference?: string,
+        uuid?: string,
     ): TransactionContext {
         return new TransactionContext(
             this.transactionModel,
@@ -60,6 +61,7 @@ export class TransactionService {
                 transaction_reference_type,
                 transaction_reference,
             },
+            uuid,
         );
     }
 

@@ -61,7 +61,7 @@ export class TransactionContext {
     private transaction_reference_type: string;
     private transaction_reference: string;
 
-    private readonly uuid: string;
+    public uuid: string;
 
     constructor(
         private readonly transactionModel: typeof AccountTransaction,

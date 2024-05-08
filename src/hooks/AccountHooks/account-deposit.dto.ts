@@ -101,4 +101,7 @@ export class AccountDepositDataDTO {
 
     @ValidateNested({ each: true })
     debit_account: DebitAccount;
+
+    transaction_id?: number;
+    transaction_uuid?: string;
 }

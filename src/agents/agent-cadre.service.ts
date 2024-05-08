@@ -47,6 +47,7 @@ export class AgentCadreService {
         amount: number,
         transaction: Transaction,
         distributeToCadre: boolean = true,
+        uuid?: string,
     ): Promise<void> {
         if (!amount) return;
         const agent = await this.agentModel.findByPk(agentId, {
