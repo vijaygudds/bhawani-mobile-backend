@@ -51,6 +51,8 @@ import NocLog from 'src/models/NocLog';
 import { NocLogActions } from './noc-log-actions';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import { AccountTransactionRowActions } from './account-transaction-row-actions';
+import { AccountTransactionRequest } from 'src/models/AccountTransactionRequest';
+import { TransactionRequestActions } from './transaction-request-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -120,4 +122,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     MemorandumTransaction: memorandumTranasctionActions,
     NocLog: NocLogActions,
     AccountTransactionRow: AccountTransactionRowActions,
+    AccountTransactionRequest: TransactionRequestActions,
 };
