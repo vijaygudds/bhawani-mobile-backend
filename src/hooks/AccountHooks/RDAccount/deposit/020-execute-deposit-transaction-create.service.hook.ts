@@ -75,6 +75,7 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
             previousData.data.Amount,
         );
 
+        previousData.data.transaction_uuid = trans.uuid;
         await trans.execute();
         await previousData.modelInstance.reload({ transaction });
         return previousData;

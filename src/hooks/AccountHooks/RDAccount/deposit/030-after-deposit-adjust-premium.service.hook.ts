@@ -139,6 +139,7 @@ export class AdjustPremiumAfterDepositTransaction extends BaseHook {
                         transaction,
                     ),
                     transaction,
+                    previousData.data.transaction_uuid,
                 );
 
                 // give all collection in transaction according to number of premium adjust
@@ -153,6 +154,7 @@ export class AdjustPremiumAfterDepositTransaction extends BaseHook {
                         transaction,
                     ),
                     transaction,
+                    previousData.data.transaction_uuid,
                 );
             }
         }

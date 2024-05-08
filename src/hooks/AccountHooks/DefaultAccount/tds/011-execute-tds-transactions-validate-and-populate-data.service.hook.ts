@@ -57,6 +57,8 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
             false,
             transaction,
             previousData.data.credit_account.id,
+            'cash',
+            '',
         );
         await trans.addDebitAccount(
             previousData.data.credit_account.AccountNumber,
@@ -66,7 +68,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
             previousData.data.tds_account.AccountNumber,
             previousData.data.tds,
         );
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
 
         return previousData;
     }

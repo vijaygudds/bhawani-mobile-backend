@@ -46,8 +46,8 @@ export class AgentCadreService {
         agentId: number,
         amount: number,
         transaction: Transaction,
-        distributeToCadre: boolean = true,
         uuid?: string,
+        distributeToCadre: boolean = true,
     ): Promise<void> {
         if (!amount) return;
         const agent = await this.agentModel.findByPk(agentId, {
@@ -64,6 +64,7 @@ export class AgentCadreService {
                 agent,
                 amount,
                 transaction,
+                uuid,
             );
         } else {
             await this.giveCommissionToAgentAccount(
@@ -72,6 +73,7 @@ export class AgentCadreService {
                 agent,
                 amount,
                 transaction,
+                uuid,
             );
         }
     }
@@ -82,6 +84,7 @@ export class AgentCadreService {
         initialAgent: Agent,
         totalAmount: number,
         transaction: Transaction,
+        uuid?: string,
     ): Promise<void> {
         console.log('distributeBasedOnCadre', totalAmount);
         const cadres = await this.cadreModel.findAll({
@@ -111,6 +114,7 @@ export class AgentCadreService {
                     currentAgent,
                     commission,
                     transaction,
+                    uuid,
                 );
                 console.log('commission ...===.>>> ', commission);
                 cumulativePercentage = 0;
@@ -126,6 +130,7 @@ export class AgentCadreService {
         agent: Agent,
         amount: number,
         transaction: Transaction,
+        uuid?: string,
     ): Promise<void> {
         const branchCode = (await account.$get('branch')).Code;
         console.log('giveCommissionToAgentAccount ==> ', amount);
@@ -146,6 +151,9 @@ export class AgentCadreService {
             false,
             transaction,
             agent.id,
+            'cash',
+            '',
+            uuid,
         );
         const agentMemberPanNo = (await agent.$get('member')).PanNo;
         console.log('memberPanNo', agentMemberPanNo);
@@ -201,6 +209,7 @@ export class AgentCadreService {
         collectorId: number,
         commission: number,
         transaction: Transaction,
+        uuid?: string,
     ): Promise<void> {
         // if (!account.collector_id) account.collector_id = collectorId;
         if (!collectorId || !commission) return;
@@ -246,6 +255,9 @@ export class AgentCadreService {
             false,
             transaction,
             collector.id,
+            'cash',
+            '',
+            uuid,
         );
         const debitAccount =
             await this.accountService.getAccountByAccountNumber(
@@ -290,6 +302,7 @@ export class AgentCadreService {
         agent_id: number,
         commission: number,
         transaction: Transaction,
+        uuid?: string,
     ): Promise<void> {
         if (!account.agent_id || !commission) return;
         console.log('giveCommissionChargesOnLoanAgent');
@@ -321,6 +334,9 @@ export class AgentCadreService {
             false,
             transaction,
             agent.id,
+            'cash',
+            '',
+            uuid,
         );
         let debitAccount = await this.accountService.getAccountByAccountNumber(
             branchCode + SPACE + COMMISSION_PAID_ON + SPACE + 'Loan',

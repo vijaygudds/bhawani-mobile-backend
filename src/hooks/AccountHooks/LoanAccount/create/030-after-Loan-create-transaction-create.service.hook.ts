@@ -95,6 +95,8 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             false,
             transaction,
             previousData.modelInstance.id,
+            'cash',
+            '',
             // invoice_no,
         );
         // console.log('transaction created ');
@@ -163,8 +165,8 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         console.log('Debit Accountdsfds', debitAccount.AccountNumber);
         await trans.addCreditAccount(debitAccount.AccountNumber, accountCredit);
         console.log('after this', debitAccount.AccountNumber);
-
         await trans.execute();
+        previousData.data.transaction_uuid = trans.uuid;
         return previousData;
     }
 }

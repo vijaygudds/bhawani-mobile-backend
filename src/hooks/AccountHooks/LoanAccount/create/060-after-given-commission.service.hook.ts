@@ -83,6 +83,7 @@ export class GivenCommissionAfterCreateLoanAccount extends BaseHook {
                 previousData.modelInstance.agent_id,
                 commissionForThisAgent,
                 transaction,
+                previousData.data.transaction_uuid,
             );
         }
 

@@ -181,6 +181,8 @@ export class PendingLoanAccountCreateDataDTO {
     })
     extra_info: ExtraInfoDTO;
 
+    transaction_id?: number;
+    transaction_uuid?: string;
     // sig_image: string | null;
     // doc_image: string | null;
 }

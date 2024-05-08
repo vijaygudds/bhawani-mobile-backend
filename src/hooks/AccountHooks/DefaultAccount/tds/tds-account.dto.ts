@@ -154,4 +154,7 @@ export class DefaultAccountTDSDataDTO {
 
     @ValidateNested({ each: true })
     tds_account: tdsAccountDTO;
+
+    transaction_id?: number;
+    transaction_uuid?: string;
 }
