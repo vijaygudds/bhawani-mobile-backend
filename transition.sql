@@ -1001,3 +1001,7 @@ CREATE TABLE transaction_request (
     request_type VARCHAR(255),
     uuid VARCHAR(255)
 );
+
+CREATE INDEX `uuid_index` ON `transactions` (`uuid` ASC);
+
+CREATE INDEX `uuid_index` ON `transaction_row` (`uuid` ASC);
