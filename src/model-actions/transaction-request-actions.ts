@@ -1,6 +1,25 @@
 import { ActionDTO, ActionListDTO } from '../qnatk/src';
 
 export const TransactionRequestActions: ActionListDTO = {
+    reject: {
+        name: 'reject',
+        label: 'Reject',
+        icon: 'swipe_left_alt',
+        description: 'Reject Transaction Request ',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Reject Transaction',
+            message:
+                'Are you sure do i want to Reject this  transaction Request ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Reject',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     edit: {
         name: 'edit',
         label: 'Edit',
