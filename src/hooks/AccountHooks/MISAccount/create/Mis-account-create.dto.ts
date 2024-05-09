@@ -107,4 +107,7 @@ export class MisAccountCreateDataDTO {
         return value;
     })
     joint_members: JointMemberDTO[];
+
+    transaction_id?: number;
+    transaction_uuid?: string;
 }

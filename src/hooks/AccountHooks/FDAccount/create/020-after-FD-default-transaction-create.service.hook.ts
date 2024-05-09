@@ -43,6 +43,8 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
             false,
             transaction,
             previousData.modelInstance.id,
+            'cash',
+            '',
         );
         const debitAccount = await this.accountService.getAccountById(
             previousData.data.debit_account_id,
@@ -62,7 +64,7 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
             previousData.modelInstance.AccountNumber,
             previousData.data.Amount,
         );
-
+        previousData.data.transaction_uuid = trans.uuid;
         await trans.execute();
         return previousData;
     }

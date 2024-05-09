@@ -112,4 +112,6 @@ export class FDAccountCreateDataDTO {
     // @IsOptional()
     // @Type(() => Number)
     // team_id?: number;
+    transaction_id?: number;
+    transaction_uuid?: string;
 }

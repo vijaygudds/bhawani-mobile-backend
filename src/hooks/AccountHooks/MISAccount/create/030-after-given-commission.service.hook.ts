@@ -52,6 +52,7 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
                     previousData.modelInstance.agent_id,
                     commissionAmount,
                     transaction,
+                    previousData.data.transaction_uuid,
                 );
         }
         // const crpb = previousData.modelInstance.scheme_json.CRPB as number;

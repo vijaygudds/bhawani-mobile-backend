@@ -31,54 +31,19 @@ export class BeforeTransactionRemoveCheckData extends BaseHook {
         previousData: BeforeHookParams<any>,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
-        console.log('before transaction remove', previousData.data);
-        // throw new Error('before transaction remove');
-        const removeTransaction = await this.transactionModel.findOne({
-            where: {
-                id: previousData.data.transaction_id,
-                // uuid: previousData.data.uuid,
-            },
-            transaction,
-        });
-
-        if (removeTransaction.uuid) {
-            console.log('remove transaction UUID');
-            // Update AccountTransaction and AccountTransactionRow
-            const uuidTransaction = await this.transactionModel.findAll({
-                where: { uuid: removeTransaction.uuid },
-                transaction,
-            });
-            for (const tr of uuidTransaction) {
-                const tdsRecord = await this.tdsModel.findOne({
-                    where: { transaction_id: tr.id },
-                    transaction,
-                });
-                if (tdsRecord) await tdsRecord.destroy({ transaction });
-                const uuidTransactionRow = await this.rowModel.findAll({
-                    where: { transaction_id: tr.id },
-                    transaction,
-                });
-                for (const trRow of uuidTransactionRow) {
-                    await trRow.destroy({ transaction });
-                }
-                await tr.destroy({ transaction });
-            }
-        } else {
-            console.log('remove transaction transaction else');
-            // Update AccountTransaction only
-            await removeTransaction.destroy({ transaction });
-            // Update AccountTransactionRow based on transaction_id
-            const transactionRow = await this.rowModel.findAll({
-                where: { transaction_id: removeTransaction.id },
-                transaction,
-            });
-            for (const trRow of transactionRow) {
-                await trRow.destroy({ transaction });
-            }
-            console.log('remove transaction transaction else end');
-        }
-
+        console.log('execute transaction remove', previousData.data);
         // throw new Error('estimate');
+        const deletedRowsData = previousData.data.deletedRowsData;
+
+        if (deletedRowsData && deletedRowsData.length > 0) {
+            for (const relatedRowTrn of deletedRowsData) {
+                const deletedTransaction = await this.transactionModel.findOne({
+                    where: { id: relatedRowTrn.transaction_id },
+                    transaction,
+                });
+                await deletedTransaction.destroy({ transaction });
+            }
+        }
         const requestType = await this.transactionRequestModel.findOne({
             where: {
                 transaction_id: previousData.data.transaction_id,
