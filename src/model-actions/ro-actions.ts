@@ -56,4 +56,22 @@ export const RoActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    removeAssociation: {
+        name: 'removeAssociation',
+        label: 'Remove Association',
+        icon: 'delete',
+        description: 'Remove Associate Account this Ro ?',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Remove Association',
+            message: 'Are you sure you want to Remove this Ro from account? ?',
+            okLabel: 'Remove',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 };

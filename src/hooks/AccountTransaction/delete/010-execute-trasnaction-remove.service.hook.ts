@@ -41,7 +41,9 @@ export class BeforeTransactionRemoveCheckData extends BaseHook {
                     where: { id: relatedRowTrn.transaction_id },
                     transaction,
                 });
-                await deletedTransaction.destroy({ transaction });
+                if (deletedTransaction) {
+                    await deletedTransaction.destroy({ transaction });
+                }
             }
         }
         const requestType = await this.transactionRequestModel.findOne({

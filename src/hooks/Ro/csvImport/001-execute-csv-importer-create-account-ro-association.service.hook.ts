@@ -165,7 +165,6 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
                 mo_id: previousData.data.id,
                 account_id: accountId,
                 from_date: previousData.data.from_date,
-                _to_date: previousData.data.final_to_date,
                 type: type,
             };
 
