@@ -142,21 +142,23 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
             if (
                 dueEmi > 0 &&
                 dueEmi <= 2 &&
-                lastEMI >= previousData.user.workingDate.toString()
+                lastEMI.DueDate >= previousData.user.workingDate.toString()
             ) {
                 type = 'DUE';
             } else if (
                 dueEmi > 2 &&
                 dueEmi <= 4 &&
-                lastEMI >= previousData.user.workingDate.toString()
+                lastEMI.DueDate >= previousData.user.workingDate.toString()
             ) {
                 type = 'HARD';
             } else if (
                 dueEmi >= 5 &&
-                lastEMI >= previousData.user.workingDate.toString()
+                lastEMI.DueDate >= previousData.user.workingDate.toString()
             ) {
                 type = 'NPA';
-            } else if (lastEMI < previousData.user.workingDate.toString()) {
+            } else if (
+                lastEMI.DueDate < previousData.user.workingDate.toString()
+            ) {
                 type = 'Time Over';
             }
             console.log('type', type);
@@ -164,7 +166,7 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
             const roAccountAssociateData = {
                 mo_id: previousData.data.id,
                 account_id: accountId,
-                from_date: previousData.data.from_date,
+                from_date: previousData.user.workingDate.toString(),
                 type: type,
             };
 

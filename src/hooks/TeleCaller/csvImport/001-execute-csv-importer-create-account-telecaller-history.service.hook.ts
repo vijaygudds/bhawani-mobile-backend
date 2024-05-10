@@ -101,8 +101,7 @@ export class ExecuteCSVImporterCreateHistoryForAccountAndTeleCaller extends Base
             const teleCallerAccountHistoryData = {
                 telecaller_id: previousData.data.id,
                 account_id: accountId,
-                from_date: previousData.data.from_date,
-                final_to_date: previousData.data.final_to_date,
+                from_date: previousData.user.workingDate.toString(),
             };
 
             try {

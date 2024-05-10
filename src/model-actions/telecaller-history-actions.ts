@@ -36,4 +36,22 @@ export const TeleCallerHistoryActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Delete Account Association',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Account Association',
+            message: 'Delete Account Association ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: { final_to_date: null },
+        returnModel: false,
+    },
 };
