@@ -27,53 +27,26 @@ export class ExecuteEditTransactionNarrationOnlyHook extends BaseHook {
         extraInfo: any,
         passedExtraData: Record<string, any> | undefined,
     ): Promise<any> {
-        console.log('data for execute edit', previousData);
+        console.log('data for execute edit', previousData.data);
         // throw new Error(`Execute Transaction Edit`);
-        const editTransaction = await this.transactionModel.findOne({
-            where: {
-                id: previousData.data.transaction_id,
-                // uuid: previousData.data.uuid,
-            },
-            transaction,
-        });
+        const deletedRowsData = previousData.data.deletedRowsData;
 
-        if (editTransaction.uuid) {
-            console.log('edit transaction UUID');
-            // Update AccountTransaction and AccountTransactionRow
-            const uuidTransaction = await this.transactionModel.findAll({
-                where: { uuid: editTransaction.uuid },
-                transaction,
-            });
-            for (const tr of uuidTransaction) {
-                tr.narration = previousData.data.narration;
-                await tr.save({ transaction });
-
-                const uuidTransactionRow = await this.rowModel.findAll({
-                    where: { transaction_id: tr.id },
+        if (deletedRowsData && deletedRowsData.length > 0) {
+            for (const relatedRowTrn of deletedRowsData) {
+                const relatedTransaction = await this.transactionModel.findOne({
+                    where: { id: relatedRowTrn.transaction_id },
                     transaction,
                 });
-                for (const trRow of uuidTransactionRow) {
-                    trRow.Narration = previousData.data.narration;
-                    await trRow.save({ transaction });
+                if (relatedTransaction) {
+                    relatedTransaction.narration = previousData.data.narration;
+                    relatedTransaction.transaction_reference_type =
+                        previousData.data.transaction_reference_type;
+                    relatedTransaction.transaction_reference =
+                        previousData.data.transaction_reference;
+                    await relatedTransaction.save({ transaction });
                 }
             }
-        } else {
-            console.log('edit transaction transaction else');
-            // Update AccountTransaction only
-            editTransaction.narration = previousData.data.narration;
-            await editTransaction.save({ transaction });
-            // Update AccountTransactionRow based on transaction_id
-            const transactionRow = await this.rowModel.findAll({
-                where: { transaction_id: editTransaction.id },
-                transaction,
-            });
-            for (const trRow of transactionRow) {
-                trRow.Narration = previousData.data.narration;
-                await trRow.save({ transaction });
-            }
-            console.log('edit transaction transaction else end');
         }
-
         // throw new Error('estimate');
         const requestType = await this.transactionRequestModel.findOne({
             where: {

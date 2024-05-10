@@ -7,6 +7,7 @@ import TeleCaller from 'src/models/TeleCaller';
 import { InjectModel } from '@nestjs/sequelize';
 import TeleCallerAccountHistory from 'src/models/TeleCallerAccountHistory';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
+import Premium from 'src/models/Premium';
 
 @Injectable()
 export class ExecuteCSVImporterCreateHistoryForAccountAndTeleCaller extends BaseHook {
@@ -17,6 +18,8 @@ export class ExecuteCSVImporterCreateHistoryForAccountAndTeleCaller extends Base
         private teleCallerAccountHistoryModel: typeof TeleCallerAccountHistory,
         @InjectModel(TeleCaller)
         private teleCallerModel: typeof TeleCaller,
+        @InjectModel(Premium)
+        private emiModel: typeof Premium,
     ) {
         super();
     }
@@ -66,7 +69,7 @@ export class ExecuteCSVImporterCreateHistoryForAccountAndTeleCaller extends Base
                     id: accountIds,
                     ActiveStatus: true,
                     telecaller_id: {
-                        [Op.ne]: null,
+                        [Op.ne]: 0,
                     },
                 },
                 attributes: ['telecaller_id', 'AccountNumber'],
@@ -98,10 +101,21 @@ export class ExecuteCSVImporterCreateHistoryForAccountAndTeleCaller extends Base
         }
         // throw new Error('test');
         for (const accountId of accountIds) {
+            const dueEmi = await this.emiModel.count({
+                where: {
+                    account_id: accountId,
+                    PaidOn: null,
+                    DueDate: {
+                        [Op.lt]: previousData.user.workingDate.toString(),
+                    },
+                },
+                transaction,
+            });
             const teleCallerAccountHistoryData = {
                 telecaller_id: previousData.data.id,
                 account_id: accountId,
                 from_date: previousData.user.workingDate.toString(),
+                emi: dueEmi,
             };
 
             try {

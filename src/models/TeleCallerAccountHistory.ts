@@ -39,4 +39,6 @@ export default class TeleCallerAccountHistory extends Model {
 
     @Column
     final_to_date: Date;
+    @Column
+    emi: number;
 }
