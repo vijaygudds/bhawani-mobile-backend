@@ -7,6 +7,7 @@ import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { Member } from 'src/models/Member';
 import { CreateMemberDTO } from './member-create.dto';
 import { AccountService } from 'src/account/account.service';
+import { ADMINSSION_FEE_ACCOUNT, SPACE } from 'src/dto/constants';
 
 @Injectable()
 export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
@@ -44,7 +45,7 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
         await trans.addDebitAccount(debitAccount.AccountNumber, 10);
 
         await trans.addCreditAccount(
-            previousData.user.branch.Code + ' ADMISSION FEE',
+            previousData.user.branch.Code + SPACE + ADMINSSION_FEE_ACCOUNT,
             10,
         );
 

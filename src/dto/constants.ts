@@ -49,6 +49,7 @@ export const INTEREST_PAID_ON = 'Interest Paid On';
 export const COMMISSION_PAID_ON = 'Commission Paid On';
 export const COLLECTION_CHARGE_PAID_ON = 'Collection Charges Paid On';
 export const ADMISSION_FEE_ACCOUNT = 'Admission Fee';
+export const ADMINSSION_FEE_ACCOUNT = 'Adminssion Fee';
 export const CASH_ACCOUNT = 'Cash Account';
 export const INTEREST_PROVISION_ON = 'Interest Provision On';
 export const DEPRECIATION_ON_FIXED_ASSETS = 'Depreciation On Fixed Assets';
