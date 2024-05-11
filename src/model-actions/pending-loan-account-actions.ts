@@ -27,7 +27,7 @@ export const PendingLoanAccountExtraActions: ActionListDTO = {
         mode: 'SingleRecord',
         label: 'Approve',
         icon: 'add',
-        iconColor: 'red',
+        iconColor: 'green',
         description: 'Approve Loan Account',
         loadBy: 'id',
         ui: {

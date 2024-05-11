@@ -63,17 +63,19 @@ export class GivenCommissionAfterCreateLoanAccount extends BaseHook {
             },
             transaction,
         });
-        let agentCommission = previousData.data.extra_info.commission as any;
+        const agentCommission = previousData.data.extra_info.commission as any;
         console.log('agentCommission===///', agentCommission);
-        if (!agentCommission) {
-            agentCommission = (previousData.data.scheme_json as any)
-                .AccountOpenningCommission;
+        if (agentCommission) {
+            // throw new Error('agentCommission' + agentCommission);
+            // agentCommission = (previousData.data.scheme_json as any)
+            //     .AccountOpenningCommission;
             const commission =
                 (previousData.modelInstance.Amount * agentCommission) / 100.0;
+            console.log('Amount ===///', previousData.modelInstance.Amount);
+            console.log('commission ===///', commission);
             const commissionForThisAgent = Math.round(commission * 100) / 100;
             console.log('commissionForThisAgent===///', commissionForThisAgent);
             console.log('Agent===///', previousData.modelInstance.agent_id);
-            // throw new Error('test');
             if (!commissionForThisAgent) return;
             console.log('Loan Account ==> ', previousData.modelInstance.Amount);
             console.log('commmission hai ');
@@ -86,7 +88,6 @@ export class GivenCommissionAfterCreateLoanAccount extends BaseHook {
                 previousData.data.transaction_uuid,
             );
         }
-
         return previousData;
     }
 }

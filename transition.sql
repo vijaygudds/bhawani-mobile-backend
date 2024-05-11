@@ -730,7 +730,7 @@ INSERT INTO
     config (config_key, config_value)
 VALUES (
         'ACCOUNT_TYPE',
-        '[{"label": "Two Wheeler Loan", "value": "Two Wheeler Loan"}, {"label": "Auto Loan", "value": "Auto Loan"}, {"label": "Personal Loan", "value": "Personal Loan"}, {"label": "Loan Against Deposit", "value": "Loan Against Deposit"}, {"label": "Home Loan", "value": "Home Loan"}, {"label": "Mortage Loan", "value": "Mortage Loan"}, {"label": "Agriculture Loan", "value": "Agriculture Loan"}, {"label": "Education Loan", "value": "Education Loan"}, {"label": "Gold Loan", "value": "Gold Loan"}, {"label": "Other", "value": "Other"}]'
+        '[{"label": "Two Wheeler Loan", "value": "Two Wheeler Loan"}, {"label": "Auto Loan", "value": "Auto Loan"}, {"label": "Personal Loan", "value": "Personal Loan"}, {"label": "Loan Against Deposit", "value": "Loan Against Deposit"}, {"label": "Home Loan", "value": "Home Loan"}, {"label": "Mortgage Loan", "value": "Mortgage Loan"}, {"label": "Agriculture Loan", "value": "Agriculture Loan"}, {"label": "Education Loan", "value": "Education Loan"}, {"label": "Gold Loan", "value": "Gold Loan"}, {"label": "Other", "value": "Other"}]'
     );
 
 /* default GST Types  */

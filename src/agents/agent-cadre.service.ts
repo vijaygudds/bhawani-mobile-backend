@@ -304,8 +304,9 @@ export class AgentCadreService {
         transaction: Transaction,
         uuid?: string,
     ): Promise<void> {
+        console.log('GiveCommissionCharges', account.agent_id);
         if (!account.agent_id || !commission) return;
-        console.log('giveCommissionChargesOnLoanAgent');
+        console.log('giveCommissionChargesOnLoanAgent   ', commission);
         const agent = await this.agentModel.findByPk(agent_id, {
             // include: [AgentCadre],
         });
@@ -328,7 +329,7 @@ export class AgentCadreService {
                 TRA_LOAN_ACCOUNT_AMOUNT_DEPOSIT,
             ),
             user.branch.id,
-            'Loan Account Opening Commission' + account.AccountNumber,
+            'Commission Paid ON LOAN Against ' + account.AccountNumber,
             user.workingDate.toString(),
             user.id,
             false,

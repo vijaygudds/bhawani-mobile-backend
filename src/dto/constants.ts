@@ -158,6 +158,7 @@ export const TRA_INTEREST_POSTING_IN_RECURRING =
     'InterestPostingsInRecurringAccounts';
 export const TRA_INTEREST_POSTING_IN_DDS = 'InterestPostingsInDDSAccounts';
 export const TRA_INTEREST_POSTING_IN_LOAN = 'InterestPostingsInLoanAccounts';
+export const TRA_INSURANCE_PROCESSING_FEES = 'INSURANCE PROCESSING FEES';
 export const TRA_TDS = 'TDS';
 
 export const FIELD_TEMP_PENALTY = 'CurrentInterest';
