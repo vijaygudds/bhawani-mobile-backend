@@ -35,6 +35,7 @@ export class MemberCreateGenerateMemberNumber extends BaseHook {
             RelationWithNominee: previousData.data.RelationWithNominee,
             NomineeAge: previousData.data.NomineeAge,
             MinorNomineeParentName: previousData.data.MinorNomineeParentName,
+            MinorNomineeDOB: previousData.data.MinorNomineeDOB,
             staff_id: previousData.modelInstance.staff_id,
             // is_given_for_legal_process: 0,
             // is_in_legal: 0,
