@@ -19,6 +19,8 @@ export class MemberCreateGenerateMemberNumber extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         previousData.data.member_no =
             await this.memberService.generateNextMemberNumber();
+        console.log('previousData.data member', previousData.data);
+        // throw new Error('previousData.data member');
         const data = await this.validateData(
             previousData.data,
             CreateMemberDTO,

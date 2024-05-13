@@ -42,13 +42,13 @@ export const AccountDocumentsActions: ActionListDTO = {
         label: 'Deactivate',
         icon: 'unpublished',
         description:
-            'Deactivate a staff, so he cannot open any new account, old accounts will keep working',
+            'Deactivate a Document, so he cannot open any new account, old accounts will keep working',
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Member?',
-            message: 'Are you sure you want to deactivate this member?',
+            title: 'Deactivate Document?',
+            message: 'Are you sure you want to deactivate this Document?',
             okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
         },
@@ -63,13 +63,13 @@ export const AccountDocumentsActions: ActionListDTO = {
         label: 'Activate',
         icon: 'unpublished',
         description:
-            'Activate a staff, so he cannot open any new account, old accounts will keep working',
+            'Activate a Document, so he cannot open any new account, old accounts will keep working',
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Staff?',
-            message: 'Are you sure you want to deactivate this member?',
+            title: 'Deactivate Document?',
+            message: 'Are you sure you want to deactivate this Document?',
             okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
         },

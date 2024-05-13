@@ -1007,3 +1007,6 @@ CREATE INDEX `uuid_index` ON `transactions` (`uuid` ASC);
 CREATE INDEX `uuid_index` ON `transaction_row` (`uuid` ASC);
 
 ALTER table telecaller_account_history ADD COLUMN `emi` INT NULL;
+
+ALTER TABLE `branches`
+ADD `branch_establishment_date` DATE NULL AFTER `is_active`;

@@ -45,8 +45,8 @@ export const BranchActions: ActionListDTO = {
         loadBy: 'id',
         ui: {
             mode: 'form',
-            title: 'Edit Member',
-            message: 'Edit Member ?',
+            title: 'Edit Branch',
+            message: 'Edit Branch ?',
             cancelLabel: 'Cancel',
             okLabel: 'Save',
         },
@@ -64,8 +64,8 @@ export const BranchActions: ActionListDTO = {
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Member?',
-            message: 'Are you sure you want to deactivate this member?',
+            title: 'Deactivate Branch?',
+            message: 'Are you sure you want to deactivate this Branch?',
             okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
         },
@@ -85,8 +85,8 @@ export const BranchActions: ActionListDTO = {
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Staff?',
-            message: 'Are you sure you want to deactivate this member?',
+            title: 'Deactivate Branch?',
+            message: 'Are you sure you want to deactivate this Branch?',
             okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
         },

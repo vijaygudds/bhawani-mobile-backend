@@ -65,4 +65,6 @@ export default class Branch extends Model {
     insurance_date: number;
     @Column
     insurance_tanure: string;
+    @Column
+    branch_establishment_date: Date;
 }

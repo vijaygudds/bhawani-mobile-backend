@@ -34,51 +34,51 @@ export const BalanceSheetActions: ActionListDTO = {
         },
 
         condition: {
-            is_active: false,
+            // is_active: false,
         },
         returnModel: false,
     },
 
-    deactivate: {
-        name: 'deactivate',
-        label: 'Deactivate',
-        icon: 'unpublished',
-        description:
-            'Deactivate a staff, so he cannot open any new account, old accounts will keep working',
-        mode: 'SingleRecord',
-        loadBy: 'id',
-        ui: {
-            mode: 'confirmation',
-            title: 'Deactivate Member?',
-            message: 'Are you sure you want to deactivate this member?',
-            okLabel: 'Deactivate',
-            cancelLabel: 'Cancel',
-        },
+    // deactivate: {
+    //     name: 'deactivate',
+    //     label: 'Deactivate',
+    //     icon: 'unpublished',
+    //     description:
+    //         'Deactivate a staff, so he cannot open any new account, old accounts will keep working',
+    //     mode: 'SingleRecord',
+    //     loadBy: 'id',
+    //     ui: {
+    //         mode: 'confirmation',
+    //         title: 'Deactivate Member?',
+    //         message: 'Are you sure you want to deactivate this member?',
+    //         okLabel: 'Deactivate',
+    //         cancelLabel: 'Cancel',
+    //     },
 
-        condition: {
-            is_active: true,
-        },
-        returnModel: false,
-    },
-    activate: {
-        name: 'activate',
-        label: 'Activate',
-        icon: 'unpublished',
-        description:
-            'Activate a staff, so he cannot open any new account, old accounts will keep working',
-        mode: 'SingleRecord',
-        loadBy: 'id',
-        ui: {
-            mode: 'confirmation',
-            title: 'Deactivate Staff?',
-            message: 'Are you sure you want to deactivate this member?',
-            okLabel: 'Deactivate',
-            cancelLabel: 'Cancel',
-        },
+    //     condition: {
+    //         is_active: true,
+    //     },
+    //     returnModel: false,
+    // },
+    // activate: {
+    //     name: 'activate',
+    //     label: 'Activate',
+    //     icon: 'unpublished',
+    //     description:
+    //         'Activate a staff, so he cannot open any new account, old accounts will keep working',
+    //     mode: 'SingleRecord',
+    //     loadBy: 'id',
+    //     ui: {
+    //         mode: 'confirmation',
+    //         title: 'Deactivate Staff?',
+    //         message: 'Are you sure you want to deactivate this member?',
+    //         okLabel: 'Deactivate',
+    //         cancelLabel: 'Cancel',
+    //     },
 
-        condition: {
-            is_active: true,
-        },
-        returnModel: false,
-    },
+    //     condition: {
+    //         is_active: true,
+    //     },
+    //     returnModel: false,
+    // },
 };

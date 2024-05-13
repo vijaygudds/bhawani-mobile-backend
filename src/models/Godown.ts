@@ -61,6 +61,6 @@ export class Godown extends Model {
 
     @BelongsTo(() => Branch)
     branch: Branch;
-    @Column
-    agreement_file: string;
+    // @Column
+    // agreement_file: string;
 }
