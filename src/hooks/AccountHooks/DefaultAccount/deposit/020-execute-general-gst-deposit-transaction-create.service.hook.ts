@@ -68,7 +68,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 previousData.user.id,
                 false,
                 transaction,
-                previousData.modelInstance.id,
+                previousData.data.debit_account.id,
                 previousData.data.transaction_reference_type,
                 previousData.data.transaction_reference,
             );
