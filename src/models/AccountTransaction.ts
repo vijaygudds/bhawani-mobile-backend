@@ -38,12 +38,18 @@ export class AccountTransaction extends Model<AccountTransaction> {
     @ForeignKey(() => Staff)
     @Column
     staff_id: number;
+    @BelongsTo(() => Staff, 'staff_id')
+    staff: Staff;
 
     @ForeignKey(() => Account)
     @Column
     reference_id: number;
     @Column
     invoice_no: number;
+    @Column
+    is_sale_invoice: boolean;
+    @Column
+    is_invoice_cancel: boolean;
 
     @BelongsTo(() => Account, 'reference_id')
     referenceAccount: Account;
@@ -57,6 +63,8 @@ export class AccountTransaction extends Model<AccountTransaction> {
 
     @Column({ type: DataTypes.DECIMAL(11, 3) })
     voucher_no: number;
+    @Column
+    voucher_no_original: number;
 
     @Column
     narration: string;

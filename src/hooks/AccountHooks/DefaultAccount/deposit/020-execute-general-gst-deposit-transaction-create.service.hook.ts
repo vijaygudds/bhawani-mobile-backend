@@ -51,6 +51,12 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             const currentBranch = await this.branchModel.findOne({
                 where: { id: previousData.user.branch_id },
             });
+            const newInvoiceNo = await this.transactionService.newInvoiceNumber(
+                new Date(previousData.user.workingDate.toString()),
+                previousData.user,
+                transaction,
+            );
+            // throw new Error(`Invoice number ${newInvoiceNo}`);
             console.log('CurrentBranch => ', currentBranch.Code);
             const gstTrans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(

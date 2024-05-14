@@ -74,9 +74,46 @@ export const AccountTransactionActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    // details: {
+    //     name: 'details',
+    //     label: 'Details',
+    //     loadBy: 'id',
+    // } as ActionDTO,
     details: {
         name: 'details',
         label: 'Details',
+        icon: 'add',
+        description: 'Transaction Details',
+        mode: 'SingleRecord',
         loadBy: 'id',
-    } as ActionDTO,
+        ui: {
+            mode: 'form',
+            title: 'Transaction Details',
+            message: 'Transaction Details',
+            cancelLabel: 'Cancel',
+            okLabel: 'Details',
+        },
+        returnModel: false,
+        condition: {},
+    },
+    invoiceCancel: {
+        name: 'invoiceCancel',
+        label: 'Cancel Invoice',
+        icon: 'unpublished',
+        description: 'Cancel this Invoice  for related Rows and Transactions ?',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Cancel Invoice?',
+            message: 'Are you sure you want to Cancel this Invoice?',
+            okLabel: 'Deactivate',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            is_sale_invoice: true,
+        },
+        returnModel: false,
+    },
 };

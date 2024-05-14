@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import Account from '../models/Account';
 import { AccountTransaction } from '../models/AccountTransaction';
-import { Transaction } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { AccountTransactionRow } from '../models/AccountTransactionRow';
 import { VoucherService } from '../voucher/voucher.service';
 import TransactionType from '../models/TransactionType';
 import { HelperService } from '../helper/helper.service';
 import { TransactionContext } from './transaction-context';
 import { HooksService } from '../qnatk/src';
+import { UserDTO } from 'src/dto/user-token.dto';
 
 @Injectable()
 export class TransactionService {
@@ -83,5 +84,42 @@ export class TransactionService {
 
             return transaction_type.id;
         }
+    }
+    public async newInvoiceNumber(
+        transaction_date: Date | null,
+        user: UserDTO,
+        transaction,
+    ): Promise<number> {
+        // const financialYear = transaction_date.getFinancialYear('both');
+        const financialYear = user.workingDate.getFinancialYear('both');
+        const financialYearStartDate = financialYear.startDate;
+        const financialYearEndDate = financialYear.endDate + ' 23:59:59';
+        // const f_year = await this..getFinancialYear(transaction_date);
+        // const start_date = f_year.start_date;
+        // const end_date = transaction_date;
+        console.log('financialYearStartDate   ===== ', financialYearStartDate);
+        console.log('financialYearEndDate   ===== ', financialYearEndDate);
+
+        const last_inv_no: number = await this.transactionModel.max(
+            'invoice_no',
+            {
+                where: {
+                    created_at: {
+                        [Op.gte]: financialYearStartDate,
+                        [Op.lt]: financialYearEndDate,
+                    },
+                    is_sale_invoice: true,
+                },
+                transaction,
+            },
+        );
+        console.log('last_inv_no===== ', last_inv_no);
+        if (last_inv_no === null) return 1;
+
+        const new_inv_no = parseInt(String(last_inv_no)) + 1;
+
+        //if(new_inv_no < 766) return 767;
+        console.log('new_inv_no =====>>>>> ', new_inv_no);
+        return new_inv_no;
     }
 }
