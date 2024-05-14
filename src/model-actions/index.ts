@@ -55,6 +55,8 @@ import { AccountTransactionRequest } from 'src/models/AccountTransactionRequest'
 import { TransactionRequestActions } from './transaction-request-actions';
 import RoAccountAssociation from 'src/models/RoAccountAssociation';
 import { RoAssociationActions } from './ro-association-actions';
+import { MemorandumTransactionRow } from 'src/models/Memorandum/MemorandumTransactionRow';
+import { memorandumTransactionRowActions } from './memorandum/memorandumTranasction-row-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -122,6 +124,7 @@ export const ModelActions: Record<string, ActionListDTO> = {
     TeleCaller: TeleCallerActions,
     TeleCallerAccountHistory: TeleCallerHistoryActions,
     MemorandumTransaction: memorandumTranasctionActions,
+    MemorandumTransactionRow: memorandumTransactionRowActions,
     NocLog: NocLogActions,
     AccountTransactionRow: AccountTransactionRowActions,
     AccountTransactionRequest: TransactionRequestActions,
