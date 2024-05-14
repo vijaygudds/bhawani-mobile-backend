@@ -8,11 +8,13 @@ import {
     ForeignKey,
     CreatedAt,
     BelongsTo,
+    HasMany,
 } from 'sequelize-typescript';
 
 // import MemorandumType from './MemorandumType';
 import Staff from '../Staff';
 import Branch from '../Branch';
+import { MemorandumTransactionRow } from './MemorandumTransactionRow';
 
 @Table({
     tableName: 'memorandum_transactions',
@@ -35,6 +37,8 @@ export class MemorandumTransaction extends Model<MemorandumTransaction> {
     @Column
     staff_id: number;
 
+    @BelongsTo(() => Staff, 'staff_id')
+    staff: Staff;
     // @ForeignKey(() => Account)
     // @Column
     // reference_id: number;
@@ -61,5 +65,7 @@ export class MemorandumTransaction extends Model<MemorandumTransaction> {
     @CreatedAt
     created_at: Date;
 
+    @HasMany(() => MemorandumTransactionRow)
+    memoTR: MemorandumTransactionRow[];
     // Associations, Scopes, etc.
 }
