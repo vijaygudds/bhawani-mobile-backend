@@ -43,7 +43,8 @@ export class CreateDefaultTransactionMisAccountOnCreate extends BaseHook {
             false,
             transaction,
             previousData.modelInstance.id,
-            'cash',
+            previousData.data.transaction_reference_type,
+            previousData.data.transaction_reference,
             '',
         );
         const debitAccount = await this.accountService.getAccountById(

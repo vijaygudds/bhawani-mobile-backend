@@ -110,4 +110,9 @@ export class MisAccountCreateDataDTO {
 
     transaction_id?: number;
     transaction_uuid?: string;
+
+    @IsString()
+    transaction_reference: string;
+    @IsString()
+    transaction_reference_type: 'cash' | 'online' | 'cheque';
 }

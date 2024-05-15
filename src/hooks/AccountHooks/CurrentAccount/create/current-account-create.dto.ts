@@ -105,4 +105,9 @@ export class CurrentAccountCreateDataDTO {
     @IsOptional()
     @Type(() => Number)
     team_id?: number;
+
+    @IsString()
+    transaction_reference: string;
+    @IsString()
+    transaction_reference_type: 'cash' | 'online' | 'cheque';
 }

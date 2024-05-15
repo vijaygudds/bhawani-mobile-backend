@@ -58,6 +58,9 @@ export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
                 AccountNumber: debitAccount.AccountNumber,
             },
             narration: TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
+            transaction_reference_type:
+                previousData.data.transaction_reference_type,
+            transaction_reference: previousData.data.transaction_reference,
         };
 
         await this.qnatkControllerService.executeAction<UserDTO>(

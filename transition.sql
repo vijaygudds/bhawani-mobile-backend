@@ -919,12 +919,6 @@ ALTER table transaction_row ADD COLUMN `uuid` VARCHAR(255) NULL;
 -- 3-5-24
 SET sql_mode = REPLACE ( @@sql_mode, 'NO_ZERO_DATE', '' );
 
-UPDATE `noclog`
-SET
-    `return_at` = NULL
-WHERE
-    `return_at` = '0000-00-00 00:00:00';
-
 ALTER TABLE `noclog`
 MODIFY COLUMN `return_received_by_id` INT NULL,
 MODIFY COLUMN `noc_letter_received_on` DATETIME NULL,
@@ -945,6 +939,12 @@ MODIFY COLUMN `is_noc_not_made` BOOLEAN NULL,
 MODIFY COLUMN `noc_not_made_due_to` TEXT NULL,
 MODIFY COLUMN `is_noc_hold` BOOLEAN NULL,
 MODIFY COLUMN `noc_hold_due_to` TEXT NULL;
+
+UPDATE `noclog`
+SET
+    `return_at` = NULL
+WHERE
+    `return_at` = '0000-00-00 00:00:00';
 
 SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');
 
