@@ -53,4 +53,22 @@ export const LoanAccountExtraActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    renewInsurance: {
+        name: 'renewInsurance',
+        label: 'Renew Insurance',
+        icon: 'add',
+        description: 'Renew Insurance',
+        mode: 'MultiRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Renew Insurance',
+            message: 'Are you sure you want to renew all record ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Renew Insurance',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
 };

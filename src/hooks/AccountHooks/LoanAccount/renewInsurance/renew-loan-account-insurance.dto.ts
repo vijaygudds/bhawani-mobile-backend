@@ -1,0 +1,43 @@
+import { IsNumber, IsString, ValidateNested } from 'class-validator';
+
+export interface Member {
+    id: number;
+    name: string;
+    scheme_name: string;
+    scheme_type: string;
+    scheme_sub_type: string | null;
+    branch_id: number;
+    account_type: string;
+    label: string;
+    value: number;
+}
+
+export interface renewAccounts {
+    id: number;
+    AccountNumber: string;
+    scheme_name: string;
+    scheme_type: string;
+    scheme_sub_type: string | null;
+    branch_id: number;
+    account_type: string;
+    member_id: number;
+    member: Member;
+    label: string;
+    value: number;
+}
+
+export class NewOrRenewLoanAccountDTO {
+    // @IsString()
+    // @IsNotEmpty()
+
+    @IsNumber()
+    insurance_duration: number;
+
+    @IsString()
+    narration: string;
+    @IsString()
+    insurance_date: string;
+
+    @ValidateNested({ each: true })
+    renewAccounts: renewAccounts[];
+}
