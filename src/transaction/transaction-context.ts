@@ -62,6 +62,8 @@ export class TransactionContext {
     private transaction_reference: string;
 
     public uuid: string;
+    private invoiceNumber: number | null = null;
+    private is_sales_invoice: boolean = false;
 
     constructor(
         private readonly transactionModel: typeof AccountTransaction,
@@ -278,6 +280,8 @@ export class TransactionContext {
                 transaction_reference_type: this.transaction_reference_type,
                 transaction_reference: this.transaction_reference,
                 uuid: this.uuid,
+                invoice_no: this.invoiceNumber,
+                is_sale_invoice: this.is_sales_invoice,
             },
             {
                 transaction: this.sequelizeTransaction,
@@ -465,7 +469,7 @@ export class TransactionContext {
     }
 
     initializeTransactionService(branchId: number): TransactionContext {
-        return new TransactionContext(
+        const trans = new TransactionContext(
             this.transactionModel,
             this.transactionRowModel,
             this.accountModel,
@@ -487,6 +491,10 @@ export class TransactionContext {
             },
             this.uuid,
         );
+
+        trans.setInvoiceNumber(this.invoiceNumber, this.is_sales_invoice);
+
+        return trans;
     }
 
     private isValidTransaction(): boolean {
@@ -511,6 +519,14 @@ export class TransactionContext {
         );
     }
 
+    public setInvoiceNumber(
+        invoiceNumber: number,
+        is_sales_invoice = false,
+    ): void {
+        this.invoiceNumber = invoiceNumber;
+        this.is_sales_invoice = is_sales_invoice;
+    }
+
     public clearRunningTransaction(): void {
         this.drAccounts = [];
         this.crAccounts = [];
@@ -529,5 +545,9 @@ export class TransactionContext {
         // this.sequelizeTransaction = undefined;
         this.staff_id = undefined;
         this.reference_id = undefined;
+        this.transaction_reference_type = undefined;
+        this.transaction_reference = undefined;
+        this.uuid = undefined;
+        this.invoiceNumber = null;
     }
 }
