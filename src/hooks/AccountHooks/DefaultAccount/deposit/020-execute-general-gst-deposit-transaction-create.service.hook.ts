@@ -114,7 +114,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             console.log('totalsgstAmount =>>>', totalsgstAmount);
             console.log('totalcgstAmount =>>>>', totalcgstAmount);
 
-            gstTrans.setInvoiceNumber(newInvoiceNo, false);
+            gstTrans.setInvoiceNumber(newInvoiceNo, true);
 
             await gstTrans.addDebitAccount(
                 previousData.data.debit_account.AccountNumber,

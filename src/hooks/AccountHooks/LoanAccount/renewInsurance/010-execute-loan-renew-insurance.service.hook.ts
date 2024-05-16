@@ -46,6 +46,7 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
         );
 
         const { renewAccounts } = previousData.data;
+        console.log('renewAccounts===>', renewAccounts);
         const memberInsuranceIds = [];
         for (const record of renewAccounts) {
             console.log('record=====>   ', record);
@@ -64,7 +65,7 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
                 'insuranceDuration',
                 previousData.data.insurance_duration,
             );
-            const memberInsurance = await this.insuranceModel.create(
+            await this.insuranceModel.create(
                 {
                     member_id: memberId,
                     accounts_id: accountId,
@@ -77,11 +78,16 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
                 },
                 { transaction },
             );
-            console.log('memberInsurance===>', memberInsurance);
-            memberInsuranceIds.push(memberInsurance.id);
-            console.log('memberInsuranceIds===>', memberInsuranceIds);
+            console.log('memberInsurance===>', record.memberInsurance);
+            memberInsuranceIds.push(record.memberInsurance[0].id);
+
+            console.log(
+                'memberInsuranceIdscdsjfdhfjkd ===>',
+                memberInsuranceIds,
+            );
         }
         if (memberInsuranceIds.length > 0) {
+            // throw new Error(`In Member Insunrace`);
             await MemberInsurance.update(
                 { is_renew: 1 },
                 {

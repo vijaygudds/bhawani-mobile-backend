@@ -79,6 +79,12 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 'previousData.data.transaction_type',
                 previousData.data.transaction_type,
             );
+            const newInvoiceNo = await this.transactionService.newInvoiceNumber(
+                new Date(previousData.user.workingDate.toString()),
+                previousData.user,
+                transaction,
+            );
+
             const gstTrans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
                     previousData.data.transaction_type,
@@ -160,7 +166,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             );
             console.log('totalsgstAmount =>>>', totalsgstAmount);
             console.log('totalcgstAmount =>>>>', totalcgstAmount);
-
+            gstTrans.setInvoiceNumber(newInvoiceNo, true);
             await gstTrans.addDebitAccount(
                 previousData.modelInstance.AccountNumber,
                 previousData.data.Amount,

@@ -11,6 +11,9 @@ export interface Member {
     label: string;
     value: number;
 }
+export interface MemberInsurance {
+    id: number;
+}
 
 export interface renewAccounts {
     id: number;
@@ -24,6 +27,7 @@ export interface renewAccounts {
     member: Member;
     label: string;
     value: number;
+    memberInsurance: MemberInsurance;
 }
 
 export class NewOrRenewLoanAccountDTO {
