@@ -64,7 +64,7 @@ export const RoActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'confirmation',
+            mode: 'form',
             title: 'Remove Association',
             message: 'Are you sure you want to Remove this Ro from account? ?',
             okLabel: 'Remove',

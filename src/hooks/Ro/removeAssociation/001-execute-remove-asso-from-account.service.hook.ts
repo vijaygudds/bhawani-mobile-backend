@@ -24,10 +24,10 @@ export class ExecuteRemoveRoFromAssociateAccountForRo extends BaseHook {
         previousData: ActionExecuteParams<TeleCaller>,
         transaction: Transaction,
     ): Promise<any> {
-        console.log('RO previous data:', previousData.data);
+        console.log('RO previous data:', previousData);
         // throw new Error('RO Associated Data');
         const associateAccount = await this.accountModel.findAll({
-            where: { mo_id: previousData.data.id },
+            where: { mo_id: previousData.data.ro_id },
             transaction,
         });
         for (const account of associateAccount) {
@@ -36,14 +36,17 @@ export class ExecuteRemoveRoFromAssociateAccountForRo extends BaseHook {
                     where: {
                         account_id: account.id,
                         from_date: { [Op.ne]: null },
-                        mo_id: previousData.data.id,
+                        mo_id: previousData.data.ro_id,
                         _to_date: null,
                     },
                     transaction,
                 });
             if (exitingAssociation) {
-                exitingAssociation._to_date =
-                    previousData.user.workingDate.toString();
+                console.log(
+                    'exitingAssociation ==================>>>>>>>>>>>>>>>>>>. ',
+                    exitingAssociation,
+                );
+                exitingAssociation._to_date = previousData.data.to_date;
                 await exitingAssociation.save({ transaction });
             }
             account.mo_id = 0;
