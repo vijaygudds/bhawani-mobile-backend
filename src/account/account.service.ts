@@ -978,4 +978,235 @@ export class AccountService {
         const difference = amountToGive - crSum;
         const finalDebitAmount = difference;
     }
+    public async getPremiumsCount(
+        accountId: number,
+        transaction: Transaction,
+    ): Promise<number> {
+        return await this.premiumModel.count({
+            where: { account_id: accountId },
+            transaction,
+        });
+    }
+    public async getDuePremiumsCount(account: Account, asOnDate: string) {
+        return await this.premiumModel.count({
+            where: {
+                account_id: account.id,
+                PaidOn: null,
+                // DueDate: {
+                //     [Op.lt]: this.helperService
+                //         .dateSystem(asOnDate)
+                //         .addDays(1)
+                //         .toString(),
+                // },
+            },
+        });
+    }
+    public async getOverDuePremiumsCount(account: Account, asOnDate: string) {
+        return await this.premiumModel.count({
+            where: {
+                account_id: account.id,
+                PaidOn: null,
+                DueDate: {
+                    [Op.lt]: this.helperService
+                        .dateSystem(asOnDate)
+                        .addDays(1)
+                        .toString(),
+                },
+            },
+        });
+    }
+    public async getDuePremiumsAmount(
+        account: Account,
+        asOnDate?: string,
+    ): Promise<number> {
+        const whereClause: any = {
+            account_id: account.id,
+            PaidOn: null,
+        };
+
+        if (asOnDate) {
+            whereClause.DueDate = {
+                [Op.lt]: this.helperService
+                    .dateSystem(asOnDate)
+                    .addDays(1)
+                    .toString(),
+            };
+        }
+
+        console.log('whereClause:', whereClause); // Debugging output
+
+        const duePremiumsSum = await this.premiumModel.sum('Amount', {
+            where: whereClause,
+        });
+
+        console.log('duePremiumsSum:', duePremiumsSum); // Debugging output
+
+        return duePremiumsSum || 0; // Return 0 if duePremiumsSum is undefined or null
+    }
+    public async getDueDateDay(
+        accountId: number,
+        transaction: Transaction,
+    ): Promise<number | null> {
+        const premium = await this.premiumModel.findOne({
+            where: { account_id: accountId },
+            // order: [['DueDate', 'ASC']],
+            transaction,
+        });
+
+        if (premium && premium.DueDate) {
+            const dueDate = new Date(premium.DueDate);
+            return dueDate.getDate(); // Returns the day of the month (1-31)
+        }
+
+        return null; // If no premium or DueDate is found, return null
+    }
+    public async getLastPremiumDate(
+        accountId: number,
+        transaction: Transaction,
+    ): Promise<Date | null> {
+        const premium = await this.premiumModel.findOne({
+            where: { account_id: accountId },
+            order: [['id', 'DESC']],
+            transaction,
+        });
+
+        return premium ? premium.DueDate : null;
+    }
+    public async getPremiumAmount(
+        accountId: number,
+        transaction: Transaction,
+    ): Promise<number | null> {
+        const premium = await this.premiumModel.findOne({
+            where: { account_id: accountId },
+            order: [['id', 'DESC']],
+            transaction,
+        });
+
+        return premium ? premium.Amount : null;
+    }
+    public async getDuePenality(
+        accountId: number,
+        transactionType: string,
+        transaction: Transaction,
+        asOnDate?: string,
+    ): Promise<number> {
+        const transactionTypeId =
+            await this.transactionService.getTransactionTypeId(transactionType);
+        console.log('Transaction Type ID:', transactionTypeId);
+        const whereClause: any = {
+            account_id: accountId,
+            transaction_type_id: transactionTypeId,
+        };
+
+        // if (!asOnDate) {
+        //     asOnDate = this.helperService.dateSystem().toString();
+        // }
+        if (asOnDate) {
+            whereClause.created_at = {
+                [Op.lt]: this.helperService
+                    .dateSystem(asOnDate)
+                    .addDays(1)
+                    .toString(),
+            };
+        }
+        console.log('asOnDate:', asOnDate);
+
+        const amountDr: number = await this.accountTransactionRowModel.sum(
+            'amountDr',
+            {
+                where: whereClause,
+                transaction,
+            },
+        );
+
+        console.log('Amount Dr:', amountDr);
+
+        return amountDr || 0; // Return 0 if amountCr is null
+    }
+    public async getOtherCharges(
+        accountId: number,
+        transaction: Transaction,
+        asOnDate?: string,
+    ): Promise<number> {
+        // const transactionTypeId =
+        //     await this.transactionService.getTransactionTypeId(transactionType);
+        // console.log('Transaction Type ID:', transactionTypeId);
+        const whereClause: any = {
+            account_id: accountId,
+            transaction_type_id: { [Op.in]: [13, 39, 46] },
+        };
+
+        // if (!asOnDate) {
+        //     asOnDate = this.helperService.dateSystem().toString();
+        // }
+        if (asOnDate) {
+            whereClause.created_at = {
+                [Op.lt]: this.helperService
+                    .dateSystem(asOnDate)
+                    .addDays(1)
+                    .toString(),
+            };
+        }
+        console.log('asOnDate:', asOnDate);
+
+        const amountDr: number = await this.accountTransactionRowModel.sum(
+            'amountDr',
+            {
+                where: whereClause,
+                transaction,
+            },
+        );
+
+        console.log('Amount Dr:', amountDr);
+
+        return amountDr || 0; // Return 0 if amountCr is null
+    }
+    public async getOtherReceived(
+        account: Account,
+        transaction: Transaction,
+        asOnDate?: string,
+    ): Promise<number> {
+        // const transactionTypeId =
+        //     await this.transactionService.getTransactionTypeId(transactionType);
+        // console.log('Transaction Type ID:', transactionTypeId);
+        const whereClause: any = {
+            account_id: account.id,
+        };
+
+        // if (!asOnDate) {
+        //     asOnDate = this.helperService.dateSystem().toString();
+        // }
+        if (asOnDate) {
+            whereClause.created_at = {
+                [Op.lt]: this.helperService
+                    .dateSystem(asOnDate)
+                    .addDays(1)
+                    .toString(),
+            };
+        }
+        console.log('asOnDate:', asOnDate);
+
+        const amountCr: number = await this.accountTransactionRowModel.sum(
+            'amountCr',
+            {
+                where: whereClause,
+                transaction,
+            },
+        );
+
+        console.log('Amount OtherReceived Cr:', amountCr);
+        const paidPremiumCount = await this.getPaidPremiumsCount(
+            account,
+            asOnDate,
+            transaction,
+        );
+        const premiumAmount = await this.getPremiumAmount(
+            account.id,
+            transaction,
+        );
+
+        const paidPremium = paidPremiumCount * premiumAmount;
+
+        return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
+    }
 }
