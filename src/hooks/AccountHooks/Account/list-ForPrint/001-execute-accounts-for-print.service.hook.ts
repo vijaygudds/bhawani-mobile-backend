@@ -13,6 +13,8 @@ import { Op } from 'sequelize';
 import { AccountService } from 'src/account/account.service';
 import { TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 import AccountGuarantors from 'src/models/AccountGuarantor';
+import Document from 'src/models/Document';
+import AccountDocuments from 'src/models/AccountDocuments';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -20,6 +22,9 @@ export class AccountForPrint extends BaseHook {
         @InjectModel(Account) private accountModel: typeof Account,
         @InjectModel(Premium) private premiumModel: typeof Premium,
         @InjectModel(Member) private memberModel: typeof Member,
+        @InjectModel(Document) private documentAllModel: typeof Document,
+        @InjectModel(AccountDocuments)
+        private submittedDocument: typeof AccountDocuments,
         @InjectModel(AccountGuarantors)
         private guarantorModel: typeof AccountGuarantors,
         private accountService: AccountService,
@@ -34,27 +39,27 @@ export class AccountForPrint extends BaseHook {
             .AccountNumbers;
 
         const accounts = await this.accountModel.findAll({
-            attributes: [
-                'id',
-                'AccountNumber',
-                'member_id',
-                'agent_id',
-                'Amount',
-                'branch_id',
-                'staff_id',
-                'created_at',
-            ],
+            // attributes: [
+            // 'id',
+            // 'AccountNumber',
+            // 'member_id',
+            // 'agent_id',
+            // 'Amount',
+            // 'branch_id',
+            // 'staff_id',
+            // 'created_at',
+            // ],
             include: [
                 {
                     model: Member,
                     as: 'member',
-                    attributes: [
-                        'id',
-                        'name',
-                        'FatherOrHusbandName',
-                        'CurrentAddress',
-                        'PermanentAddress',
-                    ],
+                    // attributes: [
+                    //     'id',
+                    //     'name',
+                    //     'FatherOrHusbandName',
+                    //     'CurrentAddress',
+                    //     'PermanentAddress',
+                    // ],
                     include: [
                         {
                             model: Account,
@@ -93,7 +98,7 @@ export class AccountForPrint extends BaseHook {
                 accJson,
                 previousData.user.workingDate.toString(),
             );
-            accJson.OverDueEmiCount =
+            accJson.overdue_premium_count =
                 await this.accountService.getOverDuePremiumsCount(
                     accJson,
                     previousData.user.workingDate.toString(),
@@ -115,16 +120,16 @@ export class AccountForPrint extends BaseHook {
                     accJson.id,
                     transaction,
                 );
-            accJson.premiumAmount = await this.accountService.getPremiumAmount(
+            accJson.emi_amount = await this.accountService.getPremiumAmount(
                 accJson.id,
                 transaction,
             );
-            accJson.duePenality = await this.accountService.getDuePenality(
+            accJson.due_panelty = await this.accountService.getDuePenality(
                 accJson.id,
                 TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
                 transaction,
             );
-            accJson.otherCharge = await this.accountService.getOtherCharges(
+            accJson.other_charges = await this.accountService.getOtherCharges(
                 accJson.id,
                 transaction,
             );
@@ -135,21 +140,40 @@ export class AccountForPrint extends BaseHook {
             );
             accJson.totalDueAmount =
                 accJson.DuePremiumsAmount +
-                accJson.duePenality +
-                accJson.otherCharge;
-            accJson.totalOverDueAmount =
+                accJson.due_panelty +
+                accJson.other_charges;
+            accJson.total_overdue_amount =
                 accJson.OverDuePremiumsAmount +
-                accJson.duePenality +
-                accJson.otherCharge;
+                accJson.due_panelty +
+                accJson.other_charges;
             const guarantor = await this.guarantorModel.findOne({
                 where: { account_id: accJson.id },
                 limit: 1,
                 transaction,
             });
-            accJson.guarantorData = await this.memberModel.findOne({
+            accJson.guarantor = await this.memberModel.findOne({
                 where: { id: guarantor.member_id },
                 transaction,
             });
+            const allSubDoc = await this.submittedDocument.findAll({
+                include: [
+                    {
+                        model: Document,
+                        as: 'document',
+                        attributes: ['id', 'name'],
+                    },
+                ],
+                where: { accounts_id: accJson.id },
+                transaction,
+            });
+
+            accJson.docNames = []; // Initialize accJson.docNames as an empty array
+
+            for (const doc of allSubDoc) {
+                const propertyName = doc.document.name.replace(/\s+/g, '_'); // Replace spaces with underscores
+                accJson[propertyName] = doc.Description; // Dynamically create properties with modified names
+                // accJson.docNames.push(propertyName); // Push modified document names into accJson.docNames array
+            }
         }
 
         return accountsJson;
