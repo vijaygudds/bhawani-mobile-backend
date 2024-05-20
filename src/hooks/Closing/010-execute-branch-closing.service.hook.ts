@@ -240,6 +240,44 @@ export class TODO extends BaseHook {
             this.eventsGateway.sendClosingEvent(
                 'Copying transactions to temp tables',
             );
+
+            await this.sequelize.query(
+                `
+                -- Get the last voucher number for the specified branch_id
+                SET @last_voucher_number = (
+                    SELECT COALESCE(MAX(voucher_number), 0)
+                    FROM transactions
+                    WHERE branch_id = :branchId
+                );
+
+                -- Get the maximum ID for transactions that have a defined voucher number (not null or zero) for the specified branch_id
+                SET @last_transaction_id = (
+                    SELECT COALESCE(MAX(id), 0)
+                    FROM transactions
+                    WHERE branch_id = :branchId AND voucher_number IS NOT NULL AND voucher_number != 0
+                );
+
+                -- Initialize the session variable for the voucher increment
+                SET @voucher_increment = 0;
+
+                -- Update the transactions table for the specified branch_id and transactions with ID greater than the last transaction ID
+                UPDATE transactions t
+                JOIN (
+                    SELECT t1.id,
+                        @voucher_increment := @voucher_increment + 1 AS new_voucher_number
+                    FROM transactions t1
+                    WHERE t1.branch_id = :branchId AND t1.id > @last_transaction_id AND (t1.voucher_number IS NULL OR t1.voucher_number = 0)
+                    ORDER BY t1.id
+                ) AS t2 ON t.id = t2.id
+                SET t.voucher_number = @last_voucher_number + t2.new_voucher_number
+                WHERE t.branch_id = :branchId AND t.id > @last_transaction_id AND (t.voucher_number IS NULL OR t.voucher_number = 0);
+                `,
+                {
+                    replacements: { branchId: previousData.data.branch.id },
+                    transaction,
+                },
+            );
+
             await this.sequelize.query(
                 `
                 INSERT INTO TempTransactionTable

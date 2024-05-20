@@ -213,7 +213,7 @@ export class YearlyGeneralClosing extends BaseHook {
                 transaction,
             },
         );
-        // }
+
         return previousData;
     }
 }

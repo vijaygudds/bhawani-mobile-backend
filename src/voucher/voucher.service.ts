@@ -48,6 +48,7 @@ export class VoucherService {
         const voucherNumber = await this.branchModel.findOne({
             where: { id: branchId },
             transaction,
+            lock: transaction.LOCK.UPDATE,
         });
 
         return voucherNumber ? voucherNumber.next_voucher_no : 1;
