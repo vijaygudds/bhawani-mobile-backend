@@ -157,11 +157,14 @@ export class DefaultAccountSalaryAllowanceDataDTO {
     // branch_id?: number | null;
 
     @ValidateNested({ each: true })
+    @IsOptional()
     submitted_account: submittedAccount;
 
     @ValidateNested({ each: true })
+    @IsOptional()
     tds_account: tdsAccount;
 
     @ValidateNested({ each: true })
+    @IsOptional()
     security_account: securityAccount;
 }

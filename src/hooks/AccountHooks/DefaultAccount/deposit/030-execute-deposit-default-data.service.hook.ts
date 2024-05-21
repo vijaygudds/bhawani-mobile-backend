@@ -6,13 +6,10 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
-import {
-    TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY,
-    TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
-} from 'src/dto/constants';
+import { TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
-import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
+import { DefaultAccountDepositDataDTO } from './default-account-deposit.dto';
 
 @Injectable()
 export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseHook {
@@ -29,20 +26,28 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
     async execute(
         previousData: AfterActionExecuteParams<
             DefaultAccount,
-            AccountDepositDataDTO,
+            DefaultAccountDepositDataDTO,
             UserDTO
         >,
         transaction: Transaction,
     ): Promise<
-        AfterActionExecuteParams<DefaultAccount, AccountDepositDataDTO, UserDTO>
+        AfterActionExecuteParams<
+            DefaultAccount,
+            DefaultAccountDepositDataDTO,
+            UserDTO
+        >
     > {
+        console.log('previousData-General-GSTdeposit  030 file=> ');
         if (!previousData.data.gstEntry) {
             console.log('previousData-deposit => ', previousData.data);
-            await this.validateData(previousData.data, AccountDepositDataDTO);
-            // console.log(
-            //     'previousModelInstance-deposit => ',
-            //     previousData.modelInstance,
-            // );
+            await this.validateData(
+                previousData.data,
+                DefaultAccountDepositDataDTO,
+            );
+            console.log(
+                'previousModelInstance-deposit => ',
+                previousData.modelInstance,
+            );
             const narration = previousData.data.narration
                 ? previousData.data.narration
                 : TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY;
@@ -66,6 +71,7 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             //         previousData.user.branch.Code + CASH_ACCOUNT,
             //         transaction,
             //     );
+            console.log('previousData.data', previousData.data.debit_account);
             await trans.addDebitAccount(
                 previousData.data.debit_account.AccountNumber,
                 previousData.data.Amount,
@@ -76,7 +82,7 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             );
 
             await trans.execute();
-            return previousData;
         }
+        return previousData;
     }
 }
