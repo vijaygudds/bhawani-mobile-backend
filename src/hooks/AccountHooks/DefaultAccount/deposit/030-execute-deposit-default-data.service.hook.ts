@@ -6,7 +6,11 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
-import { TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
+import {
+    CASH_ACCOUNT,
+    SPACE,
+    TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY,
+} from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { DefaultAccountDepositDataDTO } from './default-account-deposit.dto';
@@ -71,13 +75,12 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             //         previousData.user.branch.Code + CASH_ACCOUNT,
             //         transaction,
             //     );
-            console.log('previousData.data', previousData.data.debit_account);
             await trans.addDebitAccount(
-                previousData.data.debit_account.AccountNumber,
+                previousData.modelInstance.AccountNumber,
                 previousData.data.Amount,
             );
             await trans.addCreditAccount(
-                previousData.modelInstance.AccountNumber,
+                previousData.user.branch.Code + SPACE + CASH_ACCOUNT,
                 previousData.data.Amount,
             );
 

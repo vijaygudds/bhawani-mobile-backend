@@ -37,7 +37,7 @@ export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseH
         // }
         const debit_account = await this.accountModel.findOne({
             where: {
-                id: previousData.data.debit_account.id,
+                id: previousData.modelInstance.id,
             },
             transaction,
         });
@@ -92,13 +92,14 @@ export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseH
         console.log('deposit CR===>', debit_account.OpeningBalanceCr);
         console.log('deposit DR===>', debit_account.OpeningBalanceDr);
         console.log('deposit balance===>', balance);
+        console.log('deposit balance===>', previousData.modelInstance);
         // throw new Error('test');
         if (balance < previousData.data.Amount) {
             throw new ValidationException({
                 debit_account: [
                     'Insufficient Balance in' +
                         SPACE +
-                        previousData.data.debit_account.AccountNumber +
+                        previousData.modelInstance.AccountNumber +
                         SPACE +
                         'Available Balance is ' +
                         balance,

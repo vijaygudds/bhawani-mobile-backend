@@ -11,6 +11,7 @@ import { AccountTransactionRow } from '../../../../models/AccountTransactionRow'
 import { Member } from 'src/models/Member';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
 import JointMember from 'src/models/JointMember';
+import { AccountTransaction } from 'src/models/AccountTransaction';
 
 @Injectable()
 export class ExecuteAccountStatementHook extends BaseHook {
@@ -102,6 +103,13 @@ export class ExecuteAccountStatementHook extends BaseHook {
         );
 
         const accountTransactions = await this.accountTransactionRow.findAll({
+            include: [
+                {
+                    model: AccountTransaction,
+                    as: 'transaction',
+                    attributes: ['id', 'invoice_no'],
+                },
+            ],
             where: {
                 account_id: account.id,
                 created_at: {
@@ -111,11 +119,20 @@ export class ExecuteAccountStatementHook extends BaseHook {
             },
             order: [['created_at', 'ASC']],
         });
-
+        // Map the results to include the invoice_no directly in the rows
+        // const accountTransactionsWithInvoiceNo = accountTransactions.map(
+        //     (transactionRow) => {
+        //         return {
+        //             ...transactionRow.get({ plain: true }),
+        //             invoice_no: transactionRow.transaction?.invoice_no,
+        //         };
+        //     },
+        // );
         return {
             openingBalanceCr: account.OpeningBalanceCr + openingTransactionCr,
             openingBalanceDr: account.OpeningBalanceDr + openingTransactionDr,
             transactions: accountTransactions,
+            // transactions123: accountTransactionsWithInvoiceNo,
             account: account,
             accountMember: member,
             sm: memberSM,
