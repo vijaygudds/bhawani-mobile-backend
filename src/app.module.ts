@@ -296,11 +296,22 @@ export const sequelizeModelArray = [
 
                             if (changedFields) {
                                 changedFields.forEach((field) => {
-                                    changes[field] = {
-                                        from: (instance as any)
-                                            ._previousDataValues[field],
-                                        to: instance[field],
-                                    };
+                                    if (
+                                        instance.constructor.name ===
+                                            'ContentFile' &&
+                                        field === 'content'
+                                    ) {
+                                        changes[field] = {
+                                            from: 'old content',
+                                            to: 'new value',
+                                        };
+                                    } else {
+                                        changes[field] = {
+                                            from: (instance as any)
+                                                ._previousDataValues[field],
+                                            to: instance.dataValues[field],
+                                        };
+                                    }
                                 });
 
                                 const user = cls.get('user'); // Assuming cls is context with user info
