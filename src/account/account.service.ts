@@ -1209,4 +1209,120 @@ export class AccountService {
 
         return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
     }
+    public async getFDAmountForInterest(
+        account: Account,
+        transaction: Transaction,
+    ): Promise<number> {
+        const maturityDate = new MyDate(new Date(account.maturity_date));
+        const createdAt = new MyDate(new Date(account.created_at));
+
+        let amount = account.Amount;
+        console.log('fist amount', amount);
+        const days = maturityDate.daysDifference(createdAt.getDate());
+        const years_completed = Math.floor(days / 365);
+
+        const remaining_days = days % 365;
+
+        // Type assertion and conversion from string to number
+        const interestRateString = account.scheme_json.Interest as string;
+        const interestRate = parseFloat(interestRateString);
+        for (let i = 0; i < years_completed; i++) {
+            const interest = (amount * interestRate) / 100;
+            amount += interest;
+        }
+        console.log('after Year  amount', amount);
+        if (remaining_days) {
+            const interest = ((amount * interestRate) / 36500) * remaining_days;
+            amount += interest;
+        }
+        console.log('after Remaining  amount', amount);
+        console.log('Maturity dates', maturityDate);
+        console.log('created dates', createdAt);
+        console.log('year Complete', years_completed);
+        console.log('remaining_days', remaining_days);
+        console.log('created dates', createdAt);
+        console.log('Interest', typeof interestRate);
+        console.log('calculate days', days);
+        return amount || 0; // Return paidPremium if amountCr is null or 0
+    }
+    public numberToWords(num: number): string {
+        const belowTwenty = [
+            '',
+            'one',
+            'two',
+            'three',
+            'four',
+            'five',
+            'six',
+            'seven',
+            'eight',
+            'nine',
+            'ten',
+            'eleven',
+            'twelve',
+            'thirteen',
+            'fourteen',
+            'fifteen',
+            'sixteen',
+            'seventeen',
+            'eighteen',
+            'nineteen',
+        ];
+        const tens = [
+            '',
+            '',
+            'twenty',
+            'thirty',
+            'forty',
+            'fifty',
+            'sixty',
+            'seventy',
+            'eighty',
+            'ninety',
+        ];
+
+        const units = ['', ' thousand', ' lakh', ' crore'];
+
+        const convertBelowThousand = (n: number): string => {
+            if (n === 0) return '';
+            if (n < 20) return belowTwenty[n];
+            if (n < 100)
+                return (
+                    tens[Math.floor(n / 10)] +
+                    (n % 10 !== 0 ? '-' + belowTwenty[n % 10] : '')
+                );
+            return (
+                belowTwenty[Math.floor(n / 100)] +
+                ' hundred' +
+                (n % 100 !== 0 ? ' and ' + convertBelowThousand(n % 100) : '')
+            );
+        };
+
+        if (num === 0) return 'zero';
+
+        let result = '';
+        let unitIndex = 0;
+
+        // Process thousands separately to handle the Indian numbering system
+        while (num > 0) {
+            let remainder = num % 1000;
+            if (unitIndex === 1) {
+                // thousands
+                remainder = num % 100;
+                num = Math.floor(num / 100);
+            } else {
+                num = Math.floor(num / 1000);
+            }
+
+            if (remainder !== 0) {
+                result =
+                    convertBelowThousand(remainder) +
+                    units[unitIndex] +
+                    (result ? ' ' + result : '');
+            }
+            unitIndex++;
+        }
+
+        return result.trim() + ' rupees only';
+    }
 }

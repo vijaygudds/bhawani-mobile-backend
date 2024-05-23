@@ -93,7 +93,6 @@ export class AccountForPrint extends BaseHook {
                     previousData.user.workingDate.toString(),
                     transaction,
                 );
-            accountsJson.push(accJson);
             accJson.dueEmiCount = await this.accountService.getDuePremiumsCount(
                 accJson,
                 previousData.user.workingDate.toString(),
@@ -174,6 +173,7 @@ export class AccountForPrint extends BaseHook {
                 accJson[propertyName] = doc.Description; // Dynamically create properties with modified names
                 // accJson.docNames.push(propertyName); // Push modified document names into accJson.docNames array
             }
+            accountsJson.push(accJson);
         }
 
         return accountsJson;

@@ -20,6 +20,7 @@ import TeleCaller from './TeleCaller';
 import Ro from './Ro';
 import { MemberInsurance } from './MemberInsurance';
 import NocLog from './NocLog';
+import JointMember from './JointMember';
 
 @Table({
     tableName: 'accounts',
