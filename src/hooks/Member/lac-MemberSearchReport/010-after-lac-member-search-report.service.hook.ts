@@ -7,6 +7,8 @@ import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import Account from 'src/models/Account';
 import { InjectModel } from '@nestjs/sequelize';
 import { BhawaniQnatkService } from 'src/bhawani-qnatk.service';
+import { Op } from 'sequelize';
+import { Transaction } from 'sequelize';
 
 @Injectable()
 export class LACMemberSearchReport extends BaseHook {
@@ -18,50 +20,52 @@ export class LACMemberSearchReport extends BaseHook {
         super();
     }
 
-    async execute(previousData: ILACAfter<Account>): Promise<any> {
+    async execute(
+        previousData: ILACAfter<Account>,
+        transaction: Transaction,
+    ): Promise<any> {
         // console.log(
         //     'previousData after Common Hook IN Accounts  ====> ',
         //     previousData.rows,
         // );
         // console.log(
         //     'previousData after',
-        //     previousData.rows.map((account) => account.dataValues),
+        //     previousData.rows.map((member) => member.dataValues),
         // );
-
-        // console.log(
-        //     'previousData.fetchOptions.where',
-        //     previousData.fetchOptions.where,
-        // );
-
-        let sumField: string;
-
-        // Check if scheme_type is 'FixedAndMis'
-        if (previousData.fetchOptions.where['scheme_type'] === 'FixedAndMis') {
-            // Apply conditional sum for 'FixedAndMis'
-            sumField = `
-                SUM(
-                    CurrentBalanceCr - CurrentBalanceDr +
-                    CASE 
-                        WHEN scheme_sub_type != 'MIS' THEN CurrentInterest
-                        ELSE 0
-                    END
-                )`;
-        } else {
-            // Default sum for other scheme_types
-            sumField =
-                'SUM(CurrentBalanceCr + CurrentInterest - CurrentBalanceDr)';
+        const membersData = previousData.rows;
+        // let activeLoan = 0;
+        // let activeDeposit = 0;
+        for (const member of membersData) {
+            console.log(member.id, member.dataValues.name);
+            const activeLoan = await this.accountModel.count({
+                where: {
+                    member_id: member.id,
+                    ActiveStatus: true,
+                    scheme_type: 'Loan',
+                },
+                transaction,
+            });
+            console.log('activeLoan', activeLoan);
+            const activeDeposit = await this.accountModel.count({
+                where: {
+                    member_id: member.id,
+                    ActiveStatus: true,
+                    scheme_type: {
+                        [Op.ne]: 'Loan',
+                    },
+                },
+                transaction,
+            });
+            console.log('activeDeposit', activeDeposit);
+            // Attach the counts to the member's data
+            member.dataValues.activeLoanAccount = activeLoan;
+            member.dataValues.activeDepositAccount = activeDeposit;
         }
 
-        const options: FindOptions<Account> = {
-            attributes: [[this.sequelize.literal(sumField), 'total']],
-            where: previousData.fetchOptions.where,
-        };
-
-        const sum = (await this.accountModel.findOne(
-            this.qnatkService.sanitizeOptions(options),
-        )) as Account & { total: string };
-
-        previousData.sum = sum;
+        // previousData.activeLoanAccount = activeLoan;
+        // previousData.activeDepositAccount = activeDeposit;
+        // console.log('previousData', previousData);
+        // console.log('previousData', previousData.activeLoan);
         return previousData;
     }
 }
