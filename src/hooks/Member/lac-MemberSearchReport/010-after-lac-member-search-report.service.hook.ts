@@ -6,10 +6,10 @@ import { ILACAfter } from 'src/qnatk/src';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import Account from 'src/models/Account';
 import { InjectModel } from '@nestjs/sequelize';
-import { BhawaniQnatkService } from '../../../../bhawani-qnatk.service';
+import { BhawaniQnatkService } from 'src/bhawani-qnatk.service';
 
 @Injectable()
-export class LACDailyDuesToGiveAddSums extends BaseHook {
+export class LACMemberSearchReport extends BaseHook {
     constructor(
         @InjectModel(Account) private accountModel: typeof Account,
         private sequelize: Sequelize,
