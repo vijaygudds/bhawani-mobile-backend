@@ -223,6 +223,14 @@ export class Member extends Model {
     @HasMany(() => Account, 'member_id')
     accounts: Account[];
 
+    @HasMany(() => Account, {
+        foreignKey: 'member_id',
+        scope: {
+            ActiveStatus: false,
+        },
+    })
+    inActiveAccounts: Account[];
+
     @HasMany(() => ShareCertificate, 'current_member_id')
     shareCertificate: ShareCertificate[];
 

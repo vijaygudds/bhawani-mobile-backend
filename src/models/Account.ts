@@ -5,6 +5,7 @@ import {
     ForeignKey,
     HasMany,
     Model,
+    Scopes,
     Table,
 } from 'sequelize-typescript';
 import { Member } from './Member';
@@ -22,6 +23,68 @@ import { MemberInsurance } from './MemberInsurance';
 import NocLog from './NocLog';
 import JointMember from './JointMember';
 
+@Scopes(() => ({
+    active: {
+        where: {
+            ActiveStatus: true,
+        },
+    },
+    inactive: {
+        where: {
+            ActiveStatus: false,
+        },
+    },
+    lock: {
+        where: {
+            LockingStatus: true,
+        },
+    },
+    unlock: {
+        where: {
+            LockingStatus: false,
+        },
+    },
+    matured: {
+        where: {
+            MaturedStatus: true,
+        },
+    },
+    unmatured: {
+        where: {
+            MaturedStatus: false,
+        },
+    },
+    bike_surrendered: {
+        where: {
+            bike_surrendered: true,
+        },
+    },
+    bike_not_surrendered: {
+        where: {
+            bike_surrendered: false,
+        },
+    },
+    is_in_legal: {
+        where: {
+            is_in_legal: true,
+        },
+    },
+    is_not_in_legal: {
+        where: {
+            is_in_legal: false,
+        },
+    },
+    is_given_for_legal_process: {
+        where: {
+            is_given_for_legal_process: true,
+        },
+    },
+    is_not_given_for_legal_process: {
+        where: {
+            is_given_for_legal_process: false,
+        },
+    },
+}))
 @Table({
     tableName: 'accounts',
     createdAt: 'created_at',
