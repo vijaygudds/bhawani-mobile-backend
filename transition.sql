@@ -723,7 +723,11 @@ WHERE
 
 -- 01-04-24
 -- ALTER TABLE `accounts_pending` CHANGE `bike_surrendered_on` `bike_surrendered_on` TINYINT NULL DEFAULT NULL;
--- ALTER TABLE `accounts` CHANGE `bike_surrendered_on` `bike_surrendered_on` TINYINT NULL DEFAULT NULL;
+ALTER TABLE accounts
+MODIFY COLUMN bike_surrendered_on DATE DEFAULT NULL;
+
+ALTER TABLE accounts_pending
+MODIFY COLUMN bike_surrendered_on DATE DEFAULT NULL;
 
 /* default ACCOUNT TYPES  */
 INSERT INTO
