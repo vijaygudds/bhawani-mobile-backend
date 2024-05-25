@@ -135,6 +135,7 @@ import { MyDate } from './helper/my-date';
 import NocLog from './models/NocLog';
 import xLog from './models/xLog';
 import { AccountTransactionRequest } from './models/AccountTransactionRequest';
+import { MemberReport } from './models/MemberReport';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -257,6 +258,7 @@ export const sequelizeModelArray = [
     NocLog,
     xLog,
     AccountTransactionRequest,
+    MemberReport,
 ];
 
 @Module({

@@ -24,20 +24,13 @@ export class LACMemberSearchReport extends BaseHook {
         previousData: ILACAfter<Account>,
         transaction: Transaction,
     ): Promise<any> {
-        // console.log(
-        //     'previousData after Common Hook IN Accounts  ====> ',
-        //     previousData.rows,
-        // );
-        // console.log(
-        //     'previousData after',
-        //     previousData.rows.map((member) => member.dataValues),
-        // );
         const membersData = previousData.rows;
+        throw new Error('csdskljsfld');
         // let activeLoan = 0;
         // let activeDeposit = 0;
         for (const member of membersData) {
             console.log(member.id, member.dataValues.name);
-            const activeLoan = await this.accountModel.count({
+            const activeLoan = await this.accountModel.findAll({
                 where: {
                     member_id: member.id,
                     ActiveStatus: true,
@@ -46,7 +39,7 @@ export class LACMemberSearchReport extends BaseHook {
                 transaction,
             });
             console.log('activeLoan', activeLoan);
-            const activeDeposit = await this.accountModel.count({
+            const activeDeposit = await this.accountModel.findAll({
                 where: {
                     member_id: member.id,
                     ActiveStatus: true,
@@ -56,10 +49,46 @@ export class LACMemberSearchReport extends BaseHook {
                 },
                 transaction,
             });
-            console.log('activeDeposit', activeDeposit);
+            let loanCurrentBalanceCr: number = 0;
+            let loanCurrentBalanceDr: number = 0;
+            let loanOpeningBalanceCr: number = 0;
+            let loanOpeningBalanceDr: number = 0;
+
+            for (const loan of activeLoan) {
+                loanCurrentBalanceCr += Number(loan.CurrentBalanceCr);
+                loanCurrentBalanceDr += Number(loan.CurrentBalanceDr);
+                loanOpeningBalanceCr += Number(loan.OpeningBalanceCr);
+                loanOpeningBalanceDr += Number(loan.OpeningBalanceDr);
+            }
+
+            const loanBalance =
+                loanCurrentBalanceCr +
+                loanOpeningBalanceCr -
+                (loanCurrentBalanceDr + loanOpeningBalanceDr);
+            let depositCurrentBalanceCr: number = 0;
+            let depositCurrentBalanceDr: number = 0;
+            let depositOpeningBalanceCr: number = 0;
+            let depositOpeningBalanceDr: number = 0;
+
+            for (const deposit of activeDeposit) {
+                depositCurrentBalanceCr += Number(deposit.CurrentBalanceCr);
+                depositCurrentBalanceDr += Number(deposit.CurrentBalanceDr);
+                depositOpeningBalanceCr += Number(deposit.OpeningBalanceCr);
+                depositOpeningBalanceDr += Number(deposit.OpeningBalanceDr);
+            }
+
+            const depositBalance =
+                depositCurrentBalanceCr +
+                depositOpeningBalanceCr -
+                (depositCurrentBalanceDr + depositOpeningBalanceDr);
+            // console.log('activeDeposit', activeDeposit);
             // Attach the counts to the member's data
-            member.dataValues.activeLoanAccount = activeLoan;
-            member.dataValues.activeDepositAccount = activeDeposit;
+            member.dataValues.loanBalance = parseFloat(loanBalance.toFixed(2));
+            member.dataValues.depositBalance = parseFloat(
+                depositBalance.toFixed(2),
+            );
+            member.dataValues.activeLoanAccount = activeLoan.length;
+            member.dataValues.activeDepositAccount = activeDeposit.length;
         }
 
         // previousData.activeLoanAccount = activeLoan;
