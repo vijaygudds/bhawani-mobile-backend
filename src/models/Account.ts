@@ -107,7 +107,7 @@ export default class Account extends Model {
     bike_surrendered: boolean;
 
     @Column({
-        allowNull: true, // This makes the member_id mandatory
+        allowNull: true,
     })
     bike_surrendered_on: Date;
     @Column
