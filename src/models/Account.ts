@@ -7,6 +7,7 @@ import {
     Model,
     Scopes,
     Table,
+    Sequelize,
 } from 'sequelize-typescript';
 import { Member } from './Member';
 import Branch from './Branch';
@@ -83,6 +84,30 @@ import JointMember from './JointMember';
         where: {
             is_given_for_legal_process: false,
         },
+    },
+    balance: (amount: number, operator: string) => ({
+        where: Sequelize.where(
+            Sequelize.literal(
+                `(OpeningBalanceCr + CurrentBalanceCr) - (OpeningBalanceDr + CurrentBalanceDr)`,
+            ),
+            operator,
+            amount,
+        ),
+    }),
+    balanceZero: {
+        where: Sequelize.literal(
+            `(OpeningBalanceCr + CurrentBalanceCr) - (OpeningBalanceDr + CurrentBalanceDr) = 0`,
+        ),
+    },
+    balanceGreaterThanZero: {
+        where: Sequelize.literal(
+            `(OpeningBalanceCr + CurrentBalanceCr) - (OpeningBalanceDr + CurrentBalanceDr) > 0`,
+        ),
+    },
+    balanceLessThanZero: {
+        where: Sequelize.literal(
+            `(OpeningBalanceCr + CurrentBalanceCr) - (OpeningBalanceDr + CurrentBalanceDr) < 0`,
+        ),
     },
 }))
 @Table({
