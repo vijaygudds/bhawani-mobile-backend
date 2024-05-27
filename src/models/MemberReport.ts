@@ -1,15 +1,9 @@
-import {
-    Column,
-    Table,
-    HasMany,
-    Sequelize,
-    Scopes,
-} from 'sequelize-typescript';
+import { Table, HasMany, Scopes } from 'sequelize-typescript';
 import { Member } from './Member';
 import SMAccount from './Accounts/SM/SMAccount';
 import SavingAccount from './Accounts/Saving/SavingAccount';
 import LoanAccount from './Accounts/Loan/LoanAccount';
-import { Op, col, fn, literal } from 'sequelize';
+import { literal } from 'sequelize';
 
 @Scopes(() => ({
     multipleSM: {
@@ -20,10 +14,24 @@ import { Op, col, fn, literal } from 'sequelize';
             'FatherName',
             'CurrentAddress',
             [
-                literal(
-                    `(SELECT GROUP_CONCAT(AccountNumber SEPARATOR ', ') FROM accounts WHERE member_id = MemberReport.id and account_type='SM' AND ActiveStatus=1)`,
-                ),
+                literal(`(
+                    SELECT GROUP_CONCAT(AccountNumber SEPARATOR ', ') 
+                    FROM accounts 
+                    WHERE member_id = MemberReport.id 
+                    AND account_type='SM' 
+                    AND ActiveStatus=1
+                )`),
                 'SMAccountNumbers',
+            ],
+            [
+                literal(`(
+                    SELECT COUNT(*) 
+                    FROM accounts 
+                    WHERE member_id = MemberReport.id 
+                    AND account_type='SM' 
+                    AND ActiveStatus=1
+                )`),
+                'SMCounts',
             ],
         ],
         where: literal(

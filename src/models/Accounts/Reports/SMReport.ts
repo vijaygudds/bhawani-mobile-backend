@@ -134,30 +134,6 @@ import Branch from 'src/models/Branch';
                 ],
             ],
         },
-        // include: [
-        //     {
-        //         model: Member,
-        //         as: 'member',
-        //         attributes: [
-        //             ['id', 'member_id'], // Alias the id field
-        //             'name',
-        //             'member_no',
-        //             'FatherName',
-        //             'CurrentAddress',
-        //             'PermanentAddress',
-        //             'FatherOrHusbandName',
-        //             'landmark',
-        //             'tehsil',
-        //             'PhoneNos',
-        //             'created_at',
-        //             'is_active',
-        //             'title',
-        //             'city',
-        //             'FilledForm60',
-        //             'RelationWithFatherField',
-        //         ],
-        //     },
-        // ],
         where: {
             [Op.and]: Sequelize.literal(
                 `(SMReports.OpeningBalanceCr + SMReports.CurrentBalanceCr) - (SMReports.OpeningBalanceDr + SMReports.CurrentBalanceDr) = 0`,

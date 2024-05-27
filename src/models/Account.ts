@@ -8,6 +8,7 @@ import {
     Scopes,
     Table,
     Sequelize,
+    AllowNull,
 } from 'sequelize-typescript';
 import { Member } from './Member';
 import Branch from './Branch';
@@ -23,6 +24,7 @@ import Ro from './Ro';
 import { MemberInsurance } from './MemberInsurance';
 import NocLog from './NocLog';
 import JointMember from './JointMember';
+import AccountGuarantors from './AccountGuarantor';
 
 @Scopes(() => ({
     active: {
@@ -208,7 +210,9 @@ export default class Account extends Model {
     is_dirty: boolean;
     @Column
     is_bike_auctioned: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     bike_auctioned_on: Date;
     @Column
     is_final_recovery_notice_sent: boolean;
@@ -216,23 +220,35 @@ export default class Account extends Model {
     final_recovery_notice_sent_on: Date;
     @Column
     is_cheque_presented_in_bank: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     cheque_presented_in_bank_on: Date;
     @Column
     is_cheque_returned: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     cheque_returned_on: Date;
     @Column
     is_notice_sent_after_cheque_returned: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     notice_sent_after_cheque_returned_on: Date;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     is_legal_case_finalised: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     legal_case_finalised_on: Date;
     @Column
     is_bike_returned: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     bike_returned_on: Date;
     @Column
     bike_not_sold_reason: string;
@@ -240,37 +256,57 @@ export default class Account extends Model {
     legal_case_not_submitted_reason: string;
     @Column
     is_in_arbitration: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     arbitration_on: Date;
     @Column
     is_society_notice_sent: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     society_notice_sent_on: Date;
     @Column
     is_legal_notice_sent: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     legal_notice_sent_on: Date;
     @Column
     is_visit_done: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     visit_done_on: Date;
     @Column
     is_noc_handling_charge_received: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     noc_handling_charge_received_on: Date;
     @Column
     is_godowncharge_debited: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     godowncharge_debited_on: Date;
     @Column
     is_legal_notice_sent_for_bike_auction: boolean;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     legal_notice_sent_for_bike_auction_on: Date;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     legal_process_given_date: Date;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     legal_filing_date: Date;
-    @Column
+    @Column({
+        allowNull: true,
+    })
     LoanInsurranceDate: Date;
 
     @Column
@@ -509,4 +545,6 @@ export default class Account extends Model {
 
     @HasMany(() => NocLog)
     noc_logs: NocLog[];
+    @HasMany(() => AccountGuarantors)
+    guarantors: AccountGuarantors[];
 }
