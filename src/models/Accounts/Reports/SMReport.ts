@@ -1,9 +1,29 @@
 import { Op } from 'sequelize';
 import { Table, Scopes, Sequelize } from 'sequelize-typescript';
-import Account from 'src/models/Account';
+import SMAccount from '../SM/SMAccount';
 
 @Scopes(() => ({
     zeroBalanceActiveSM: {
+        attributes: {
+            include: [
+                'id',
+                'AccountNumber',
+                'scheme_type',
+                'account_type',
+                'MaturedStatus',
+                'Group',
+                'OpeningBalanceCr',
+                'OpeningBalanceDr',
+                'CurrentBalanceCr',
+                'CurrentBalanceDr',
+                [
+                    Sequelize.literal(
+                        `(SMReports.OpeningBalanceCr + SMReports.CurrentBalanceCr) - (SMReports.OpeningBalanceDr + SMReports.CurrentBalanceDr)`,
+                    ),
+                    'Balances',
+                ],
+            ],
+        },
         where: {
             account_type: 'SM',
             scheme_name: 'Share Capital',
@@ -14,6 +34,26 @@ import Account from 'src/models/Account';
         },
     },
     zeroBalanceInActiveSM: {
+        attributes: {
+            include: [
+                'id',
+                'AccountNumber',
+                'scheme_type',
+                'account_type',
+                'MaturedStatus',
+                'Group',
+                'OpeningBalanceCr',
+                'OpeningBalanceDr',
+                'CurrentBalanceCr',
+                'CurrentBalanceDr',
+                [
+                    Sequelize.literal(
+                        `(SMReports.OpeningBalanceCr + SMReports.CurrentBalanceCr) - (SMReports.OpeningBalanceDr + SMReports.CurrentBalanceDr)`,
+                    ),
+                    'Balances',
+                ],
+            ],
+        },
         where: {
             account_type: 'SM',
             scheme_name: 'Share Capital',
@@ -24,9 +64,27 @@ import Account from 'src/models/Account';
         },
     },
     zeroBalanceAllSM: {
+        attributes: {
+            include: [
+                'id',
+                'AccountNumber',
+                'scheme_type',
+                'account_type',
+                'MaturedStatus',
+                'Group',
+                'OpeningBalanceCr',
+                'OpeningBalanceDr',
+                'CurrentBalanceCr',
+                'CurrentBalanceDr',
+                [
+                    Sequelize.literal(
+                        `(SMReports.OpeningBalanceCr + SMReports.CurrentBalanceCr) - (SMReports.OpeningBalanceDr + SMReports.CurrentBalanceDr)`,
+                    ),
+                    'Balances',
+                ],
+            ],
+        },
         where: {
-            account_type: 'SM',
-            scheme_name: 'Share Capital',
             [Op.and]: Sequelize.literal(
                 `(SMReports.OpeningBalanceCr + SMReports.CurrentBalanceCr) - (SMReports.OpeningBalanceDr + SMReports.CurrentBalanceDr) = 0`,
             ),
@@ -34,4 +92,4 @@ import Account from 'src/models/Account';
     },
 }))
 @Table
-export default class SMReports extends Account {}
+export default class SMReports extends SMAccount {}
