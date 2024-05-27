@@ -9,51 +9,26 @@ import { Member } from './Member';
 import SMAccount from './Accounts/SM/SMAccount';
 import SavingAccount from './Accounts/Saving/SavingAccount';
 import LoanAccount from './Accounts/Loan/LoanAccount';
-import { Op, col, fn } from 'sequelize';
+import { Op, col, fn, literal } from 'sequelize';
 
 @Scopes(() => ({
     multipleSM: {
-        attributes: {
-            include: [
-                [col('MemberReport.id'), 'id'],
-                [col('MemberReport.name'), 'name'],
-                [col('MemberReport.member_no'), 'member_no'],
-                [col('MemberReport.FatherName'), 'FatherName'],
-                [col('MemberReport.CurrentAddress'), 'CurrentAddress'],
-                [col('MemberReport.PermanentAddress'), 'PermanentAddress'],
-                [col('MemberReport.PhoneNos'), 'PhoneNos'],
-                [col('MemberReport.created_at'), 'created_at'],
-                [col('MemberReport.is_active'), 'is_active'],
-                [fn('COUNT', col('smAccounts.id')), 'activeSMAccountCount'],
+        attributes: [
+            'id',
+            'name',
+            'member_no',
+            'FatherName',
+            'CurrentAddress',
+            [
+                literal(
+                    `(SELECT GROUP_CONCAT(AccountNumber SEPARATOR ', ') FROM accounts WHERE member_id = MemberReport.id and account_type='SM' AND ActiveStatus=1)`,
+                ),
+                'SMAccountNumbers',
             ],
-        },
-        include: [
-            {
-                model: SMAccount,
-                as: 'smAccounts',
-                attributes: ['smAccounts.id'],
-                where: {
-                    ActiveStatus: true,
-                },
-                required: false,
-            },
         ],
-        group: [
-            'MemberReport.id',
-            'MemberReport.name',
-            'MemberReport.member_no',
-            'MemberReport.FatherName',
-            'MemberReport.CurrentAddress',
-            'MemberReport.PermanentAddress',
-            'MemberReport.PhoneNos',
-            'MemberReport.created_at',
-            'MemberReport.is_active',
-        ],
-        having: {
-            activeSMAccountCount: {
-                [Op.gt]: 1,
-            },
-        },
+        where: literal(
+            `(SELECT COUNT(*) FROM accounts WHERE member_id = MemberReport.id and account_type='SM' AND ActiveStatus=1) > 1`,
+        ),
     },
 }))
 @Table
