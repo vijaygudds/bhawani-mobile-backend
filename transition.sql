@@ -1014,3 +1014,9 @@ ALTER table telecaller_account_history ADD COLUMN `emi` INT NULL;
 
 ALTER TABLE `branches`
 ADD `branch_establishment_date` DATE NULL AFTER `is_active`;
+
+-- 25-5-24
+ALTER TABLE accounts_pending Drop COLUMN bike_surrendered_on;
+
+ALTER TABLE accounts_pending
+Add COLUMN bike_surrendered_on Date DEFAULT NULL;
