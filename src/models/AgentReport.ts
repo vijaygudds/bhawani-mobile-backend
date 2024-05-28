@@ -1,47 +1,65 @@
-import { Table, Scopes } from 'sequelize-typescript';
-import { Member } from './Member';
-import { literal } from 'sequelize';
+import { Scopes, Table } from 'sequelize-typescript';
+import { Op, fn, literal } from 'sequelize';
+import Account from './Account';
+import Agent from './Agent';
 
 @Scopes(() => ({
-    selfCRPB: {
-        attributes: [
-            'id',
-            'member_id',
-            'AccountNumber',
-            'account_id',
-            'cadre_id',
-            'current_individual_crpb',
-            'CumulativeBusinessCreditPoints',
-            'sponsor_id',
-            'ActiveStatus',
-            'added_by',
-            'code_no',
-            'created_at',
-            [
-                literal(`(
-                    SELECT GROUP_CONCAT(AccountNumber SEPARATOR ', ') 
-                    FROM accounts 
-                    WHERE member_id = MemberReport.id 
-                    AND account_type='SM' 
-                    AND ActiveStatus=1
-                )`),
-                'SMAccountNumbers',
+    crpbInRange: (startDate: string, endDate: string) => {
+        const levelExpressions = [];
+
+        for (let level = 1; level <= 10; level++) {
+            const levelAlias = `level${level}Agent`;
+            const joinStatements = Array.from({ length: level }, (_, i) => {
+                const prevLevelAlias = i === 0 ? 'thisAgent' : `level${i}Agent`;
+                return `INNER JOIN agents AS level${
+                    i + 1
+                }Agent ON ${prevLevelAlias}.id = level${i + 1}Agent.sponsor_id`;
+            }).join(' ');
+
+            levelExpressions.push([
+                literal(`
+                    (
+                        SELECT SUM(accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100)
+                        FROM accounts
+                        ${joinStatements}
+                        INNER JOIN agents AS ${levelAlias} ON accounts.agent_id = ${levelAlias}.id
+                        WHERE ${levelAlias}.sponsor_id = thisAgent.id
+                        AND accounts.created_at BETWEEN '${startDate}' AND '${endDate}'
+                    )
+                `),
+                `level_${level}_crpb`,
+            ]);
+        }
+
+        return {
+            attributes: {
+                include: [
+                    [
+                        fn(
+                            'SUM',
+                            literal(
+                                `accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100`,
+                            ),
+                        ),
+                        'self_crpb',
+                    ],
+                    ...levelExpressions,
+                ],
+            },
+            include: [
+                {
+                    model: Account,
+                    attributes: [],
+                    where: {
+                        created_at: {
+                            [Op.between]: [startDate, endDate],
+                        },
+                    },
+                },
             ],
-            [
-                literal(`(
-                    SELECT COUNT(*) 
-                    FROM accounts 
-                    WHERE member_id = MemberReport.id 
-                    AND account_type='SM' 
-                    AND ActiveStatus=1
-                )`),
-                'SMCounts',
-            ],
-        ],
-        where: literal(
-            `(SELECT COUNT(*) FROM accounts WHERE member_id = MemberReport.id and account_type='SM' AND ActiveStatus=1) > 1`,
-        ),
+            group: ['AgentReport.id'],
+        };
     },
 }))
 @Table
-export class AgentReport extends Member {}
+export class AgentReport extends Agent {}

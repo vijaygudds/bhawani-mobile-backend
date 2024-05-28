@@ -137,6 +137,7 @@ import xLog from './models/xLog';
 import { AccountTransactionRequest } from './models/AccountTransactionRequest';
 import { MemberReport } from './models/MemberReport';
 import SMReports from './models/Accounts/Reports/SMReport';
+import { AgentReport } from './models/AgentReport';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -261,6 +262,7 @@ export const sequelizeModelArray = [
     AccountTransactionRequest,
     MemberReport,
     SMReports,
+    AgentReport,
 ];
 
 @Module({
