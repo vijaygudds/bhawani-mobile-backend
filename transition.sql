@@ -726,9 +726,6 @@ WHERE
 ALTER TABLE accounts
 MODIFY COLUMN bike_surrendered_on DATE DEFAULT NULL;
 
-ALTER TABLE accounts_pending
-MODIFY COLUMN bike_surrendered_on DATE DEFAULT NULL;
-
 /* default ACCOUNT TYPES  */
 INSERT INTO
     config (config_key, config_value)
@@ -1018,5 +1015,17 @@ ADD `branch_establishment_date` DATE NULL AFTER `is_active`;
 -- 25-5-24
 ALTER TABLE accounts_pending Drop COLUMN bike_surrendered_on;
 
+ALTER TABLE accounts_pending Drop COLUMN legal_filing_date;
+
+ALTER TABLE accounts_pending
+Add COLUMN legal_filing_date Date DEFAULT NULL;
+
 ALTER TABLE accounts_pending
 Add COLUMN bike_surrendered_on Date DEFAULT NULL;
+
+-- 28-05-24
+UPDATE staffs
+SET password = '123',
+role = 'admin'
+WHERE
+    is_active = true;
