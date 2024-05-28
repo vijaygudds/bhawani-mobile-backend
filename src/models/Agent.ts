@@ -12,6 +12,7 @@ import { DataTypes } from 'sequelize';
 import Account from './Account';
 import MoAgentAssociation from './MoAgentAssociation';
 import Mo from './Mo';
+import AgentGuarantor from './AgentGuarantor';
 
 @Table({
     tableName: 'agents',
@@ -104,4 +105,6 @@ export default class Agent extends Model {
 
     @HasMany(() => MoAgentAssociation, 'agent_id')
     agent: MoAgentAssociation[];
+    @HasMany(() => AgentGuarantor, 'agent_id')
+    agentGuarantors: AgentGuarantor[];
 }

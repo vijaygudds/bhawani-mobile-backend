@@ -136,4 +136,23 @@ export const AgentActions: ActionListDTO = {
             id: 0, // not visible in any row
         },
     },
+    team: {
+        name: 'team',
+        mode: 'SingleRecord',
+        label: 'Team',
+        icon: 'add',
+        iconColor: 'red',
+        description: ' Team Details',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Team Details',
+            message: '...',
+            okLabel: '',
+            cancelLabel: 'Cancel',
+        },
+        condition: {},
+
+        returnModel: false,
+    },
 };
