@@ -69,4 +69,21 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    fuel: {
+        name: 'fuel',
+        label: 'fuel',
+        icon: 'add',
+        description: 'Fuel Amount Deposit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'fuel Amount',
+            message: 'Fuel Amount Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'fuel',
+        },
+        returnModel: false,
+        condition: {},
+    },
 };
