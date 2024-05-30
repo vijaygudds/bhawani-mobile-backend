@@ -2,61 +2,56 @@ import { Scopes, Table } from 'sequelize-typescript';
 import { Op, fn, literal } from 'sequelize';
 import Account from './Account';
 import Agent from './Agent';
+import { Member } from './Member';
 
 @Scopes(() => ({
     crpbInRange: (startDate: string, endDate: string) => {
         const levelExpressions = [];
 
-        for (let level = 1; level <= 10; level++) {
-            const levelAlias = `level${level}Agent`;
-            const joinStatements = Array.from({ length: level }, (_, i) => {
-                const prevLevelAlias = i === 0 ? 'thisAgent' : `level${i}Agent`;
-                return `INNER JOIN agents AS level${
-                    i + 1
-                }Agent ON ${prevLevelAlias}.id = level${i + 1}Agent.sponsor_id`;
-            }).join(' ');
-
+        for (let level = 0; level <= 10; level++) {
             levelExpressions.push([
                 literal(`
-                    (
-                        SELECT SUM(accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100)
-                        FROM accounts
-                        ${joinStatements}
-                        INNER JOIN agents AS ${levelAlias} ON accounts.agent_id = ${levelAlias}.id
-                        WHERE ${levelAlias}.sponsor_id = thisAgent.id
-                        AND accounts.created_at BETWEEN '${startDate}' AND '${endDate}'
-                    )
-                `),
+          (
+            SELECT SUM(accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100)
+            FROM accounts
+            ${
+                level > 0
+                    ? `INNER JOIN agents AS level${level}Agent ON accounts.agent_id = level${level}Agent.id`
+                    : ''
+            }
+            ${Array.from({ length: level }, (_, i) => {
+                const joinAlias = `parent${i + 1}Agent`;
+                const joinCondition =
+                    i === 0
+                        ? `level${level}Agent.sponsor_id = ${joinAlias}.id`
+                        : `parent${i}Agent.sponsor_id = ${joinAlias}.id`;
+                return `INNER JOIN agents AS ${joinAlias} ON ${joinCondition}`;
+            }).join(' ')}
+            WHERE ${
+                level > 0
+                    ? `level${level}Agent.sponsor_id`
+                    : 'accounts.agent_id'
+            } = AgentReport.id
+            AND accounts.created_at BETWEEN '${startDate}' AND '${endDate}'
+          )
+        `),
                 `level_${level}_crpb`,
             ]);
         }
 
+        const otherFieldsExpression = [
+            [
+                literal(
+                    '(SELECT name FROM members WHERE members.id = AgentReport.member_id)',
+                ),
+                'member_name',
+            ],
+        ];
+
         return {
             attributes: {
-                include: [
-                    [
-                        fn(
-                            'SUM',
-                            literal(
-                                `accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100`,
-                            ),
-                        ),
-                        'self_crpb',
-                    ],
-                    ...levelExpressions,
-                ],
+                include: [...levelExpressions, ...otherFieldsExpression],
             },
-            include: [
-                {
-                    model: Account,
-                    attributes: [],
-                    where: {
-                        created_at: {
-                            [Op.between]: [startDate, endDate],
-                        },
-                    },
-                },
-            ],
             group: ['AgentReport.id'],
         };
     },
