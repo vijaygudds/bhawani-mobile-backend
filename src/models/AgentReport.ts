@@ -5,7 +5,12 @@ import Agent from './Agent';
 import { Member } from './Member';
 
 @Scopes(() => ({
-    crpbInRange: (startDate: string, endDate: string) => {
+    crpbInRange: (
+        startDate: string,
+        endDate: string,
+        branch_id?: number,
+        agent_id?: number,
+    ) => {
         const levelExpressions = [];
 
         for (let level = 0; level <= 10; level++) {
@@ -33,6 +38,8 @@ import { Member } from './Member';
                     : 'accounts.agent_id'
             } = AgentReport.id
             AND accounts.created_at BETWEEN '${startDate}' AND '${endDate}'
+            // ${agent_id ? `AND accounts.agent_id = ${agent_id}` : ''}
+            // ${branch_id ? `AND accounts.branch_id = ${branch_id}` : ''}
           )
         `),
                 `level_${level}_crpb`,
