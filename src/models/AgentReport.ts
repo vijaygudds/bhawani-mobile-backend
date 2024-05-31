@@ -38,8 +38,8 @@ import { Member } from './Member';
                     : 'accounts.agent_id'
             } = AgentReport.id
             AND accounts.created_at BETWEEN '${startDate}' AND '${endDate}'
-            // ${agent_id ? `AND accounts.agent_id = ${agent_id}` : ''}
-            // ${branch_id ? `AND accounts.branch_id = ${branch_id}` : ''}
+            ${agent_id ? `AND accounts.agent_id = ${agent_id}` : ''}
+            ${branch_id ? `AND accounts.branch_id = ${branch_id}` : ''}
           )
         `),
                 `level_${level}_crpb`,
