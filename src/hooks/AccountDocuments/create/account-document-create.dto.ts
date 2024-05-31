@@ -6,6 +6,11 @@ export class AccountDocumentsDataDTO {
     @Transform(({ value }) =>
         value && !isNaN(Number(value)) ? Number(value) : value,
     )
+    id: number;
+    @IsNumber()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
     id_value: number;
 
     @IsString()

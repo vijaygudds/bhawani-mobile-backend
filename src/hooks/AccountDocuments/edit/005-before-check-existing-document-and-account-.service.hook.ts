@@ -24,28 +24,49 @@ export class CheckExistingDocumentOnAccountEdit extends BaseHook {
     ): Promise<BeforeHookParamsWithFiles<AccountDocumentsDataDTO>> {
         // await this.validateData(previousData.data, SMAccountDataDTO);
         console.log('edit document previousData', previousData.data);
-        const existing_documentAndOnAccount = await this.documentModel.findOne({
+        // Fetch the existing document for comparison
+        // Fetch the existing document entry for comparison
+        const existingDocumentEntry = await this.documentModel.findOne({
             where: {
-                accounts_id: previousData.data.accounts_id,
-                documents_id: previousData.data.documents_id,
+                id: previousData.data.id, // Assuming `id` is the primary key for the AccountDocuments entry
             },
-            include: [
-                {
-                    model: Document,
-                    as: 'document',
-                    where: {
-                        is_multiple: false,
-                    },
-                },
-            ],
             transaction,
         });
-        if (existing_documentAndOnAccount) {
-            throw new ValidationException({
-                documents_id: ['Document is Already Added On this Account : '],
-            });
-        }
 
+        // console.log('existing doc id ', existingDocumentEntry);
+        // throw new Error('existing');
+        // Check if the document exists and if the IDs are different
+        if (
+            existingDocumentEntry.documents_id !==
+            previousData.data.documents_id
+        ) {
+            const existingDocumentWithSameId = await this.documentModel.findOne(
+                {
+                    where: {
+                        accounts_id: previousData.data.accounts_id,
+                        documents_id: previousData.data.documents_id,
+                    },
+                    include: [
+                        {
+                            model: Document,
+                            as: 'document',
+                            where: {
+                                is_multiple: false,
+                            },
+                        },
+                    ],
+                    transaction,
+                },
+            );
+
+            if (existingDocumentWithSameId) {
+                throw new ValidationException({
+                    documents_id: [
+                        'Document is Already Added On this Account: ',
+                    ],
+                });
+            }
+        }
         return previousData;
     }
 }
