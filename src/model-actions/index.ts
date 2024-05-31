@@ -57,6 +57,7 @@ import RoAccountAssociation from 'src/models/RoAccountAssociation';
 import { RoAssociationActions } from './ro-association-actions';
 import { MemorandumTransactionRow } from 'src/models/Memorandum/MemorandumTransactionRow';
 import { memorandumTransactionRowActions } from './memorandum/memorandumTranasction-row-actions';
+import { AgentReport } from 'src/models/AgentReport';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -129,4 +130,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     AccountTransactionRow: AccountTransactionRowActions,
     AccountTransactionRequest: TransactionRequestActions,
     RoAccountAssociation: RoAssociationActions,
+    AgentReport: { ...AgentActions },
 };
