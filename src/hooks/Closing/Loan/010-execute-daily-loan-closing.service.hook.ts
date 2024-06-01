@@ -108,7 +108,14 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
             FROM premiums
             JOIN accounts ON premiums.account_id = accounts.id
             JOIN branches b ON accounts.branch_id = b.id
-            LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' ${PANEL_INTEREST_RECEIVED_ON} ',accounts.scheme_name) AND pnt.branch_id = accounts.branch_id
+           -- LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' ${PANEL_INTEREST_RECEIVED_ON} ',accounts.scheme_name) AND pnt.branch_id = accounts.branch_id
+           LEFT JOIN accounts pnt ON pnt.AccountNumber = 
+        CASE 
+            WHEN STR_TO_DATE(accounts.scheme_json->>'$.created_at', '%Y-%m-%d %H:%i:%s.%f') > '2019-03-31' 
+            THEN CONCAT(b.Code, ' ${PANEL_INTEREST_RECEIVED_ON} ', accounts.scheme_name) 
+            ELSE CONCAT(b.Code, ' ${PENALTY_DUE_TO_LATE_PAYMENT_ON} ', accounts.scheme_name)
+        END
+        AND pnt.branch_id = accounts.branch_id
             LEFT JOIN dealers ON accounts.dealer_id = dealers.id
             WHERE 
               DATE_ADD(premiums.DueDate, INTERVAL IF(accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0, IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0), 1) DAY) <= @on_date 
