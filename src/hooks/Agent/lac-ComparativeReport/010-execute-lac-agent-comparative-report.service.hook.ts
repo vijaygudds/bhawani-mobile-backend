@@ -40,7 +40,11 @@ export class LACAgentComparativeReport extends BaseHook {
                         INNER JOIN transactions at ON at.id = tr.transaction_id
                         INNER JOIN accounts a ON a.id = at.reference_id
                         WHERE tr.transaction_type_id = '${tr_type}'
-                        AND a.agent_id = ${agent_id ? agent_id : undefined}
+                        ${
+                            agent_id
+                                ? `AND a.agent_id = ${agent_id}`
+                                : 'AND a.agent_id = ag.id'
+                        }
                         ${
                             ActiveStatus
                                 ? `AND a.ActiveStatus = '${ActiveStatus}'`
@@ -51,9 +55,9 @@ export class LACAgentComparativeReport extends BaseHook {
                                 ? `AND a.account_type = '${account_type}'`
                                 : ''
                         }
-                            AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        )
-                        `;
+                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    )
+                `;
 
                 const accountsCount = `
                     (
@@ -62,7 +66,11 @@ export class LACAgentComparativeReport extends BaseHook {
                         INNER JOIN transactions at ON at.id = atr.transaction_id
                         INNER JOIN accounts a ON a.id = at.reference_id
                         WHERE atr.transaction_type_id = '${tr_type}'
-                        AND a.agent_id = ${agent_id ? agent_id : ''}
+                        ${
+                            agent_id
+                                ? `AND a.agent_id = ${agent_id}`
+                                : 'AND a.agent_id = ag.id'
+                        }
                         ${
                             ActiveStatus
                                 ? `AND a.ActiveStatus = '${ActiveStatus}'`
@@ -79,20 +87,24 @@ export class LACAgentComparativeReport extends BaseHook {
 
                 fields.push([amountCompared, `${key}_amount_compared`]);
                 fields.push([accountsCount, `${key}_accounts_count`]);
-                // remove_zero_condition.push(`(${accountsCount}) > 0`);
+                remove_zero_condition.push(`(${accountsCount}) > 0`);
             }
 
             const sql = `
                 SELECT 
+                ag.code_no,
+                    ag.AccountNumber,
                     ${fields
                         .map(([expr, alias]) => `${expr} AS ${alias}`)
                         .join(',\n')}
                 FROM 
-                    accounts
+                    agents AS ag
                 WHERE 
-                    ${agent_id ? `agent_id = ${agent_id}` : ''} 
+                    ${agent_id ? `ag.id = ${agent_id}` : `1=1`}
                 GROUP BY 
-                    agent_id
+                    ag.id
+                HAVING
+                    ${remove_zero_condition.join(' OR ')}
             `;
             // ${remove_zero_condition.join(' AND ')}
 

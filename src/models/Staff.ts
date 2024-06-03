@@ -37,6 +37,7 @@ export default class Staff extends Model {
 
     @BelongsTo(() => Branch, 'branch_id')
     branch: Branch;
+
     @BelongsTo(() => QRoles, 'q_role_id')
     qRole: QRoles;
 
