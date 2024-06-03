@@ -120,6 +120,7 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
         const sql = `
             SELECT 
                 ag.id,
+                ag.AccountNumber,
                 (SELECT name FROM members WHERE members.id = ag.member_id) AS member_name,
                 (
                     SELECT SUM(accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100)
