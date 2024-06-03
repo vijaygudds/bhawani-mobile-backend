@@ -16,6 +16,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         const to_date = previousData.fetchOptions['to_date'];
         let account_type = previousData.fetchOptions['account_type']; // Ensure this parameter is passed
         const agent_id = previousData.fetchOptions['agent_id'];
+        const branch_id = previousData.fetchOptions['branch_id'];
 
         // Define default account types
         const defaultAccountTypes = ['Recurring', 'DDS', 'FD', 'MIS'];
@@ -36,6 +37,9 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         if (agent_id) {
             conditions.push(`a.agent_id = ${agent_id}`);
         }
+        if (branch_id) {
+            conditions.push(`agentsb.branch_id = ${branch_id}`);
+        }
 
         if (from_date && to_date) {
             conditions.push(
@@ -55,7 +59,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         const fields = account_type
             .map(
                 (acc_type) => `
-            SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS ${acc_type}_amount_compared,
+            SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS ${acc_type}_amount,
             COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) AS ${acc_type}_accounts_count
         `,
             )
@@ -73,6 +77,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             FROM
                 agents AS ag
             LEFT JOIN accounts AS a ON ag.id = a.agent_id
+            LEFT JOIN accounts As agentsb ON ag.account_id = agentsb.id
             ${accountConditions}
             GROUP BY
                 ag.id
