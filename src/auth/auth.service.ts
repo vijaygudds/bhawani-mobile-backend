@@ -51,7 +51,7 @@ export class AuthService {
             const token = this.jwtService.sign(tokenData);
 
             const role = await this.qRolesModel.findOne({
-                where: { name: user.role },
+                where: { id: user.q_role_id },
             });
 
             const permissions = [];
@@ -73,6 +73,7 @@ export class AuthService {
 
             return {
                 ...tokenData,
+                role: role?.name,
                 token,
                 workingDate: workingDateString,
                 permissions,

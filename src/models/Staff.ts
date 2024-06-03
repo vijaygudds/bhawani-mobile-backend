@@ -1,7 +1,13 @@
-import { BelongsTo, Column, Model, Table } from 'sequelize-typescript';
+import {
+    BelongsTo,
+    Column,
+    ForeignKey,
+    Model,
+    Table,
+} from 'sequelize-typescript';
 import Branch from './Branch';
 import { ValidationException } from '../qnatk/src/Exceptions/ValidationException';
-import { Op } from 'sequelize';
+import { DataTypes, Op } from 'sequelize';
 import QRoles from 'src/qnatk/src/models/QRoles';
 
 @Table({
@@ -37,6 +43,12 @@ export default class Staff extends Model {
 
     @BelongsTo(() => Branch, 'branch_id')
     branch: Branch;
+
+    @ForeignKey(() => QRoles)
+    @Column({
+        type: DataTypes.INTEGER,
+    })
+    q_role_id: number;
 
     @BelongsTo(() => QRoles, 'q_role_id')
     qRole: QRoles;
