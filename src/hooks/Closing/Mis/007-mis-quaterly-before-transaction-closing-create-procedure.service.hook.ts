@@ -23,7 +23,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
             'ProcessMISAccountInterestPostingQuarterly',
             {
                 readFromTable: 'TempMISAccountsMonthlyClosing',
-                additionalConditions: 'mis_posting_mode = "Quarterly" ',
+                additionalConditions: "mis_posting_mode = 'Quarterly' ",
                 transaction: {
                     creditSide: {
                         transactionRows: [

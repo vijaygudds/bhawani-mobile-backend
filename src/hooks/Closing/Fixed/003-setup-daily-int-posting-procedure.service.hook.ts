@@ -83,7 +83,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: '"DR"',
+                                        value: "'DR'",
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
@@ -172,7 +172,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: '"CR"',
+                                        value: "'CR'",
                                     },
                                     {
                                         transactionRowField: 'scheme_id',

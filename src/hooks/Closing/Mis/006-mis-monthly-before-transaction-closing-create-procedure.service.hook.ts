@@ -23,7 +23,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
             'ProcessMISAccountInterestPostingMonthly',
             {
                 readFromTable: 'TempMISAccountsMonthlyClosing',
-                additionalConditions: 'mis_posting_mode = "Monthly" ',
+                additionalConditions: "mis_posting_mode = 'Monthly' ",
                 transaction: {
                     creditSide: {
                         transactionRows: [
@@ -81,7 +81,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: '"CR"',
+                                        value: "'CR'",
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
@@ -159,7 +159,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'side',
-                                        value: '"DR"',
+                                        value: "'DR'",
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
@@ -224,7 +224,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                 'ProcessMISAccountTransferSavingDepositMonthly',
                 {
                     readFromTable: 'TempMISAccountsMonthlyClosing',
-                    additionalConditions: 'mis_posting_mode = "Monthly" ',
+                    additionalConditions: "mis_posting_mode = 'Monthly' ",
                     transaction: {
                         debitSide: {
                             transactionRows: [
@@ -284,7 +284,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'side',
-                                            value: '"DR"',
+                                            value: "'DR'",
                                         },
                                         {
                                             transactionRowField: 'scheme_id',
@@ -365,7 +365,7 @@ export class MisMonthlyCLosingCreateTableProcedure extends BaseHook {
                                         },
                                         {
                                             transactionRowField: 'side',
-                                            value: '"CR"',
+                                            value: "'CR'",
                                         },
                                         {
                                             transactionRowField: 'scheme_id',
