@@ -31,27 +31,26 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             account_type = [account_type];
         }
 
-        let account_type_condition = '';
+        const conditions = [];
+
+        if (agent_id) {
+            conditions.push(`a.agent_id = ${agent_id}`);
+        }
+
+        if (from_date && to_date) {
+            conditions.push(
+                `a.created_at BETWEEN '${from_date}' AND '${to_date}'`,
+            );
+        }
 
         if (account_type && account_type.length > 0) {
-            account_type_condition = `AND a.account_type IN ('${account_type.join(
-                "','",
-            )}')`;
+            conditions.push(
+                `a.account_type IN ('${account_type.join("','")}')`,
+            );
         }
-        const accountConditions = `
-    ${agent_id ? `AND a.agent_id = ${agent_id}` : ''}
-    ${
-        from_date && to_date
-            ? `AND a.created_at BETWEEN '${from_date}' AND '${to_date}'`
-            : ''
-    }
-    ${account_type_condition}
-`;
-        // const accountConditions = `
-        //     ${agent_id ? `AND a.agent_id = ${agent_id}` : ''}
-        //     AND a.created_at BETWEEN '${from_date}' AND '${to_date}'
-        //     ${account_type_condition}
-        // `;
+
+        const accountConditions =
+            conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
         const fields = account_type
             .map(
@@ -74,8 +73,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             FROM
                 agents AS ag
             LEFT JOIN accounts AS a ON ag.id = a.agent_id
-            WHERE
-                ${accountConditions}
+            ${accountConditions}
             GROUP BY
                 ag.id
             HAVING
