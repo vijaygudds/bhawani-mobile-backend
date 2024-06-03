@@ -1,7 +1,10 @@
 import { Scopes, Table } from 'sequelize-typescript';
 import { Op, literal } from 'sequelize';
-import Account from './Account';
 import Agent from './Agent';
+import {
+    TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT,
+    TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
+} from 'src/dto/constants';
 
 @Scopes(() => ({
     crpbInRange: (
@@ -135,6 +138,100 @@ import Agent from './Agent';
             },
             group: ['AgentReport.id'],
         };
+    },
+    comparativeData: (
+        from_date: string,
+        to_date: string,
+        report_type: string,
+        account_type?: string,
+        ActiveStatus?: string,
+        branch_id?: number,
+        agent_id?: number,
+    ) => {
+        if (report_type === 'collection') {
+            const account_types = {
+                RD: 10,
+                DDS: 20,
+            };
+
+            const fields = [];
+            const remove_zero_condition = [];
+
+            for (const [key, tr_type] of Object.entries(account_types)) {
+                const amountCompared = literal(`
+                    (
+                        SELECT SUM(amountCr)
+                        FROM transaction_row tr
+                        INNER JOIN transactions at ON at.id = tr.transaction_id
+                        INNER JOIN accounts a ON a.id = at.reference_id
+                        WHERE tr.transaction_type_id = '${tr_type}'
+                        AND a.agent_id = ${
+                            agent_id ? agent_id : 'AgentReport.id'
+                        }
+                        ${
+                            ActiveStatus
+                                ? `AND a.ActiveStatus = '${ActiveStatus}'`
+                                : ''
+                        }
+                        ${
+                            account_type
+                                ? `AND a.account_type = '${account_type}'`
+                                : ''
+                        }
+                            AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        )
+                        `);
+                // ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
+
+                // ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
+                const accountsCount = literal(`
+                    (
+                        SELECT COUNT(DISTINCT a.id)
+                        FROM transaction_row atr
+                        INNER JOIN transactions at ON at.id = atr.transaction_id
+                        INNER JOIN accounts a ON a.id = at.reference_id
+                        WHERE atr.transaction_type_id = '${tr_type}'
+                        AND a.agent_id = ${
+                            agent_id ? agent_id : 'AgentReport.id'
+                        }
+                        ${
+                            ActiveStatus
+                                ? `AND a.ActiveStatus = '${ActiveStatus}'`
+                                : ''
+                        }
+                        ${
+                            account_type
+                                ? `AND a.account_type = '${account_type}'`
+                                : ''
+                        }
+                        AND atr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    )
+                `);
+
+                fields.push([amountCompared, `${key}_amount_compared`]);
+                fields.push([accountsCount, `${key}_accounts_count`]);
+                remove_zero_condition.push(literal(`(${accountsCount}) > 0`));
+            }
+
+            return {
+                attributes: {
+                    include: fields,
+                },
+                // where: {
+                //     ...remove_zero_condition,
+                // },
+                where: {
+                    ...(agent_id
+                        ? { id: agent_id }
+                        : { id: { [Op.col]: 'AgentReport.id' } }),
+                    // ...(branch_id && { '$Account.branch_id$': branch_id }),
+                },
+                order: [[literal('RD_amount_compared'), 'DESC']],
+                group: ['AgentReport.id'],
+            };
+        }
+
+        // return {};
     },
 }))
 @Table

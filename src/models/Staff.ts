@@ -2,6 +2,7 @@ import { BelongsTo, Column, Model, Table } from 'sequelize-typescript';
 import Branch from './Branch';
 import { ValidationException } from '../qnatk/src/Exceptions/ValidationException';
 import { Op } from 'sequelize';
+import QRoles from 'src/qnatk/src/models/QRoles';
 
 @Table({
     tableName: 'staffs',
@@ -36,6 +37,8 @@ export default class Staff extends Model {
 
     @BelongsTo(() => Branch, 'branch_id')
     branch: Branch;
+    @BelongsTo(() => QRoles, 'q_role_id')
+    qRole: QRoles;
 
     @Column
     AccessLevel: string;
