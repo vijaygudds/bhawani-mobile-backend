@@ -1032,3 +1032,6 @@ WHERE
 
 -- 03-6-24
 ALTER TABLE `staffs` ADD `q_role_id` INT NULL DEFAULT '0';
+
+-- 04-6-24
+ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
