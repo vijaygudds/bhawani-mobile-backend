@@ -80,9 +80,13 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
                 previousData.data.Amount,
             );
             await trans.addDebitAccount(
-                previousData.user.branch.Code + SPACE + CASH_ACCOUNT,
+                previousData.data.debit_account.AccountNumber,
                 previousData.data.Amount,
             );
+            // await trans.addDebitAccount(
+            //     previousData.user.branch.Code + SPACE + CASH_ACCOUNT,
+            //     previousData.data.Amount,
+            // );
 
             await trans.execute();
         }
