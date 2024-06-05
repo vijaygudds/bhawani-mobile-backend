@@ -21,7 +21,7 @@ export class AuthService {
 
     async adminLogin(username: string, password: string): Promise<any> {
         const user = await this.staffModel.findOne({
-            include: ['branch'],
+            include: ['branch', 'qRole'],
             where: { username },
         });
 
