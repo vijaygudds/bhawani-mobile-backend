@@ -7,6 +7,7 @@ import {
     AutoIncrement,
     ForeignKey,
     BelongsTo,
+    DataType,
 } from 'sequelize-typescript';
 import Account from './Account';
 import Branch from './Branch';
@@ -50,6 +51,7 @@ export class AccountTransactionRow extends Model {
 
     @Column({
         defaultValue: 0,
+        type: DataType.DECIMAL(20, 3),
         get() {
             const value = this.getDataValue('amountDr');
             return value !== null ? parseFloat(value) : 0;
@@ -59,6 +61,7 @@ export class AccountTransactionRow extends Model {
 
     @Column({
         defaultValue: 0,
+        type: DataType.DECIMAL(20, 3),
         get() {
             const value = this.getDataValue('amountCr');
             return value !== null ? parseFloat(value) : 0;
