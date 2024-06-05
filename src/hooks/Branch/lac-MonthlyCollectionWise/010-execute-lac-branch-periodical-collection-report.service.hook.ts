@@ -1,0 +1,162 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { QueryTypes } from 'sequelize';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import { BhawaniConfig } from 'src/models/BhawaniConfig';
+import { MyDate } from 'src/helper/my-date';
+
+@Injectable()
+export class LACBranchMonthlyCollectionReport extends BaseHook {
+    constructor(
+        @InjectModel(BhawaniConfig) private configModel: typeof BhawaniConfig,
+        private sequelize: Sequelize,
+    ) {
+        super();
+    }
+
+    async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
+        console.log('previousData', previousData.fetchOptions);
+
+        const from_date = new MyDate(previousData.fetchOptions['from_date'])
+            .firstDateOfMonth()
+            .toString();
+        const to_date =
+            new MyDate(previousData.fetchOptions['to_date'])
+                .lastDateOfMonth()
+                .toString() + ' 23:59:59';
+        const accountType = previousData.fetchOptions['account_type'];
+        let productType = previousData.fetchOptions['product'];
+        const branch_id = previousData.fetchOptions['branch_id'];
+
+        // Retrieve loan account types from the configuration
+        const loanAccountTypes = await this.configModel.findAll({
+            attributes: ['config_value'],
+            where: { config_key: 'ACCOUNT_TYPE' },
+        });
+
+        console.log('loanAccountTypes', loanAccountTypes);
+
+        // If productType is 'All', replace it with the respective account types
+        if (accountType === 'Loan' && productType === 'All') {
+            productType = loanAccountTypes.flatMap((config) => {
+                if (Array.isArray(config.config_value)) {
+                    return config.config_value.map(
+                        (item: { value: string }) => item.value,
+                    );
+                } else {
+                    console.error(
+                        'config_value is not an array',
+                        config.config_value,
+                    );
+                    return [];
+                }
+            });
+        } else if (accountType === 'Deposit' && productType === 'All') {
+            productType = ['Recurring', 'DDS'];
+        } else if (typeof productType === 'string') {
+            productType = [productType];
+        } else {
+            productType = [];
+        }
+
+        console.log('accountTypes', productType);
+        const conditions = [];
+
+        if (branch_id) {
+            conditions.push(`a.branch_id = ${branch_id}`);
+        }
+
+        const accountConditions =
+            conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
+
+        // Generate month/year combinations from from_date to to_date
+        const fromDate = new Date(from_date);
+        const toDate = new Date(to_date);
+        const months = [];
+
+        // Adjust the date condition
+        const startDate = new Date(
+            fromDate.getFullYear(),
+            fromDate.getMonth(),
+            1,
+        );
+        const endDate = new Date(
+            toDate.getFullYear(),
+            toDate.getMonth() + 1,
+            0,
+        );
+
+        const monthNames = [
+            'JAN',
+            'FEB',
+            'MAR',
+            'APR',
+            'MAY',
+            'JUN',
+            'JUL',
+            'AUG',
+            'SEP',
+            'OCT',
+            'NOV',
+            'DEC',
+        ];
+
+        while (startDate <= endDate) {
+            const month = startDate.getMonth() + 1; // getMonth() is zero-based
+            const year = startDate.getFullYear();
+            months.push({
+                month,
+                year,
+                formatted: `${monthNames[month - 1]}_${year
+                    .toString()
+                    .slice(-2)}`,
+            });
+            startDate.setMonth(startDate.getMonth() + 1);
+        }
+
+        // Generate SQL fields dynamically for each month/year combination and product type
+        const monthFields = months
+            .map(({ month, year, formatted }) =>
+                productType
+                    .map(
+                        (type) => `
+                    SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountDr ELSE 0 END) AS ${type.replace(
+                        /\s+/g,
+                        '_',
+                    )}_amount_${formatted}
+                    
+                `,
+                    )
+                    .join(', '),
+            )
+            .join(', ');
+
+        const sql = `
+            SELECT 
+                b.name,
+                ${monthFields}
+            FROM 
+                branches AS b
+            LEFT JOIN accounts a ON b.id = a.branch_id
+            LEFT JOIN transactions t ON a.id = t.reference_id
+            LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
+            WHERE 
+            tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                ${accountConditions}
+            GROUP BY 
+                b.id
+        `;
+
+        const data = await this.sequelize.query(sql, {
+            type: QueryTypes.SELECT,
+        });
+
+        return {
+            count: data.length,
+            rows: data,
+        };
+    }
+}

@@ -25,7 +25,14 @@ export class MyDate {
         const newDate = addDays(this.date, days);
         return new MyDate(newDate);
     }
-
+    firstDateOfMonth(): MyDate {
+        const newDate = new Date(
+            this.date.getFullYear(),
+            this.date.getMonth(),
+            1,
+        );
+        return new MyDate(newDate);
+    }
     lastDateOfMonth(): MyDate {
         const newDate = lastDayOfMonth(this.date);
         return new MyDate(newDate);
