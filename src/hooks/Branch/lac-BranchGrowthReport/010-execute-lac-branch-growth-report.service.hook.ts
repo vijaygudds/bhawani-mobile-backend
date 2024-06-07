@@ -30,13 +30,6 @@ export class LACBranchGrowthReport extends BaseHook {
                 new MyDate(financialYearStartDate).addDays(-1).toString() +
                 ' 23:59:59';
 
-            console.log('Financial Year Start Date', financialYearStartDate);
-            console.log('Financial Year End Date', financialYearEndDate);
-            console.log('Current Date', tillDate);
-            console.log(
-                'Previous Financial Year End Date',
-                previousFinancialYearEndDate,
-            );
             const productType = previousData.fetchOptions['product'];
             const accountType = previousData.fetchOptions['account_type'];
 
@@ -59,13 +52,10 @@ export class LACBranchGrowthReport extends BaseHook {
                     return [];
                 }
             });
-            // console.log('accountType', accountType);
-            // console.log('deposittype', depositType);
-            // console.log('loanAccountTypes', loanType);
+
             let filedType = [];
             if (!accountType) {
                 filedType = [...depositType, ...loanType];
-                console.log('filedType', filedType);
             } else if (accountType === 'Loan' && productType === 'All') {
                 filedType = loanType;
             } else if (accountType === 'Deposit' && productType === 'All') {
@@ -77,8 +67,6 @@ export class LACBranchGrowthReport extends BaseHook {
                 filedType = [productType];
             }
 
-            console.log('filedType', filedType);
-            // throw new Error('cdsd');
             const conditions = [];
             if (filedType.length > 0) {
                 const filedTypeList = filedType
@@ -87,33 +75,43 @@ export class LACBranchGrowthReport extends BaseHook {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
             const accountConditions =
-                // conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
                 conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
-
-            // const trTypes = Object.values(filedType).join(',');
 
             const sql = `
             SELECT 
+                b.id AS branch_id,
                 b.name AS branch_name,
-                a.openingBalanceCr AS OpeningBalanceCr,
-                a.openingBalanceDr AS OpeningBalanceDr,
-                SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountCr ELSE 0 END) AS totalAmountCr,
-                SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountDr ELSE 0 END) AS totalAmountDr,
-                (a.openingBalanceCr + SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountCr ELSE 0 END) - (a.openingBalanceDr + SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountDr ELSE 0 END))) AS PreviousFYBalance,
-                (a.openingBalanceCr + SUM(CASE WHEN tr.created_at BETWEEN '${financialYearStartDate}' AND '${tillDate}' THEN tr.amountCr ELSE 0 END) - (a.openingBalanceDr + SUM(CASE WHEN tr.created_at BETWEEN '${financialYearStartDate}' AND '${tillDate}' THEN tr.amountDr ELSE 0 END))) AS tillDateBalance
-
+                SUM(COALESCE(tr.total_Amount_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) AS total_Amount_Cr,
+                SUM(COALESCE(tr.total_Amount_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0)) AS total_Amount_Dr,
+                SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) AS total_PreviousFY_Cr,
+                SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0)) AS total_PreviousFY_Dr,
+                (
+                    SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                    SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                ) AS PreviousFY_Balance
             FROM 
                 branches AS b
-            LEFT JOIN accounts a ON b.id = a.branch_id
-            LEFT JOIN transaction_row tr ON a.id = tr.account_id
+            LEFT JOIN (
+                SELECT 
+                    account_id,
+                    branch_id,
+                    SUM(CASE WHEN created_at <= '${tillDate}' THEN amountCr ELSE 0 END) AS total_Amount_Cr,
+                    SUM(CASE WHEN created_at <= '${tillDate}' THEN amountDr ELSE 0 END) AS total_Amount_Dr,
+                    SUM(CASE WHEN created_at <= '${previousFinancialYearEndDate}' THEN amountCr ELSE 0 END) AS total_PreviousFY_Cr,
+                    SUM(CASE WHEN created_at <= '${previousFinancialYearEndDate}' THEN amountDr ELSE 0 END) AS total_PreviousFY_Dr
+                FROM 
+                    transaction_row
+                GROUP BY 
+                    account_id, branch_id
+            ) tr ON b.id = tr.branch_id
+            LEFT JOIN accounts a ON a.id = tr.account_id
             WHERE 
             ${accountConditions}
             GROUP BY 
-            b.id
+            b.id, b.name
             HAVING 
-                PreviousFYBalance <> 0
+                PreviousFY_Balance <> 0
             `;
-            // LEFT JOIN transactions t ON a.id = t.reference_id
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
