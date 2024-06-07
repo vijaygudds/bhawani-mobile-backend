@@ -89,16 +89,13 @@ export class DailySBCAClosing extends BaseHook {
                 
                 0 AS days_diff
                 
-                
-
-                
-
             FROM accounts acc
            INNER JOIN branches br ON acc.branch_id = br.id
            WHERE acc.account_type = 'Saving'
                AND acc.ActiveStatus = TRUE
                AND acc.LockingStatus = FALSE
-               AND acc.scheme_json->>'$.is_security' = FALSE
+               -- [ CHECK CHECK made ->> to -> in below line ]
+               AND acc.scheme_json->'$.is_security' = FALSE 
                AND acc.branch_id = @branch_id
                AND acc.created_at < @on_date
              --  AND acc.scheme_json->>'$.name' NOT LIKE '%Security Saving%'
