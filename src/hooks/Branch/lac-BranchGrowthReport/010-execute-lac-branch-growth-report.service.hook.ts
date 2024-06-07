@@ -33,7 +33,12 @@ export class LACBranchGrowthReport extends BaseHook {
             const productType = previousData.fetchOptions['product'];
             const accountType = previousData.fetchOptions['account_type'];
 
-            const depositType = ['Recurring', 'DDS', 'FD', 'MIS', 'Saving'];
+            const depositType = [
+                'Recurring',
+                'DDS',
+                'FixedAndMis',
+                'SavingAndCurrent',
+            ];
             const loanAccountTypes = await this.configModel.findAll({
                 attributes: ['config_value'],
                 where: { config_key: 'ACCOUNT_TYPE' },
@@ -53,29 +58,39 @@ export class LACBranchGrowthReport extends BaseHook {
                 }
             });
 
-            let filedType = [];
-            if (!accountType) {
-                filedType = [...depositType, ...loanType];
-            } else if (accountType === 'Loan' && productType === 'All') {
-                filedType = loanType;
-            } else if (accountType === 'Deposit' && productType === 'All') {
-                filedType = depositType;
-            } else if (
-                typeof productType === 'string' &&
-                productType.trim() !== ''
-            ) {
-                filedType = [productType];
-            }
-
             const conditions = [];
-            if (filedType.length > 0) {
+            let filedType = [];
+            if (accountType === 'Loan') {
+                if (productType === 'All') {
+                    filedType = loanType;
+                } else if (typeof productType === 'string') {
+                    filedType = [productType];
+                }
                 const filedTypeList = filedType
                     .map((type) => `'${type}'`)
                     .join(',');
                 conditions.push(`a.account_type IN (${filedTypeList})`);
+            } else if (accountType === 'Deposit') {
+                if (productType === 'All') {
+                    filedType = depositType;
+                } else if (typeof productType === 'string') {
+                    filedType = [productType];
+                }
+                const filedTypeList = filedType
+                    .map((type) => `'${type}'`)
+                    .join(',');
+                conditions.push(`a.SchemeGroup IN (${filedTypeList})`);
+            } else if (accountType === null) {
+                filedType = [...depositType, ...loanType];
+                console.log('filedType', filedType);
+                const filedTypeList = filedType
+                    .map((type) => `'${type}'`)
+                    .join(',');
+                conditions.push(`a.SchemeGroup IN (${filedTypeList})`);
             }
+
             const accountConditions =
-                conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
+                conditions.length > 0 ? `${conditions.join(' AND ')}` : '1=1';
 
             const sql = `
             SELECT 
@@ -91,7 +106,7 @@ export class LACBranchGrowthReport extends BaseHook {
                 ) AS PreviousFY_Balance
             FROM 
                 branches AS b
-            LEFT JOIN (
+            LEFT JOIN (                
                 SELECT 
                     account_id,
                     branch_id,
@@ -99,19 +114,19 @@ export class LACBranchGrowthReport extends BaseHook {
                     SUM(CASE WHEN created_at <= '${tillDate}' THEN amountDr ELSE 0 END) AS total_Amount_Dr,
                     SUM(CASE WHEN created_at <= '${previousFinancialYearEndDate}' THEN amountCr ELSE 0 END) AS total_PreviousFY_Cr,
                     SUM(CASE WHEN created_at <= '${previousFinancialYearEndDate}' THEN amountDr ELSE 0 END) AS total_PreviousFY_Dr
-                FROM 
-                    transaction_row
-                GROUP BY 
-                    account_id, branch_id
-            ) tr ON b.id = tr.branch_id
-            LEFT JOIN accounts a ON a.id = tr.account_id
-            WHERE 
-            ${accountConditions}
+            FROM 
+                transaction_row
             GROUP BY 
-            b.id, b.name
-            HAVING 
-                PreviousFY_Balance <> 0
-            `;
+                account_id, branch_id
+        ) tr ON b.id = tr.branch_id
+        LEFT JOIN accounts a ON a.id = tr.account_id
+        WHERE 
+        ${accountConditions}
+        GROUP BY 
+            b.id
+        HAVING 
+            PreviousFY_Balance <> 0
+        `;
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,

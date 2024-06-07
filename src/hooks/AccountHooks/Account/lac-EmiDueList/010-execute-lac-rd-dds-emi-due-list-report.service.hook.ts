@@ -5,6 +5,10 @@ import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { MyDate } from 'src/helper/my-date';
+import {
+    TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT,
+    TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
+} from 'src/dto/constants';
 
 @Injectable()
 export class LACRDANDDSAccountEmiDueListReport extends BaseHook {
@@ -15,42 +19,70 @@ export class LACRDANDDSAccountEmiDueListReport extends BaseHook {
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         try {
             const tillDate =
-                new MyDate(previousData.fetchOptions['to_date']).toString() +
+                new MyDate(previousData.fetchOptions['till_date']).toString() +
                 ' 23:59:59';
             const accountType = previousData.fetchOptions['account_type'];
+            const report_type = previousData.fetchOptions['report_type'];
+            const agent_id = previousData.fetchOptions['agent_id'];
 
             const conditions = [];
+            if (agent_id) conditions.push(`a.agent_id = ${agent_id}`);
+            if (accountType)
+                conditions.push(`a.account_type = '${accountType}'`);
+            let reportCondition = '';
+            switch (report_type) {
+                case 'duelist':
+                    reportCondition = `MAX(p.DueDate) > '${tillDate}'`;
+                    break;
+                case 'time_collapse':
+                    reportCondition = `MAX(p.DueDate) < '${tillDate}'`;
+                    break;
+                default:
+                    reportCondition = '';
+                    break;
+            }
             const accountConditions =
-                // conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
-                conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
+                conditions.length > 0 ? conditions.join(' AND ') : '1=1';
+            let transactionType = '';
+            if (accountType === 'Recurring') {
+                transactionType = TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT;
+            } else {
+                transactionType = TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT;
+            }
+            const sql = `
+                SELECT 
+                    a.AccountNumber,
+                    SUM(CASE WHEN p.PaidOn IS NOT NULL AND p.PaidOn <= '${tillDate}' THEN 1 ELSE 0 END) AS paid_premium_count,
+                    SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
+                    MAX(p.DueDate) AS last_premium,
+                    (SELECT MAX(tr.created_at) 
+                        FROM transactions tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.amountCr > 0 
+                        AND tr.transaction_type IN ('${transactionType}') 
+                    ) AS last_transaction_date,
+                    (SELECT p1.Amount 
+                        FROM premiums p1 
+                        WHERE p1.account_id = a.id 
+                        ORDER BY p1.id DESC LIMIT 1
+                    ) AS premium_amount,
+                    SUM(CASE WHEN p.DueDate <= '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN p.Amount ELSE 0 END) AS total
+                FROM 
+                    accounts a
+                LEFT JOIN premiums p ON a.id = p.account_id
+                WHERE ${accountConditions} AND a.MaturedStatus = FALSE
+                GROUP BY a.id
+                HAVING ${reportCondition}
+            `;
 
-            // const trTypes = Object.values(filedType).join(',');
+            const data = await this.sequelize.query(sql, {
+                type: QueryTypes.SELECT,
+            });
 
-            // const sql = `
-            // SELECT 
-                
-                
-            //     SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountCr ELSE 0 END) AS totalAmountCr,
-            //     SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountDr ELSE 0 END) AS totalAmountDr,
-            //     (a.openingBalanceCr + SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountCr ELSE 0 END) - (a.openingBalanceDr + SUM(CASE WHEN tr.created_at <= '${previousFinancialYearEndDate}' THEN tr.amountDr ELSE 0 END))) AS PreviousFYBalance,
-            //     (a.openingBalanceCr + SUM(CASE WHEN tr.created_at BETWEEN '${financialYearStartDate}' AND '${tillDate}' THEN tr.amountCr ELSE 0 END) - (a.openingBalanceDr + SUM(CASE WHEN tr.created_at BETWEEN '${financialYearStartDate}' AND '${tillDate}' THEN tr.amountDr ELSE 0 END))) AS tillDateBalance
-
-            // FROM 
-            //     accounts AS a
-            // LEFT JOIN premiums emi ON a.id = emi.account_id
-            // LEFT JOIN transactions t ON a.id = t.reference_id
-            // WHERE 
-            // ${accountConditions}
-            // `;
-
-            // const data = await this.sequelize.query(sql, {
-            //     type: QueryTypes.SELECT,
-            // });
-
-            // return {
-            //     count: data.length,
-            //     rows: data,
-            // };
+            return {
+                count: data.length,
+                rows: data,
+            };
         } catch (error) {
             console.error('Error executing report:', error.message);
             throw error;
