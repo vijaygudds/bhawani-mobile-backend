@@ -31,10 +31,10 @@ export class LACRDANDDSAccountEmiDueListReport extends BaseHook {
                 conditions.push(`a.account_type = '${accountType}'`);
             let reportCondition = '';
             switch (report_type) {
-                case 'duelist':
+                case 'Due List':
                     reportCondition = `MAX(p.DueDate) > '${tillDate}'`;
                     break;
-                case 'time_collapse':
+                case 'Time Collapse':
                     reportCondition = `MAX(p.DueDate) < '${tillDate}'`;
                     break;
                 default:
@@ -43,23 +43,24 @@ export class LACRDANDDSAccountEmiDueListReport extends BaseHook {
             }
             const accountConditions =
                 conditions.length > 0 ? conditions.join(' AND ') : '1=1';
-            let transactionType = '';
+            let transactionType = null;
             if (accountType === 'Recurring') {
-                transactionType = TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT;
+                transactionType = 10;
             } else {
-                transactionType = TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT;
+                transactionType = 20;
             }
             const sql = `
                 SELECT 
+                    a.id,
                     a.AccountNumber,
                     SUM(CASE WHEN p.PaidOn IS NOT NULL AND p.PaidOn <= '${tillDate}' THEN 1 ELSE 0 END) AS paid_premium_count,
                     SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
                     MAX(p.DueDate) AS last_premium,
                     (SELECT MAX(tr.created_at) 
-                        FROM transactions tr 
+                        FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.amountCr > 0 
-                        AND tr.transaction_type IN ('${transactionType}') 
+                        AND tr.transaction_type_id IN ('${transactionType}') 
                     ) AS last_transaction_date,
                     (SELECT p1.Amount 
                         FROM premiums p1 
@@ -72,7 +73,7 @@ export class LACRDANDDSAccountEmiDueListReport extends BaseHook {
                 LEFT JOIN premiums p ON a.id = p.account_id
                 WHERE ${accountConditions} AND a.MaturedStatus = FALSE
                 GROUP BY a.id
-                HAVING ${reportCondition}
+                HAVING ${reportCondition} AND due_premium_count > 0
             `;
 
             const data = await this.sequelize.query(sql, {

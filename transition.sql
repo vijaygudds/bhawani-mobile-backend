@@ -1023,6 +1023,8 @@ Add COLUMN legal_filing_date Date DEFAULT NULL;
 ALTER TABLE accounts_pending
 Add COLUMN bike_surrendered_on Date DEFAULT NULL;
 
+-- 03-6-24
+ALTER TABLE `staffs` ADD `q_role_id` INT NULL DEFAULT '0';
 -- 28-05-24
 UPDATE staffs
 SET password = '123',
@@ -1030,8 +1032,10 @@ role = 'admin'
 WHERE
     is_active = true;
 
--- 03-6-24
-ALTER TABLE `staffs` ADD `q_role_id` INT NULL DEFAULT '0';
-
 -- 04-6-24
 ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
+-- 07-6-24
+-- UPDATE q_roles
+-- SET permission = {"menus":[],"routes":[]},
+-- WHERE
+--     name = 'admin';
