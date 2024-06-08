@@ -5,10 +5,7 @@ import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { MyDate } from 'src/helper/my-date';
-import {
-    TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT,
-    TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
-} from 'src/dto/constants';
+import { TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 
 @Injectable()
 export class LACDDSAccountEmiDueListReport extends BaseHook {
@@ -21,14 +18,12 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
             const tillDate =
                 new MyDate(previousData.fetchOptions['till_date']).toString() +
                 ' 23:59:59';
-            const accountType = previousData.fetchOptions['account_type'];
-            const report_type = previousData.fetchOptions['report_type'];
             const agent_id = previousData.fetchOptions['agent_id'];
+            const report_type = previousData.fetchOptions['report_type'];
 
             const conditions = [];
             if (agent_id) conditions.push(`a.agent_id = ${agent_id}`);
-            if (accountType)
-                conditions.push(`a.account_type = '${accountType}'`);
+
             let reportCondition = '';
             switch (report_type) {
                 case 'Due List':
@@ -41,40 +36,48 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                     reportCondition = '';
                     break;
             }
+            conditions.push('a.DefaultAC = FALSE');
+            conditions.push('a.MaturedStatus = FALSE');
+            conditions.push('a.ActiveStatus = TRUE');
+
             const accountConditions =
                 conditions.length > 0 ? conditions.join(' AND ') : '1=1';
-            const transactionType = 20;
-            // if (accountType === 'Recurring') {
-            //     transactionType = 10;
-            // } else {
-            //     transactionType = 20;
-            // }
+            const transactionType = 10;
             const sql = `
-                SELECT 
+                SELECT
                     a.id,
                     a.AccountNumber,
-                    SUM(CASE WHEN p.PaidOn IS NOT NULL AND p.PaidOn <= '${tillDate}' THEN 1 ELSE 0 END) AS paid_premium_count,
-                    SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
-                    MAX(p.DueDate) AS last_premium,
-                    (SELECT MAX(tr.created_at) 
-                        FROM transaction_row tr 
-                        WHERE tr.account_id = a.id 
-                        AND tr.amountCr > 0 
-                        AND tr.transaction_type_id IN ('${transactionType}') 
-                    ) AS last_transaction_date,
-                    (SELECT p1.Amount 
-                        FROM premiums p1 
-                        WHERE p1.account_id = a.id 
-                        ORDER BY p1.id DESC LIMIT 1
-                    ) AS premium_amount,
-                    SUM(CASE WHEN p.DueDate <= '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN p.Amount ELSE 0 END) AS total
-                FROM 
+                    a.created_at,
+                    (SELECT MAX(tr.created_at) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) AS last_transaction_date,
+                    m.name AS member_name,
+                    m.FatherName,
+                    m.PhoneNos,
+                    -- m.CurrentAddress,
+                    -- m.landmark,
+                    a.Amount AS DailyMonthlyDeposit,
+                    (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) AS total_deposit,
+                    CASE WHEN a.account_type = 'DDS' THEN (DATEDIFF('${tillDate}', a.created_at) + 1) * a.Amount ELSE (DATEDIFF('${tillDate}', a.created_at) + 1) * (a.Amount / 30) END AS total_due_till_date,
+                    CASE 
+                        WHEN 
+                            a.account_type = 'DDS' THEN ((DATEDIFF('${tillDate}', a.created_at) + 1) * a.Amount) - (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) 
+                    ELSE 
+                        (
+                            (
+                            DATEDIFF('${tillDate}', a.created_at) + 1) * (a.Amount / 30)) - (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) END AS due_amount,
+                    am.name AS agent,
+                    am.PhoneNos AS agent_phone,
+                    ag.code_no AS agent_code,
+                    a.scheme_json->>'$.name' AS Scheme
+                FROM
                     accounts a
-                LEFT JOIN premiums p ON a.id = p.account_id
-                WHERE ${accountConditions} AND a.MaturedStatus = FALSE
-                GROUP BY a.id
-                HAVING ${reportCondition} AND due_premium_count > 0
-            `;
+                    LEFT JOIN members m ON a.member_id = m.id
+                    LEFT JOIN agents ag ON a.agent_id = ag.id
+                    LEFT JOIN members am ON ag.member_id = am.id
+                WHERE
+                    ${accountConditions}
+                    `;
+            // HAVING
+            //     ${reportCondition}
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,

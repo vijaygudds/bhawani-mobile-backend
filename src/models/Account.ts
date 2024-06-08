@@ -15,7 +15,7 @@ import Branch from './Branch';
 import Scheme from './Scheme';
 import Staff from './Staff';
 import { Dealer } from './Dealer';
-import { DataTypes } from 'sequelize';
+import { DataTypes, literal } from 'sequelize';
 import Agent from './Agent';
 import Premium from './Premium';
 import { AccountTransactionRow } from './AccountTransactionRow';
@@ -111,6 +111,52 @@ import AccountGuarantors from './AccountGuarantor';
             `(OpeningBalanceCr + CurrentBalanceCr) - (OpeningBalanceDr + CurrentBalanceDr) < 0`,
         ),
     },
+    balanceAsOnDate: (asOnDate: string) => ({
+        attributes: {
+            include: [
+                [
+                    literal(`(
+                        SELECT SUM(tr.amountCr)
+                        FROM transaction_row tr
+                        INNER JOIN transactions t ON t.id = tr.transaction_id
+                        WHERE tr.account_id = accounts.id AND t.created_at < '${asOnDate}'
+                    )`),
+                    'scr',
+                ],
+                [
+                    literal(`(
+                        SELECT SUM(tr.amountDr)
+                        FROM transaction_row tr
+                        INNER JOIN transactions t ON t.id = tr.transaction_id
+                        WHERE tr.account_id = accounts.id AND t.created_at < '${asOnDate}'
+                    )`),
+                    'sdr',
+                ],
+                [
+                    literal(`(
+                        (SELECT COALESCE(SUM(tr.amountCr), 0)
+                        FROM transaction_row tr
+                        INNER JOIN transactions t ON t.id = tr.transaction_id
+                        WHERE tr.account_id = accounts.id AND t.created_at < '${asOnDate}')
+                        +
+                        accounts.OpeningBalanceCr
+                    )`),
+                    'TotalCr',
+                ],
+                [
+                    literal(`(
+                        (SELECT COALESCE(SUM(tr.amountDr), 0)
+                        FROM transaction_row tr
+                        INNER JOIN transactions t ON t.id = tr.transaction_id
+                        WHERE tr.account_id = accounts.id AND t.created_at < '${asOnDate}')
+                        +
+                        accounts.OpeningBalanceDr
+                    )`),
+                    'TotalDr',
+                ],
+            ],
+        },
+    }),
 }))
 @Table({
     tableName: 'accounts',

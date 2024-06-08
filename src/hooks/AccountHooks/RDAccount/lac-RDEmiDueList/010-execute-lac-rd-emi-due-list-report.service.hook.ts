@@ -5,10 +5,6 @@ import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { MyDate } from 'src/helper/my-date';
-import {
-    TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT,
-    TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
-} from 'src/dto/constants';
 
 @Injectable()
 export class LACRDAccountEmiDueListReport extends BaseHook {
@@ -41,6 +37,9 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                     reportCondition = '';
                     break;
             }
+            conditions.push('a.DefaultAC = FALSE');
+            conditions.push('a.MaturedStatus = FALSE');
+            conditions.push('a.ActiveStatus = TRUE');
             const accountConditions =
                 conditions.length > 0 ? conditions.join(' AND ') : '1=1';
             let transactionType = null;
@@ -53,6 +52,13 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                 SELECT 
                     a.id,
                     a.AccountNumber,
+                    a.created_at,
+                    m.name AS member_name,
+                    m.FatherName,
+                    m.PhoneNos,
+                    am.name AS Agent,
+                    ag.AgentCode AS agent_code,
+                    am.PhoneNos AS agent_phone,
                     SUM(CASE WHEN p.PaidOn IS NOT NULL AND p.PaidOn <= '${tillDate}' THEN 1 ELSE 0 END) AS paid_premium_count,
                     SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
                     MAX(p.DueDate) AS last_premium,
@@ -71,6 +77,9 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                 FROM 
                     accounts a
                 LEFT JOIN premiums p ON a.id = p.account_id
+                LEFT JOIN members m ON a.member_id = m.id
+                LEFT JOIN agents ag ON a.agent_id = ag.id
+                LEFT JOIN members am ON ag.member_id = am.id
                 WHERE ${accountConditions} AND a.MaturedStatus = FALSE
                 GROUP BY a.id
                 HAVING ${reportCondition} AND due_premium_count > 0
