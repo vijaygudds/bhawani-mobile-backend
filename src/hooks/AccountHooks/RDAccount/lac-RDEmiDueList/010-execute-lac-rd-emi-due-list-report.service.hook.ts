@@ -11,7 +11,7 @@ import {
 } from 'src/dto/constants';
 
 @Injectable()
-export class LACRDANDDSAccountEmiDueListReport extends BaseHook {
+export class LACRDAccountEmiDueListReport extends BaseHook {
     constructor(private sequelize: Sequelize) {
         super();
     }
