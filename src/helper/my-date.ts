@@ -59,9 +59,28 @@ export class MyDate {
         );
     }
 
+    // daysDifference(date: Date): number {
+    //     return Math.floor(
+    //         (this.date.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
+    //     );
+    // }
     daysDifference(date: Date): number {
+        // Extract year, month, and day from both dates
+        const currentDateOnly = new Date(
+            this.date.getFullYear(),
+            this.date.getMonth(),
+            this.date.getDate(),
+        );
+        const compareDateOnly = new Date(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate(),
+        );
+
+        // Calculate the difference in time and convert it to days
         return Math.floor(
-            (this.date.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
+            (currentDateOnly.getTime() - compareDateOnly.getTime()) /
+                (1000 * 60 * 60 * 24),
         );
     }
 

@@ -79,6 +79,7 @@ export class FDDailyCLosingSetup extends BaseHook {
                 actual_interest DECIMAL(20,3),
                 given_interest DECIMAL(20,3),
                 adjusted_interest DECIMAL(20,3),
+                prov_narration VARCHAR(255),
                 narration VARCHAR(255),
                 PRIMARY KEY (id)
             ) ${engine};`;

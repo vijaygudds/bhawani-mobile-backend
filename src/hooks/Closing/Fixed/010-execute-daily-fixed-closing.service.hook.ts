@@ -109,6 +109,7 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
                 0 as actual_interest,
                 0 as given_interest,
                 0 as adjusted_interest,
+                NULL AS prov_narration,
                 NULL AS narration
             FROM accounts a
             JOIN branches b ON a.branch_id = b.id
@@ -153,34 +154,16 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
             
             -- Step 2: Calculate Interest Provision for Fixed Accounts with yer passed not matured
             
-            UPDATE TempFixedAccountsDailyClosing
-            SET 
-                ProvisionInterest = ROUND(
-                    ((Amount * POW(1 + (Interest / 100), years_passed -1 )) * Interest * interest_days / 36500),
-                    2
-                ),
-                CurrentInterest = ROUND(CurrentInterest + ((Amount * POW(1 + (Interest / 100), years_passed -1 )) * Interest * interest_days / 36500),2), 
-                LastCurrentInterestUpdatedAt = @on_date
-            WHERE on_date = '${onDate}'
-                ;
-            
-                UPDATE TempFixedAccountsDailyClosing
-                    SET fd_previous__post_currentInterest = (
-                            SELECT SUM(tr.amountCr)
-                            FROM transaction_row tr
-                            WHERE tr.account_id = fd_account_id
-                                AND tr.created_at < '${onDate}'
-                                AND tr.transaction_type_id = ${interestPostingTransactionTypeId}
-                        )
-                    WHERE on_date = '${onDate}'; 
-
-            -- Step 3: Update given_interest for accounts which are maturing from transaction row
-
-            UPDATE TempFixedAccountsDailyClosing
-            SET given_interest = (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = fd_account_id
-                AND tr.transaction_type_id = ${interestPostingTransactionTypeId}
-            ) 
-            WHERE is_maturing = 1 AND on_date = '${onDate}';
+            -- UPDATE TempFixedAccountsDailyClosing
+            -- SET 
+            --     ProvisionInterest = ROUND(
+            --         ((Amount * POW(1 + (Interest / 100), years_passed -1 )) * Interest * interest_days / 36500),
+            --         2
+            --     ),
+            --     CurrentInterest = ROUND(CurrentInterest + ((Amount * POW(1 + (Interest / 100), years_passed -1 )) * Interest * interest_days / 36500),2), 
+            --     LastCurrentInterestUpdatedAt = @on_date
+            -- WHERE on_date = '${onDate}'
+            --     ;
 
             -- Step4: Update actual interest for accounts which are maturing from transaction row
             UPDATE TempFixedAccountsDailyClosing
@@ -200,6 +183,69 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
                     ELSE 0
                 END, 0) -- Round to 0 decimal places
             WHERE is_maturing = 1 AND on_date = '${onDate}';
+            
+
+            UPDATE TempFixedAccountsDailyClosing
+                    SET fd_previous__post_currentInterest = (
+                            SELECT SUM(tr.amountCr)
+                            FROM transaction_row tr
+                            WHERE tr.account_id = fd_account_id
+                                AND tr.created_at < '${onDate}'
+                                AND tr.transaction_type_id = ${interestPostingTransactionTypeId}
+                        )
+                    WHERE on_date = '${onDate}';
+
+            UPDATE TempFixedAccountsDailyClosing
+                SET 
+                    ProvisionInterest = ROUND(
+                        CASE
+                            WHEN years_passed > 0 THEN
+                                ((Amount * POW(1 + (Interest / 100), years_passed - 1)) * Interest * interest_days / 36500)
+                            ELSE
+                                ((Amount * Interest * interest_days) / 36500)
+                        END,
+                        3
+                    ),
+                    CurrentInterest = ROUND(
+                        CurrentInterest + 
+                        CASE
+                            WHEN years_passed > 0 THEN
+                                ((Amount * POW(1 + (Interest / 100), years_passed - 1)) * Interest * interest_days / 36500)
+                            ELSE
+                                ((Amount * Interest * interest_days) / 36500)
+                        END,
+                        3
+                    ), 
+                    LastCurrentInterestUpdatedAt = @on_date
+                WHERE on_date = '${onDate}' AND is_maturing = 0;
+            
+                UPDATE TempFixedAccountsDailyClosing
+                SET 
+                    ProvisionInterest = ROUND(
+                                 actual_interest - (fd_previous__post_currentInterest + fd_old_currentInterest)   
+                        ,3
+                    ),
+                    CurrentInterest = ROUND(
+                        CurrentInterest + actual_interest - (fd_previous__post_currentInterest + fd_old_currentInterest) 
+                        
+                        ,3
+                    ), 
+                    LastCurrentInterestUpdatedAt = @on_date
+                WHERE on_date = '${onDate}' AND is_maturing = 1;
+
+
+            
+                 
+
+            -- Step 3: Update given_interest for accounts which are maturing from transaction row
+
+            UPDATE TempFixedAccountsDailyClosing
+            SET given_interest = (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = fd_account_id
+                AND tr.transaction_type_id = ${interestPostingTransactionTypeId}
+            ) 
+            WHERE is_maturing = 1 AND on_date = '${onDate}';
+
+            
 
             -- Step 5: Update adjusted interest for accounts which are maturing from transaction row
             UPDATE TempFixedAccountsDailyClosing
@@ -210,6 +256,10 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
             -- Step 6: Update Interest To Post 
             UPDATE TempFixedAccountsDailyClosing 
             SET InterestToPost = ROUND(CurrentInterest + adjusted_interest,2)
+            WHERE on_date = '${onDate}';
+            
+            UPDATE TempFixedAccountsDailyClosing 
+            SET prov_narration = CONCAT('Interest Provision in FD Account', ' ', fd_AccountNumber)
             WHERE on_date = '${onDate}';
             
             UPDATE TempFixedAccountsDailyClosing 

@@ -103,6 +103,11 @@ export class FDDailyCLosingSetup extends BaseHook {
                                         tableField: 'prov_scheme_sub_type',
                                         type: 'VARCHAR(255)',
                                     },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'prov_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
                                 ],
                             },
                         ],
@@ -187,6 +192,11 @@ export class FDDailyCLosingSetup extends BaseHook {
                                         tableField: 'interest_scheme_sub_type',
                                         type: 'VARCHAR(255)',
                                     },
+                                    {
+                                        transactionRowField: 'Narration',
+                                        tableField: 'prov_narration',
+                                        type: 'VARCHAR(255)',
+                                    },
                                 ],
                             },
                         ],
@@ -215,7 +225,8 @@ export class FDDailyCLosingSetup extends BaseHook {
                         },
                         {
                             transactionField: 'narration',
-                            value: "'Interest Provision in FD Accountttttttttt'",
+                            tableField: 'prov_narration',
+                            type: 'VARCHAR(255)',
                         },
                         {
                             transactionField: 'created_at',

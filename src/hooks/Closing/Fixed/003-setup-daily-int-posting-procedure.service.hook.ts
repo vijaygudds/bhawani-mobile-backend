@@ -32,14 +32,14 @@ export class FDDailyCLosingSetup extends BaseHook {
                                 fieldsMapping: [
                                     {
                                         transactionRowField: 'account_id',
-                                        tableField: 'interest_account_id',
+                                        tableField: 'prov_account_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField:
                                             'transaction_type_id',
                                         tableField:
-                                            'interest_posting_transaction_type_id',
+                                            'interest_provision_transaction_type_id',
                                         type: 'INT',
                                     },
                                     {
@@ -87,27 +87,27 @@ export class FDDailyCLosingSetup extends BaseHook {
                                     },
                                     {
                                         transactionRowField: 'scheme_id',
-                                        tableField: 'interest_scheme_id',
+                                        tableField: 'prov_scheme_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField: 'balance_sheet_id',
-                                        tableField: 'interest_balance_sheet_id',
+                                        tableField: 'prov_balance_sheet_id',
                                         type: 'INT',
                                     },
                                     {
                                         transactionRowField: 'scheme_name',
-                                        tableField: 'interest_scheme_name',
+                                        tableField: 'prov_scheme_name',
                                         type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField: 'scheme_type',
-                                        tableField: 'interest_scheme_type',
+                                        tableField: 'prov_scheme_type',
                                         type: 'VARCHAR(255)',
                                     },
                                     {
                                         transactionRowField: 'scheme_sub_type',
-                                        tableField: 'interest_scheme_sub_type',
+                                        tableField: 'prov_scheme_sub_type',
                                         type: 'VARCHAR(255)',
                                     },
                                 ],
