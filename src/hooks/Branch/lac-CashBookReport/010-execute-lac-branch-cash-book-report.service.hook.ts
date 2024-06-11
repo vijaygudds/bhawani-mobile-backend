@@ -89,21 +89,36 @@ export class LACBranchCASHBookReport extends BaseHook {
             },
         })) as any[];
 
-        // Calculate running balances
+        // Initialize account balances and add opening balance rows
         const accountBalances = {} as any;
+        const resultRows = [] as any[];
 
+        openingBalancesData.forEach((openingBalance) => {
+            const { accountId, OpeningBalanceCr, OpeningBalanceDr } =
+                openingBalance;
+            accountBalances[accountId] = {
+                currentCr: OpeningBalanceCr,
+                currentDr: OpeningBalanceDr,
+                transactions: [],
+            };
+
+            const openingRunningBalance = OpeningBalanceCr - OpeningBalanceDr;
+            resultRows.push({
+                accountId,
+                amountCr: OpeningBalanceCr,
+                amountDr: OpeningBalanceDr,
+                created_at: from_date,
+                runningBalance: openingRunningBalance,
+                narration: 'Opening Balance',
+            });
+        });
+
+        // Calculate running balances and add transactions
         transactionsData.forEach((transaction) => {
             if (!accountBalances[transaction.accountId]) {
-                const openingBalance = openingBalancesData.find(
-                    (ob) => ob.accountId === transaction.accountId,
-                );
                 accountBalances[transaction.accountId] = {
-                    currentCr: openingBalance
-                        ? openingBalance.OpeningBalanceCr
-                        : 0,
-                    currentDr: openingBalance
-                        ? openingBalance.OpeningBalanceDr
-                        : 0,
+                    currentCr: 0,
+                    currentDr: 0,
                     transactions: [],
                 };
             }
@@ -116,7 +131,7 @@ export class LACBranchCASHBookReport extends BaseHook {
                 accountBalances[transaction.accountId].currentCr -
                 accountBalances[transaction.accountId].currentDr;
 
-            accountBalances[transaction.accountId].transactions.push({
+            resultRows.push({
                 ...transaction,
                 runningBalance,
             });
@@ -125,20 +140,8 @@ export class LACBranchCASHBookReport extends BaseHook {
         // Format the final result
         const result = {
             count: transactionsData.length,
-            OpeningBalanceCr: openingBalancesData.reduce(
-                (sum, ob) => sum + ob.OpeningBalanceCr,
-                0,
-            ),
-            OpeningBalanceDr: openingBalancesData.reduce(
-                (sum, ob) => sum + ob.OpeningBalanceDr,
-                0,
-            ),
-            rows: [],
+            rows: resultRows,
         };
-
-        Object.values(accountBalances).forEach((account: any) => {
-            result.rows.push(...account.transactions);
-        });
 
         return result;
     }
