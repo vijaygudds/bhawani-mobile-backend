@@ -96,22 +96,29 @@ export class LACBranchGrowthReport extends BaseHook {
             SELECT 
                 b.id AS branch_id,
                 b.name AS branch_name,
-                SUM(COALESCE(tr.total_Amount_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) AS total_Amount_Cr,
-                SUM(COALESCE(tr.total_Amount_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0)) AS total_Amount_Dr,
+                -- SUM(COALESCE(tr.total_Amount_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) AS total_Amount_Cr,
+                -- SUM(COALESCE(tr.total_Amount_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0)) AS total_Amount_Dr,
                 SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) AS total_PreviousFY_Cr,
                 SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0)) AS total_PreviousFY_Dr,
-                (
-                    SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
-                    SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
-                ) AS PreviousFY_Balance
+                ABS(
+                    (
+                        SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                        SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                    ) 
+                        )  AS Previous_FY_Balance,
+                ABS(
+                    (
+                        SUM(COALESCE(tr.total_Amount_Cr, 0)) - SUM(COALESCE(tr.total_Amount_Dr, 0))
+                    ) 
+                        )  AS Current_FY_Balance
             FROM 
                 branches AS b
             LEFT JOIN (                
                 SELECT 
                     account_id,
                     branch_id,
-                    SUM(CASE WHEN created_at <= '${tillDate}' THEN amountCr ELSE 0 END) AS total_Amount_Cr,
-                    SUM(CASE WHEN created_at <= '${tillDate}' THEN amountDr ELSE 0 END) AS total_Amount_Dr,
+                    SUM(CASE WHEN created_at <= '${tillDate}' AND created_at >= '${financialYearStartDate}' THEN amountCr ELSE 0 END) AS total_Amount_Cr,
+                    SUM(CASE WHEN created_at <= '${tillDate}' AND created_at >= '${financialYearStartDate}' THEN amountDr ELSE 0 END) AS total_Amount_Dr,
                     SUM(CASE WHEN created_at <= '${previousFinancialYearEndDate}' THEN amountCr ELSE 0 END) AS total_PreviousFY_Cr,
                     SUM(CASE WHEN created_at <= '${previousFinancialYearEndDate}' THEN amountDr ELSE 0 END) AS total_PreviousFY_Dr
             FROM 
@@ -125,7 +132,7 @@ export class LACBranchGrowthReport extends BaseHook {
         GROUP BY 
             b.id
         HAVING 
-            PreviousFY_Balance <> 0
+            Previous_FY_Balance <> 0
         `;
 
             const data = await this.sequelize.query(sql, {
