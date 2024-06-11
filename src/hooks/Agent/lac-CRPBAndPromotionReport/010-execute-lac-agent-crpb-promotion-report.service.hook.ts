@@ -121,7 +121,10 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
             SELECT 
                 ag.id,
                 ag.AccountNumber,
+                ag.code_no,
+                (SELECT name FROM cadres WHERE cadres.id = ag.cadre_id) AS cadre_name,
                 (SELECT name FROM members WHERE members.id = ag.member_id) AS member_name,
+                (SELECT PhoneNos FROM members WHERE members.id = ag.member_id) AS PhoneNos,
                 (
                     SELECT SUM(accounts.scheme_json->>'$.CRPB' * accounts.Amount / 100)
                     FROM accounts
@@ -147,6 +150,7 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
                     AND accounts.scheme_type IN ('DDS', 'FixedAndMis', 'Recurring')
                 ) AS selfBusiness
             FROM agents AS ag
+            
             WHERE 1=1
             ${agentCondition}
             ${branchCondition}
