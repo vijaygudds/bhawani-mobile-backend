@@ -67,6 +67,7 @@ export class LACBranchCASHBookReport extends BaseHook {
                 tr.amountCr,
                 tr.amountDr,
                 tr.created_at,
+                tr.transaction_id,
                 t.voucher_no,
                 t.narration
             FROM
