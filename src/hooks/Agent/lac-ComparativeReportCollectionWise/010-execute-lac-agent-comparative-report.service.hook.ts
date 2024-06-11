@@ -27,12 +27,12 @@ export class LACAgentComparativeReport extends BaseHook {
 
             if (!account_type) {
                 accountTransactionType = {
-                    RD: 10,
+                    Recurring: 10,
                     DDS: 20,
                 };
             } else if (account_type === 'Recurring') {
                 accountTransactionType = {
-                    RD: 10,
+                    Recurring: 10,
                 };
             } else if (account_type === 'DDS') {
                 accountTransactionType = {
@@ -70,7 +70,7 @@ export class LACAgentComparativeReport extends BaseHook {
             const fields = Object.entries(accountTransactionType)
                 .map(
                     ([key, tr_type]) => `
-                    SUM(CASE WHEN tr.transaction_type_id = ${tr_type} THEN tr.amountCr ELSE 0 END) AS ${key}_amount_compared,
+                    SUM(CASE WHEN tr.transaction_type_id = ${tr_type} THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
                     COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} THEN a.id ELSE NULL END) AS ${key}_accounts_count
                 `,
                 )
