@@ -411,6 +411,7 @@ export const sequelizeModelArray = [
         BhawaniQnatkControllerService,
         ShareService,
         EventsGateway,
+        SmsService,
     ],
 })
 export class AppModule {}

@@ -4,10 +4,15 @@ import { QueryTypes } from 'sequelize';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import { BhawaniConfig } from 'src/models/BhawaniConfig';
 
 @Injectable()
 export class LACAgentComparativeReport extends BaseHook {
-    constructor(private sequelize: Sequelize) {
+    constructor(
+        @InjectModel(BhawaniConfig) private configModel: typeof BhawaniConfig,
+        private sequelize: Sequelize,
+    ) {
         super();
     }
 
@@ -22,66 +27,90 @@ export class LACAgentComparativeReport extends BaseHook {
         const dealer_id = previousData.fetchOptions['agent_id'];
         console.log('Agent', account_type);
         // throw new Error('aegnt collection not found');
-        if (report_type === 'collection') {
-            let accountTransactionType: { [key: string]: number };
+        let accountTransactionType: { [key: string]: number };
+        const loanAccountTypes = await this.configModel.findAll({
+            attributes: ['config_value'],
+            where: { config_key: 'ACCOUNT_TYPE' },
+        });
 
-            // if (!account_type) {
-            //     accountTransactionType = {
-            //         Recurring: 10,
-            //         DDS: 20,
-            //     };
-            // } else if (account_type === 'Recurring') {
-            //     accountTransactionType = {
-            //         Recurring: 10,
-            //     };
-            // } else if (account_type === 'DDS') {
-            //     accountTransactionType = {
-            //         DDS: 20,
-            //     };
-            // }
+        const loanType = loanAccountTypes.flatMap((config) => {
+            if (Array.isArray(config.config_value)) {
+                return config.config_value.map(
+                    (item: { value: string }) => item.value,
+                );
+            } else {
+                console.error(
+                    'config_value is not an array:',
+                    config.config_value,
+                );
+                return [];
+            }
+        });
+        const conditions = [];
+        let filedType = [];
+        if (account_type === 'All') {
+            filedType = loanType;
+        } else if (typeof account_type === 'string') {
+            filedType = [account_type];
+        }
+        const filedTypeList = filedType.map((type) => `'${type}'`).join(',');
+        conditions.push(`a.account_type IN (${filedTypeList})`);
+        // if (!account_type) {
+        //     accountTransactionType = {
+        //         Recurring: 10,
+        //         DDS: 20,
+        //     };
+        // } else if (account_type === 'Recurring') {
+        //     accountTransactionType = {
+        //         Recurring: 10,
+        //     };
+        // } else if (account_type === 'DDS') {
+        //     accountTransactionType = {
+        //         DDS: 20,
+        //     };
+        // }
 
-            const accountConditions = `
+        const accountConditions = `
                 ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
                 ${dealer_id ? `AND a.dealer_id = ${dealer_id}` : ''}
                 ${ActiveStatus ? `AND a.ActiveStatus = '${ActiveStatus}'` : ''}
-                ${account_type ? `AND a.account_type = '${account_type}'` : ''}
             `;
 
-            // const sql = `
-            //     SELECT
-            //         ag.code_no,
-            //         ag.AccountNumber,
-            //         SUM(CASE WHEN tr.transaction_type_id = ${accountTransactionType.RD} THEN tr.amountCr ELSE 0 END) AS RD_amount_compared,
-            //         COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${accountTransactionType.RD} THEN a.id ELSE NULL END) AS RD_accounts_count,
-            //         SUM(CASE WHEN tr.transaction_type_id = ${accountTransactionType.DDS} THEN tr.amountCr ELSE 0 END) AS DDS_amount_compared,
-            //         COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${accountTransactionType.DDS} THEN a.id ELSE NULL END) AS DDS_accounts_count
-            //     FROM
-            //         agents AS ag
-            //     LEFT JOIN accounts a ON ag.id = a.agent_id
-            //     LEFT JOIN transactions at ON a.id = at.reference_id
-            //     LEFT JOIN transaction_row tr ON at.id = tr.transaction_id
-            //     WHERE
-            //         tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-            //         ${accountConditions}
-            //     GROUP BY
-            //         ag.id
-            //     HAVING
-            //         RD_accounts_count > 0 OR DDS_accounts_count > 0
-            // `;
-            const fields = Object.entries(accountTransactionType)
-                .map(
-                    ([key, tr_type]) => `
+        // const sql = `
+        //     SELECT
+        //         ag.code_no,
+        //         ag.AccountNumber,
+        //         SUM(CASE WHEN tr.transaction_type_id = ${accountTransactionType.RD} THEN tr.amountCr ELSE 0 END) AS RD_amount_compared,
+        //         COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${accountTransactionType.RD} THEN a.id ELSE NULL END) AS RD_accounts_count,
+        //         SUM(CASE WHEN tr.transaction_type_id = ${accountTransactionType.DDS} THEN tr.amountCr ELSE 0 END) AS DDS_amount_compared,
+        //         COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${accountTransactionType.DDS} THEN a.id ELSE NULL END) AS DDS_accounts_count
+        //     FROM
+        //         agents AS ag
+        //     LEFT JOIN accounts a ON ag.id = a.agent_id
+        //     LEFT JOIN transactions at ON a.id = at.reference_id
+        //     LEFT JOIN transaction_row tr ON at.id = tr.transaction_id
+        //     WHERE
+        //         tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+        //         ${accountConditions}
+        //     GROUP BY
+        //         ag.id
+        //     HAVING
+        //         RD_accounts_count > 0 OR DDS_accounts_count > 0
+        // `;
+        const fields = Object.entries(accountTransactionType)
+            .map(
+                ([key, tr_type]) => `
                     SUM(CASE WHEN tr.transaction_type_id = ${tr_type} THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
                     COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} THEN a.id ELSE NULL END) AS ${key}_accounts_count
                 `,
-                )
-                .join(', ');
+            )
+            .join(', ');
 
-            const havingConditions = Object.keys(accountTransactionType)
-                .map((key) => `${key}_accounts_count > 0`)
-                .join(' OR ');
+        const havingConditions = Object.keys(accountTransactionType)
+            .map((key) => `${key}_accounts_count > 0`)
+            .join(' OR ');
 
-            const sql = `
+        const sql = `
                 SELECT 
                     ag.code_no,
                     ag.AccountNumber,
@@ -100,15 +129,14 @@ export class LACAgentComparativeReport extends BaseHook {
                     ${havingConditions}
             `;
 
-            const data = await this.sequelize.query(sql, {
-                type: QueryTypes.SELECT,
-            });
+        const data = await this.sequelize.query(sql, {
+            type: QueryTypes.SELECT,
+        });
 
-            return {
-                count: data.length,
-                rows: data,
-            };
-        }
+        return {
+            count: data.length,
+            rows: data,
+        };
         return previousData;
     }
 }

@@ -2,15 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs'; // Assuming you're using ConfigModule for configuration
+import { InjectModel } from '@nestjs/sequelize';
+import { Member } from 'src/models/Member';
 
 @Injectable()
 export class SmsService {
     constructor(
+        @InjectModel(Member) private memberModel: typeof Member,
         private httpService: HttpService,
         private configService: ConfigService, // Use ConfigService to access application config
     ) {}
 
-    async sendMessage(no: string, msg: string): Promise<any> {
+    async sendMessage(
+        no: string,
+        msg: string,
+        templateId: number,
+    ): Promise<any> {
         const sendSms = this.configService.get<boolean>('SEND_SMS', true);
         if (!sendSms) {
             console.log(`${no} ${msg}`);
@@ -18,13 +25,17 @@ export class SmsService {
         }
 
         const msgEncoded = encodeURIComponent(msg);
-        const password = encodeURIComponent(
-            this.configService.get<string>('SMS_PASSWORD'),
-        );
         const user = this.configService.get<string>('SMS_USER');
         const senderId = this.configService.get<string>('SMS_SENDER_ID');
+        const apiKey = this.configService.get<string>('SMS_API_KEY');
 
-        const url = `http://cloud.smsindiahub.in/vendorsms/pushsms.aspx?user=${user}&password=${password}&msisdn=${no}&sid=${senderId}&msg=${msgEncoded}&fl=0&gwid=2`;
+        console.log('msgEncoded >>>>.', msgEncoded);
+        console.log('user..... ', user);
+        console.log('senderID..... ', senderId);
+        console.log('apiKey..... ', apiKey);
+
+        // const url = `http://cloud.smsindiahub.in/vendorsms/pushsms.aspx?user=${user}&password=${password}&msisdn=${no}&sid=${senderId}&msg=${msgEncoded}&fl=0&gwid=2`;
+        const url = `http://sms.stewindia.com/sms-panel/api/http/index.php?username=${user}&apikey=${apiKey}&apirequest=Text&sender=${senderId}&mobile=${no}&message=${msgEncoded}&route=TRANS&TemplateID=${templateId}&format=JSON`;
 
         // Using HttpService to make the GET request
         try {
@@ -34,6 +45,26 @@ export class SmsService {
             // Handle error
             console.error(error);
             throw new Error('Failed to send SMS');
+        }
+    }
+
+    async sendMessageToMember(
+        memberId: number,
+        msg: string,
+        templateId: number,
+    ): Promise<any> {
+        const member = await this.memberModel.findOne({
+            where: { id: memberId },
+        });
+        if (member) {
+            const mobileNo = member.PhoneNos.split(',')[0];
+
+            const sms = this.sendMessage(mobileNo, msg, templateId);
+            console.log('sms APu ', sms);
+            // throw new Error('sms ');
+            return sms;
+        } else {
+            throw new Error('Member not found');
         }
     }
 }

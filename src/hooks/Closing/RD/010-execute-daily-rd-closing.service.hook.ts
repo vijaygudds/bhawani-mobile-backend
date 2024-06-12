@@ -174,7 +174,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
                 WHEN a.scheme_json->>'$.PremiumMode' = 'null' THEN NULL
                 ELSE a.scheme_json->>'$.PremiumMode'
             END AS premium_mode,
-            DATE_ADD(DATE(a.created_at), INTERVAL a.scheme_json->>'$.MaturityPeriod' MONTH)  <= '${onDate}' AS matured_status,
+            DATE_ADD(DATE(a.created_at), INTERVAL a.scheme_json->>'$.MaturityPeriod' MONTH)  <= DATE_ADD('${onDate}', INTERVAL 1 DAY) AS matured_status,
             0 as previously_paid_interest,
             a.Amount as Amount,
             a.maturity_date as maturity_date,
@@ -319,7 +319,9 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
 
         await this.sequelize.query(
             `
-            UPDATE TempRDDailyClosing trc SET trc.interest_due = ROUND(trc.interest - trc.previously_paid_interest, 0) WHERE trc.on_date = '${onDate}';
+            UPDATE TempRDDailyClosing trc SET trc.interest = ROUND( trc.interest, 0 ) WHERE trc.on_date = '${onDate}' AND trc.matured_status = TRUE;
+            
+            UPDATE TempRDDailyClosing trc SET trc.interest_due = trc.interest - trc.previously_paid_interest WHERE trc.on_date = '${onDate}';
             
             UPDATE TempRDDailyClosing trc
             SET 
