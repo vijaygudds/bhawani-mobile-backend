@@ -187,13 +187,18 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
 
             UPDATE TempFixedAccountsDailyClosing
                     SET fd_previous__post_currentInterest = (
-                            SELECT SUM(tr.amountCr)
-                            FROM transaction_row tr
-                            WHERE tr.account_id = fd_account_id
-                                AND tr.created_at < '${onDate}'
-                                AND tr.transaction_type_id = ${interestPostingTransactionTypeId}
+                        SELECT SUM(tr.amountCr)
+                        FROM transaction_row tr
+                        WHERE tr.account_id = fd_account_id
+                        AND tr.created_at < '${onDate}'
+                        AND tr.transaction_type_id = ${interestPostingTransactionTypeId}
                         )
-                    WHERE on_date = '${onDate}';
+                        WHERE on_date = '${onDate}';
+                        
+            UPDATE TempFixedAccountsDailyClosing
+                    SET fd_previous__post_currentInterest = 0
+
+                WHERE on_date = '${onDate}' AND fd_previous__post_currentInterest is null;
 
             UPDATE TempFixedAccountsDailyClosing
                 SET 
@@ -245,7 +250,9 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
             ) 
             WHERE is_maturing = 1 AND on_date = '${onDate}';
 
-            
+            UPDATE TempFixedAccountsDailyClosing
+                    SET given_interest = 0
+                WHERE on_date = '${onDate}' AND is_maturing = 1 AND given_interest is null;
 
             -- Step 5: Update adjusted interest for accounts which are maturing from transaction row
             UPDATE TempFixedAccountsDailyClosing
