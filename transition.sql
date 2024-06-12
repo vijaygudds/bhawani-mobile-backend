@@ -19,6 +19,8 @@ SET
 WHERE
     type = 'MIS';
 
+UPDATE schemes SET mis_interest_posting = 'Quarterly' WHERE id IN (1588,1598);    
+
 UPDATE `accounts`
 SET
     `created_at` = '2011-02-05 11:23:25'
