@@ -30,13 +30,14 @@ export class SaveDocFileForAccountDocumentOnAssociate extends BaseHook {
             /[^a-zA-Z0-9]/g,
             '',
         );
-
+        console.log('previousData.data', previousData.data);
         const filePath = await this.fileService.uploadFile(
             `uploads/${previousData.data.id_field}/${previousData.data.id_value}`,
             sanitizedDocumentName,
             previousData.files[0],
         );
-
+        console.log('filePath', filePath);
+        // throw new Error('sanitizedDocumentName');
         previousData.modelInstance.doc_image = filePath;
         await previousData.modelInstance.save({ transaction });
 

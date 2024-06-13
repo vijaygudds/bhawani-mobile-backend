@@ -25,7 +25,7 @@ export class CheckExistingDocumentOnAccount extends BaseHook {
         // await this.validateData(previousData.data, SMAccountDataDTO);
         const existing_documentAndOnAccount = await this.documentModel.findOne({
             where: {
-                accounts_id: previousData.data.id_value,
+                [previousData.data.id_field]: previousData.data.id_value,
                 documents_id: previousData.data.documents_id,
             },
             include: [

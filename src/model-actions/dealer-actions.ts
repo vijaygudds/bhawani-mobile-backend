@@ -54,7 +54,7 @@ export const DealerActions: ActionListDTO = {
         },
 
         condition: {
-            is_active: true,
+            ActiveStatus: true,
         },
         returnModel: false,
     },
@@ -75,7 +75,7 @@ export const DealerActions: ActionListDTO = {
         },
 
         condition: {
-            is_active: true,
+            ActiveStatus: false,
         },
         returnModel: false,
     },

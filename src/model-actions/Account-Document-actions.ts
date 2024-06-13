@@ -79,4 +79,22 @@ export const AccountDocumentsActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Remove Document for related Entity?',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Entity Documents?',
+            message: 'Are You sure do you want to remove  this document ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 };

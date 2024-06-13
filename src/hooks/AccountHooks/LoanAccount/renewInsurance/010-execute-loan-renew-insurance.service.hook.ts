@@ -3,7 +3,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { AfterActionExecuteParams } from 'src/qnatk/src/dto/Hooks.dto';
 import { TransactionService } from '../../../../transaction/transaction.service';
 import { AccountService } from '../../../../account/account.service';
-import { Transaction } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
 import { UserDTO } from 'src/dto/user-token.dto';
@@ -44,7 +44,7 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
             'Loan Member Insurance => previousData => ',
             previousData.data,
         );
-
+        // throw new Error('Invalid');
         const { renewAccounts } = previousData.data;
         console.log('renewAccounts===>', renewAccounts);
         const memberInsuranceIds = [];
@@ -75,29 +75,31 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
                     insurance_duration: previousData.data.insurance_duration,
                     narration: previousData.data.narration,
                     next_insurance_due_date: nextInsuranceDueDate,
+                    is_renew: 0,
                 },
                 { transaction },
             );
             console.log('memberInsurance===>', record.memberInsurance);
-            memberInsuranceIds.push(record.memberInsurance[0].id);
+            if (record.memberInsurance[0]) {
+                memberInsuranceIds.push(record.memberInsurance[0].id);
+            }
 
             console.log(
                 'memberInsuranceIdscdsjfdhfjkd ===>',
                 memberInsuranceIds,
             );
         }
-        if (memberInsuranceIds.length > 0) {
-            // throw new Error(`In Member Insunrace`);
-            await MemberInsurance.update(
-                { is_renew: 1 },
-                {
-                    where: {
-                        id: memberInsuranceIds,
+        await MemberInsurance.update(
+            { is_renew: 1 }, // Set the is_renew field to 1
+            {
+                where: {
+                    id: {
+                        [Op.in]: memberInsuranceIds, // Use Sequelize's IN operator
                     },
-                    transaction,
                 },
-            );
-        }
+                transaction, // Pass the transaction object
+            },
+        );
         // throw new Error(`Loan Member`);
 
         return previousData;

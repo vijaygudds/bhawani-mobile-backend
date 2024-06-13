@@ -2,6 +2,7 @@
 /dist
 /node_modules
 /public/uploads
+/production/uploads
 
 # Logs
 logs

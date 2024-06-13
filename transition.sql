@@ -1041,3 +1041,7 @@ ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
 -- SET permission = {"menus":[],"routes":[]},
 -- WHERE
 --     name = 'admin';
+-- 13-06-24
+UPDATE members
+SET CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
+WHERE CurrentAddress_Json IS NULL;

@@ -31,7 +31,19 @@ export class AccountDocumentsDataDTO {
     Description: string;
     @IsNumber()
     @IsOptional()
-    accounts_id: string;
+    accounts_id: number;
+    @IsNumber()
+    @IsOptional()
+    agent_id: number;
+    @IsNumber()
+    @IsOptional()
+    member_id: number;
+    @IsNumber()
+    @IsOptional()
+    dealer_id: number;
+    @IsNumber()
+    @IsOptional()
+    agentguarantor_id: number;
 
     @IsString()
     @IsNotEmpty()

@@ -26,6 +26,8 @@ export class CheckExistingDocumentOnAccountEdit extends BaseHook {
         console.log('edit document previousData', previousData.data);
         // Fetch the existing document for comparison
         // Fetch the existing document entry for comparison
+        // Convert documents_id to number if it's a string
+        const documentsId = Number(previousData.data.documents_id);
         const existingDocumentEntry = await this.documentModel.findOne({
             where: {
                 id: previousData.data.id, // Assuming `id` is the primary key for the AccountDocuments entry
@@ -36,14 +38,16 @@ export class CheckExistingDocumentOnAccountEdit extends BaseHook {
         // console.log('existing doc id ', existingDocumentEntry);
         // throw new Error('existing');
         // Check if the document exists and if the IDs are different
-        if (
-            existingDocumentEntry.documents_id !==
-            previousData.data.documents_id
-        ) {
+        if (existingDocumentEntry.documents_id !== documentsId) {
+            console.log(
+                'existing===... ',
+                typeof previousData.data.documents_id,
+            );
             const existingDocumentWithSameId = await this.documentModel.findOne(
                 {
                     where: {
-                        accounts_id: previousData.data.accounts_id,
+                        [previousData.data.id_field]:
+                            previousData.data.id_value,
                         documents_id: previousData.data.documents_id,
                     },
                     include: [

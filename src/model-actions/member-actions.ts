@@ -77,6 +77,27 @@ export const MemberActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    activate: {
+        name: 'activate',
+        label: 'Activate',
+        icon: 'published',
+        description:
+            'Active a member, so he open any new account, old accounts will keep working',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Activate Member?',
+            message: 'Are you sure you want to Activate this member?',
+            okLabel: 'Activate',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            is_active: false,
+        },
+        returnModel: false,
+    },
     markDeath: {
         name: 'markDeath',
         label: 'Mark Death',

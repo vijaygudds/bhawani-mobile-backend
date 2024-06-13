@@ -10,7 +10,7 @@ async function bootstrap() {
     app.useBodyParser('json', { limit: '50mb' });
     app.enableCors();
     app.useGlobalPipes(new ValidationPipe({ transform: true }));
-    app.useStaticAssets(join(__dirname, '..', 'public'));
+    app.useStaticAssets(join(__dirname, '..', 'production'));
 
     const swaggerConfig = new DocumentBuilder()
         .setTitle('Currently in GetUser Module')
