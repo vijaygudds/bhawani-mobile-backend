@@ -55,25 +55,22 @@ export const BankActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
-    activate: {
-        name: 'activate',
-        label: 'Activate',
+    delete: {
+        name: 'delete',
+        label: 'Delete',
         icon: 'unpublished',
-        description:
-            'Activate a staff, so he cannot open any new account, old accounts will keep working',
+        description: 'Delete Bank',
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Staff?',
-            message: 'Are you sure you want to deactivate this member?',
+            title: 'Delete Bank ?',
+            message: 'Are you sure you want to Delete Bank ?',
             okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
 };
