@@ -33,9 +33,7 @@ export const SupplierActions: ActionListDTO = {
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
     deactivate: {
@@ -74,25 +72,25 @@ export const SupplierActions: ActionListDTO = {
         },
 
         condition: {
-            is_active: true,
+            is_active: false,
         },
         returnModel: false,
     },
-    purchase: {
-        name: 'purchase',
-        label: 'Purchase',
-        icon: 'add',
-        description: 'Deposit amount in Account',
-        mode: 'SingleRecord',
-        loadBy: 'id',
-        ui: {
-            mode: 'form',
-            title: 'Deposit Amount',
-            message: 'Deposit Amount in Account ?',
-            cancelLabel: 'Cancel',
-            okLabel: 'Deposit',
-        },
-        returnModel: false,
-        condition: {},
-    },
+    // purchase: {
+    //     name: 'purchase',
+    //     label: 'Purchase',
+    //     icon: 'add',
+    //     description: 'Deposit amount in Account',
+    //     mode: 'SingleRecord',
+    //     loadBy: 'id',
+    //     ui: {
+    //         mode: 'form',
+    //         title: 'Deposit Amount',
+    //         message: 'Deposit Amount in Account ?',
+    //         cancelLabel: 'Cancel',
+    //         okLabel: 'Deposit',
+    //     },
+    //     returnModel: false,
+    //     condition: {},
+    // },
 };

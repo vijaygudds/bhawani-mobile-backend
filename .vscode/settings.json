@@ -2,5 +2,8 @@
     "cSpell.words": [
         "Duepenality",
         "Transactiontype"
-    ]
+    ],
+    "files.watcherExclude": {
+        "**/node_modules/**": true
+    }
 }
