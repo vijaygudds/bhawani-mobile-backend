@@ -1,6 +1,28 @@
 import { ActionDTO, ActionListDTO } from '../qnatk/src';
 
 export const ClosingActions: ActionListDTO = {
+    allClosing: {
+        name: 'allClosing',
+        mode: 'NoRecord',
+        // baseModel: 'Branch',
+        label: 'Close All Branches',
+        icon: 'add',
+        iconColor: 'red',
+        description: 'Perform Closing',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Perform closing for this branch',
+            message: '...',
+            okLabel: 'Do Closing',
+            cancelLabel: 'Cancel',
+        },
+        condition: {
+            closing: 'MANUAL',
+        },
+
+        returnModel: false,
+    },
     closing: {
         name: 'closing',
         mode: 'SingleRecord',

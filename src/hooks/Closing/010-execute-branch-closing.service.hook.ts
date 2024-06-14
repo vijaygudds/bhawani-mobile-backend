@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ActionExecuteParams, Hook } from '../../qnatk/src';
-import { Transaction } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import Closing from '../../models/Closing';
 import { UserDTO } from '../../dto/user-token.dto';
 import { BranchClosingDTO } from './closing-branch.dto';
@@ -14,11 +14,15 @@ import { BhawaniQnatkControllerService } from '../../bhawani-qnatk-controller.se
 import { EventsGateway } from '../../events/events.gateway';
 import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransaction } from 'src/models/AccountTransaction';
+import Branch from 'src/models/Branch';
 
 @Hook(HookNames.BRANCH_CLOSING)
 @Injectable()
-export class TODO extends BaseHook {
-    priority = 1;
+export class BranchClosingHook extends BaseHook {
+    public totalDaysClosed = 0;
+    public totalMonthsClosed = 0;
+    public totalHalfYearsClosed = 0;
+    public totalYearsClosed = 0;
 
     constructor(
         private helperService: HelperService,
@@ -38,202 +42,35 @@ export class TODO extends BaseHook {
     ): Promise<any> {
         const closingStart = new Date().getTime();
 
-        let totalDaysClosed = 0;
-        let totalMonthsClosed = 0;
-        let totalHalfYearsClosed = 0;
-        let totalYearsClosed = 0;
-
         const lastTransactionId = (
             await this.accountTransactionModel.findOne({
                 order: [['id', 'DESC']],
             })
         ).id;
 
-        const branchLastClosingDate = this.helperService.dateSystem(
-            previousData.data.daily,
-        );
-        const todayDate = this.helperService.dateSystem(
-            previousData.user.workingDate.getDate(),
-        );
-
-        const daysDiff = todayDate.daysDifference(
-            branchLastClosingDate.getDate(),
-        );
-
-        if (daysDiff < 1) {
-            throw new ValidationException({
-                [todayDate.toString()]: ['Branch already closed for today'],
-            });
+        const where = {
+            closing: { [Op.ne]: 'OFF' },
+        };
+        if (previousData.data.id) {
+            where['id'] = previousData.data.id;
         }
 
-        console.log(
-            `today is ${todayDate.toString()} and last closing date is ${branchLastClosingDate.toString()} and days diff is ${daysDiff}`,
-        );
+        const closingsModels = await this.closingModel.findAll({
+            where,
+            include: [
+                {
+                    model: Branch,
+                    as: 'branch',
+                    where: {
+                        PerformClosings: true,
+                    },
+                },
+            ],
+            transaction,
+        });
 
-        const closingAccounts = [
-            'DDS',
-            'Default',
-            'FD',
-            'Loan',
-            'MIS',
-            'RD',
-            'Saving',
-            // 'Current',
-            'General',
-        ];
-
-        for (let i = 1; i <= daysDiff; i++) {
-            const date = branchLastClosingDate.addDays(i);
-            totalDaysClosed++;
-            this.eventsGateway.sendClosingEvent(
-                'Branch Closing [Daily] ' + date.toString(),
-            );
-
-            const closingData: ClosingDailyDTO = {
-                id: previousData.data.id, //closing id
-                branch_id: previousData.data.branch.id,
-                closing_date: date.toString() + ' 23:59:59',
-            };
-
-            const branchClosing = await this.closingModel.findOne({
-                where: { branch_id: closingData.branch_id },
-                transaction,
-            });
-
-            for (const closing of closingAccounts) {
-                // start recording time to check later how much time it took to execute this hook
-                const start = new Date().getTime();
-                console.log('daily closing', date.toString(), closing);
-                await this.qnatkControllerService.executeAction<UserDTO>(
-                    'Closing',
-                    closing + 'DailyClosing',
-                    closingData,
-                    previousData.user,
-                    false,
-                    transaction,
-                );
-                const end = new Date().getTime();
-
-                this.eventsGateway.sendClosingEvent(
-                    `|--- ${closing} Done in ${(end - start) / 1000} seconds`,
-                );
-
-                console.log('time taken to execute this hook => ', end - start);
-            }
-
-            branchClosing.daily = closingData.closing_date;
-            await branchClosing.save({ transaction });
-
-            // if date is last day of month then do monthly closing
-            if (date.isLastDayOfMonth()) {
-                totalMonthsClosed++;
-                this.eventsGateway.sendClosingEvent(
-                    'Branch Closing [Monthly] ' + date.toString(),
-                );
-                for (const closing of closingAccounts) {
-                    const start = new Date().getTime();
-
-                    console.log('== monthly closing', date.toString(), closing);
-                    await this.qnatkControllerService.executeAction<UserDTO>(
-                        'Closing',
-                        closing + 'MonthlyClosing',
-                        closingData,
-                        previousData.user,
-                        false,
-                        transaction,
-                    );
-                    const end = new Date().getTime();
-                    this.eventsGateway.sendClosingEvent(
-                        `|--- ${closing} Done in ${
-                            (end - start) / 1000
-                        } seconds`,
-                    );
-
-                    console.log(
-                        '== time taken to execute this hook => ',
-                        end - start,
-                    );
-                }
-
-                branchClosing.monthly = closingData.closing_date;
-                await branchClosing.save({ transaction });
-            }
-
-            if (date.isHalfYearDone()) {
-                totalHalfYearsClosed++;
-                this.eventsGateway.sendClosingEvent(
-                    'Branch Closing [Half Yearly] ' + date.toString(),
-                );
-                for (const closing of closingAccounts) {
-                    const start = new Date().getTime();
-
-                    console.log(
-                        '==== half yearly closing',
-                        date.toString(),
-                        closing,
-                    );
-                    await this.qnatkControllerService.executeAction<UserDTO>(
-                        'Closing',
-                        closing + 'HalfYearlyClosing',
-                        closingData,
-                        previousData.user,
-                        false,
-                        transaction,
-                    );
-                    const end = new Date().getTime();
-                    this.eventsGateway.sendClosingEvent(
-                        `|--- ${closing} Done in ${
-                            (end - start) / 1000
-                        } seconds`,
-                    );
-
-                    console.log(
-                        '==== time taken to execute this hook => ',
-                        end - start,
-                    );
-                }
-
-                branchClosing.halfyearly = closingData.closing_date;
-                await branchClosing.save({ transaction });
-            }
-
-            if (date.isFinancialYearEnd()) {
-                totalYearsClosed++;
-                this.eventsGateway.sendClosingEvent(
-                    'Branch Closing [Yearly] ' + date.toString(),
-                );
-                for (const closing of closingAccounts) {
-                    const start = new Date().getTime();
-
-                    console.log(
-                        '====== financial year closing',
-                        date.toString(),
-                        closing,
-                    );
-                    await this.qnatkControllerService.executeAction<UserDTO>(
-                        'Closing',
-                        closing + 'YearlyClosing',
-                        closingData,
-                        previousData.user,
-                        false,
-                        transaction,
-                    );
-                    const end = new Date().getTime();
-                    this.eventsGateway.sendClosingEvent(
-                        `|--- ${closing} Done in ${
-                            (end - start) / 1000
-                        } seconds`,
-                    );
-
-                    console.log(
-                        '====== time taken to execute this hook => ',
-                        end - start,
-                    );
-                }
-
-                branchClosing.yearly = closingData.closing_date;
-                await branchClosing.save({ transaction });
-            }
+        for (const closing of closingsModels) {
+            await this.doClosing(closing, previousData, transaction);
         }
 
         if (previousData.data.dry_run) {
@@ -373,13 +210,13 @@ export class TODO extends BaseHook {
                 'Dry Closing completed in ' +
                     (closingEnd - closingStart) / 1000 +
                     ' seconds, Total Days Closed: ' +
-                    totalDaysClosed +
+                    this.totalDaysClosed +
                     ', Total Months Closed: ' +
-                    totalMonthsClosed +
+                    this.totalMonthsClosed +
                     ', Total Half Years Closed: ' +
-                    totalHalfYearsClosed +
+                    this.totalHalfYearsClosed +
                     ', Total Years Closed: ' +
-                    totalYearsClosed,
+                    this.totalYearsClosed,
             );
 
             throw new ValidationException({
@@ -390,9 +227,215 @@ export class TODO extends BaseHook {
         const closingEnd = new Date().getTime();
 
         this.eventsGateway.sendClosingEvent(
+            'Closing completed in ' +
+                (closingEnd - closingStart) / 1000 +
+                ' seconds, Total Days Closed: ' +
+                this.totalDaysClosed +
+                ', Total Months Closed: ' +
+                this.totalMonthsClosed +
+                ', Total Half Years Closed: ' +
+                this.totalHalfYearsClosed +
+                ', Total Years Closed: ' +
+                this.totalYearsClosed,
+        );
+
+        this.eventsGateway.sendClosingEvent(
             'Closing completed in ' + (closingEnd - closingStart) + ' seconds',
         );
 
         return previousData;
+    }
+
+    async doClosing(
+        branchClosing: Closing,
+        previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
+        transaction: Transaction,
+    ) {
+        const branchLastClosingDate = this.helperService.dateSystem(
+            branchClosing.daily,
+        );
+        const todayDate = this.helperService.dateSystem(
+            previousData.user.workingDate.getDate(),
+        );
+        const daysDiff = todayDate.daysDifference(
+            branchLastClosingDate.getDate(),
+        );
+        this.eventsGateway.sendClosingEvent(
+            `${branchClosing.branch.name} Starting ======================`,
+        );
+        if (daysDiff < 1) {
+            this.eventsGateway.sendClosingEvent(
+                `${branchClosing.branch.name} Already closed for today`,
+            );
+            return;
+        }
+        const closingAccounts = [
+            'DDS',
+            'Default',
+            'FD',
+            'Loan',
+            'MIS',
+            'RD',
+            'Saving',
+            // 'Current',
+            'General',
+        ];
+
+        console.log(
+            `today is ${todayDate.toString()} and last closing date is ${branchLastClosingDate.toString()} and days diff is ${daysDiff}`,
+        );
+        for (let i = 1; i <= daysDiff; i++) {
+            const date = branchLastClosingDate.addDays(i);
+            this.totalDaysClosed++;
+            this.eventsGateway.sendClosingEvent(
+                'Branch Closing [Daily] ' + date.toString(),
+            );
+
+            const closingData: ClosingDailyDTO = {
+                id: branchClosing.id, //closing id
+                branch_id: branchClosing.branch.id,
+                closing_date: date.toString() + ' 23:59:59',
+            };
+
+            // const branchClosing = await this.closingModel.findOne({
+            //     where: { branch_id: closingData.branch_id },
+            //     transaction,
+            // });
+
+            for (const closing of closingAccounts) {
+                // start recording time to check later how much time it took to execute this hook
+                const start = new Date().getTime();
+                console.log('daily closing', date.toString(), closing);
+                await this.qnatkControllerService.executeAction<UserDTO>(
+                    'Closing',
+                    closing + 'DailyClosing',
+                    closingData,
+                    previousData.user,
+                    false,
+                    transaction,
+                );
+                const end = new Date().getTime();
+
+                this.eventsGateway.sendClosingEvent(
+                    `|--- ${closing} Done in ${(end - start) / 1000} seconds`,
+                );
+
+                console.log('time taken to execute this hook => ', end - start);
+            }
+
+            branchClosing.daily = closingData.closing_date;
+            await branchClosing.save({ transaction });
+
+            // if date is last day of month then do monthly closing
+            if (date.isLastDayOfMonth()) {
+                this.totalMonthsClosed++;
+                this.eventsGateway.sendClosingEvent(
+                    'Branch Closing [Monthly] ' + date.toString(),
+                );
+                for (const closing of closingAccounts) {
+                    const start = new Date().getTime();
+
+                    console.log('== monthly closing', date.toString(), closing);
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Closing',
+                        closing + 'MonthlyClosing',
+                        closingData,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                    const end = new Date().getTime();
+                    this.eventsGateway.sendClosingEvent(
+                        `|--- ${closing} Done in ${
+                            (end - start) / 1000
+                        } seconds`,
+                    );
+
+                    console.log(
+                        '== time taken to execute this hook => ',
+                        end - start,
+                    );
+                }
+
+                branchClosing.monthly = closingData.closing_date;
+                await branchClosing.save({ transaction });
+            }
+
+            if (date.isHalfYearDone()) {
+                this.totalHalfYearsClosed++;
+                this.eventsGateway.sendClosingEvent(
+                    'Branch Closing [Half Yearly] ' + date.toString(),
+                );
+                for (const closing of closingAccounts) {
+                    const start = new Date().getTime();
+
+                    console.log(
+                        '==== half yearly closing',
+                        date.toString(),
+                        closing,
+                    );
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Closing',
+                        closing + 'HalfYearlyClosing',
+                        closingData,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                    const end = new Date().getTime();
+                    this.eventsGateway.sendClosingEvent(
+                        `|--- ${closing} Done in ${
+                            (end - start) / 1000
+                        } seconds`,
+                    );
+
+                    console.log(
+                        '==== time taken to execute this hook => ',
+                        end - start,
+                    );
+                }
+
+                branchClosing.halfyearly = closingData.closing_date;
+                await branchClosing.save({ transaction });
+            }
+
+            if (date.isFinancialYearEnd()) {
+                this.totalYearsClosed++;
+                this.eventsGateway.sendClosingEvent(
+                    'Branch Closing [Yearly] ' + date.toString(),
+                );
+                for (const closing of closingAccounts) {
+                    const start = new Date().getTime();
+
+                    console.log(
+                        '====== financial year closing',
+                        date.toString(),
+                        closing,
+                    );
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Closing',
+                        closing + 'YearlyClosing',
+                        closingData,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                    const end = new Date().getTime();
+                    this.eventsGateway.sendClosingEvent(
+                        `|--- ${closing} Done in ${
+                            (end - start) / 1000
+                        } seconds`,
+                    );
+
+                    console.log(
+                        '====== time taken to execute this hook => ',
+                        end - start,
+                    );
+                }
+
+                branchClosing.yearly = closingData.closing_date;
+                await branchClosing.save({ transaction });
+            }
+        }
     }
 }
