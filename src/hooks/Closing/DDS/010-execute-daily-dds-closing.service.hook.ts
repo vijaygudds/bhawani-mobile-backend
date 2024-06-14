@@ -317,9 +317,14 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
 
         await this.sequelize.query(
             `
+            UPDATE TempDDSDailyClosing trc SET trc.interest = ROUND( trc.interest, 0 ) WHERE trc.on_date = '${onDate}' AND trc.matured_status = TRUE;
+            
+           -- UPDATE TempDDSDailyClosing trc SET trc.interest_due = trc.interest - trc.previously_paid_interest WHERE trc.on_date = '${onDate}';
+
             UPDATE TempDDSDailyClosing trc
-            SET trc.interest_due = ROUND(trc.interest - trc.previously_paid_interest, 0)
+            SET trc.interest_due = trc.interest - trc.previously_paid_interest
             WHERE trc.on_date = '${onDate}';
+
             UPDATE TempDDSDailyClosing trc
             SET 
                 trc.is_negative = 1,

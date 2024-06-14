@@ -117,7 +117,7 @@ export class DDSDailyCLosingSetup extends BaseHook {
             'ProcessDDSInterestTransactionsPositive',
             {
                 readFromTable: 'TempDDSDailyClosing',
-                additionalConditions: 'is_negative = 0',
+                additionalConditions: 'is_negative = 0 AND interest_due > 0',
                 transaction: {
                     creditSide: {
                         transactionRows: [
@@ -319,7 +319,7 @@ export class DDSDailyCLosingSetup extends BaseHook {
             'ProcessDDSInterestTransactionsNegative',
             {
                 readFromTable: 'TempDDSDailyClosing',
-                additionalConditions: 'is_negative = 1',
+                additionalConditions: 'is_negative = 1 AND interest_due > 0',
                 transaction: {
                     debitSide: {
                         transactionRows: [
