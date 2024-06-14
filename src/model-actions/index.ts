@@ -61,6 +61,8 @@ import { AgentReport } from 'src/models/AgentReport';
 import { QRoleActions } from './qrole-actions';
 import Premium from 'src/models/Premium';
 import { PremiumActions } from './premium-actions';
+import { LegalAccountInfo } from 'src/models/Legal/LegalAccountInfo';
+import { LegalAccountInfoActions } from './legalcase-account-info-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -136,4 +138,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     AgentReport: { ...AgentActions },
     QRoles: QRoleActions,
     Premium: PremiumActions,
+    LegalAccountInfo: LegalAccountInfoActions,
 };

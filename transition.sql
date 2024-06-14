@@ -1045,3 +1045,23 @@ ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
 UPDATE members
 SET CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
 WHERE CurrentAddress_Json IS NULL;
+
+-- 14-06-24
+
+CREATE TABLE account_legal_info (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT UNIQUE,
+    count_name VARCHAR(255),
+    count_place VARCHAR(255),
+    policeStation VARCHAR(255),
+    owner_bank_district VARCHAR(255),
+    guarantor_bank_district VARCHAR(255),
+    owner_cheque_no VARCHAR(255),
+    guarantor_cheque_no VARCHAR(255),
+    society_bank_name VARCHAR(255),
+    society_bank_branch VARCHAR(255),
+    cheque_return_reason VARCHAR(255),
+    notice_receiving_date VARCHAR(255),
+    FOREIGN KEY (account_id) REFERENCES accounts(id) -- assuming 'accounts' is the referenced table
+);
+
