@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { QueryTypes, Transaction } from 'sequelize';
+import { QueryTypes, Transaction, where } from 'sequelize';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { ILACExecute } from 'src/qnatk/src';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
@@ -11,23 +11,44 @@ import Staff from 'src/models/Staff';
 import Premium from 'src/models/Premium';
 import { Op } from 'sequelize';
 import { AccountService } from 'src/account/account.service';
-import { TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
+import {
+    TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+    TRA_PENALTY_AMOUNT_RECEIVED,
+} from 'src/dto/constants';
 import AccountGuarantors from 'src/models/AccountGuarantor';
 import Document from 'src/models/Document';
 import AccountDocuments from 'src/models/AccountDocuments';
+import { LegalAccountInfo } from 'src/models/Legal/LegalAccountInfo';
+import { MemorandumTransactionRow } from 'src/models/Memorandum/MemorandumTransactionRow';
+import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
+import { TransactionService } from 'src/transaction/transaction.service';
+import { Dealer } from 'src/models/Dealer';
+import Branch from 'src/models/Branch';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
     constructor(
         @InjectModel(Account) private accountModel: typeof Account,
         @InjectModel(Premium) private premiumModel: typeof Premium,
+        @InjectModel(LegalAccountInfo)
+        private legalInfo: typeof LegalAccountInfo,
         @InjectModel(Member) private memberModel: typeof Member,
         @InjectModel(Document) private documentAllModel: typeof Document,
         @InjectModel(AccountDocuments)
         private submittedDocument: typeof AccountDocuments,
         @InjectModel(AccountGuarantors)
         private guarantorModel: typeof AccountGuarantors,
+        @InjectModel(MemorandumTransactionRow)
+        private memoRowModel: typeof MemorandumTransactionRow,
+        @InjectModel(AccountTransactionRow)
+        private rowModel: typeof AccountTransactionRow,
+        @InjectModel(Dealer)
+        private dealerModel: typeof Dealer,
+        @InjectModel(Branch)
+        private branchModel: typeof Branch,
+
         private accountService: AccountService,
+        private transactionService: TransactionService,
     ) {
         super();
     }
@@ -40,14 +61,14 @@ export class AccountForPrint extends BaseHook {
 
         const accounts = await this.accountModel.findAll({
             // attributes: [
-            // 'id',
-            // 'AccountNumber',
-            // 'member_id',
-            // 'agent_id',
-            // 'Amount',
-            // 'branch_id',
-            // 'staff_id',
-            // 'created_at',
+            //     'id',
+            //     'AccountNumber',
+            //     'member_id',
+            //     'agent_id',
+            //     'Amount',
+            //     'branch_id',
+            //     'staff_id',
+            //     'created_at',
             // ],
             include: [
                 {
@@ -87,6 +108,9 @@ export class AccountForPrint extends BaseHook {
                 accJson.id,
                 transaction,
             );
+            accJson.LoanAmountInWord = this.accountService.numberToWords(
+                accJson.Amount,
+            );
             accJson.PaidEmiCount =
                 await this.accountService.getPaidPremiumsCount(
                     accJson,
@@ -123,6 +147,19 @@ export class AccountForPrint extends BaseHook {
                 accJson.id,
                 transaction,
             );
+            accJson.monthly_interest_amount =
+                accJson.emi_amount * accJson.totalEmiCount;
+            accJson.PaneltyCharged = await this.premiumModel.sum(
+                'PaneltyCharged',
+                {
+                    where: {
+                        account_id: account.id,
+                    },
+                    transaction,
+                },
+            );
+            // where: { account_id: accJson.id },
+            // transaction,
             accJson.due_panelty = await this.accountService.getDuePenality(
                 accJson.id,
                 TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
@@ -137,14 +174,57 @@ export class AccountForPrint extends BaseHook {
                 transaction,
                 previousData.user.workingDate.toString(),
             );
-            accJson.totalDueAmount =
-                accJson.DuePremiumsAmount +
-                accJson.due_panelty +
-                accJson.other_charges;
+            accJson.remaining_other_amount =
+                accJson.other_charges - accJson.OtherReceived;
+
+            accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            accJson.gst_amount_dr = await this.memoRowModel.sum('amountDr', {
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            console.log('gst amount cr', accJson.gst_amount_cr);
+            accJson.gst_due = accJson.gst_amount_dr - accJson.gst_amount_cr;
+            // accJson.Paid = this.premiumModel.findOne({
+            //     attributes: ['Paid'],
+            //     where: { account_id: accJson.id },
+            //     transaction,
+            // });
+            // accJson.AmountCreditedEMI = accJson.totalDueAmount =
+            //     accJson.emi_amount *
+            //     ;
+
+            accJson.AmountCreditedPenalty = await this.rowModel.sum(
+                'amountCr',
+                {
+                    where: {
+                        account_id: accJson.id,
+                        transaction_type_id:
+                            this.transactionService.getTransactionTypeId(
+                                TRA_PENALTY_AMOUNT_RECEIVED,
+                            ),
+                    },
+                    transaction,
+                },
+            );
+            accJson.dealer = this.dealerModel.findOne({
+                attributes: ['id', 'name', 'loan_panelty_per_day'],
+                where: { id: accJson.dealer_id },
+                transaction,
+            });
+            // accJson.branch_daily_dates = this.branchModel.findOne({
+            //     attributes: ['id', 'name'],
+            //     where: { id: accJson.dealer_id },
+            //     transaction,
+            // });
+            // accJson.due_panelty + accJson.other_charges;
             accJson.total_overdue_amount =
                 accJson.OverDuePremiumsAmount +
                 accJson.due_panelty +
                 accJson.other_charges;
+
             const guarantor = await this.guarantorModel.findOne({
                 where: { account_id: accJson.id },
                 limit: 1,
@@ -152,6 +232,18 @@ export class AccountForPrint extends BaseHook {
             });
             accJson.guarantor = await this.memberModel.findOne({
                 where: { id: guarantor.member_id },
+                include: [
+                    {
+                        model: Account,
+                        as: 'accounts',
+                        attributes: ['id', 'AccountNumber'],
+                        where: { account_type: 'SM', ActiveStatus: true },
+                    },
+                ],
+                transaction,
+            });
+            accJson.legalInfo = await this.legalInfo.findOne({
+                where: { account_id: accJson.id },
                 transaction,
             });
             const allSubDoc = await this.submittedDocument.findAll({
