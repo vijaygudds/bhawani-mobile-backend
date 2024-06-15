@@ -126,13 +126,13 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
                     
                 currentCalculateInterest = IFNULL (ROUND(
                     CASE
-                    WHEN interest_days = 30 THEN (Amount * Interest / 1200)
+                    WHEN interest_days = 30 OR is_maturing = 1 THEN (Amount * Interest / 1200)
                     ELSE (Amount * Interest * interest_days / 36500)
                     END, 0),0),
                 CurrentInterest = IFNULL ( ROUND(
                         CurrentInterest + 
                 CASE
-                WHEN interest_days = 30 THEN (Amount * Interest / 1200)
+                WHEN interest_days = 30 OR is_maturing = 1 THEN (Amount * Interest / 1200)
                 ELSE (Amount * Interest * interest_days / 36500)
                 END, 0),0),
                 

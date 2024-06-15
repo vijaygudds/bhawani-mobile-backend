@@ -1130,10 +1130,16 @@ export class AccountService {
     ): Promise<number> {
         // const transactionTypeId =
         //     await this.transactionService.getTransactionTypeId(transactionType);
-        // console.log('Transaction Type ID:', transactionTypeId);
+        // console.log('Transaction Type ID:', transactionTypeId);65,70,68,77,86,80,83,84,71,66,75,78,69,82,81,87,8,28,31
         const whereClause: any = {
             account_id: accountId,
-            transaction_type_id: { [Op.in]: [13, 39, 46] },
+            // transaction_type_id: { [Op.in]: [13, 39, 46] },
+            transaction_type_id: {
+                [Op.notIn]: [
+                    65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
+                    87, 8, 28, 31,
+                ],
+            },
         };
 
         // if (!asOnDate) {
@@ -1171,6 +1177,12 @@ export class AccountService {
         // console.log('Transaction Type ID:', transactionTypeId);
         const whereClause: any = {
             account_id: account.id,
+            transaction_type_id: {
+                [Op.notIn]: [
+                    65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
+                    87, 52,
+                ],
+            },
         };
 
         // if (!asOnDate) {
@@ -1194,7 +1206,6 @@ export class AccountService {
             },
         );
 
-        console.log('Amount OtherReceived Cr:', amountCr);
         const paidPremiumCount = await this.getPaidPremiumsCount(
             account,
             asOnDate,
@@ -1204,10 +1215,14 @@ export class AccountService {
             account.id,
             transaction,
         );
+        console.log('Amount OtherReceived Cr:', amountCr);
+        console.log('paidPremiumCount :', paidPremiumCount);
+        console.log('premiumAmount :', premiumAmount);
 
         const paidPremium = paidPremiumCount * premiumAmount;
-
-        return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
+        const otherReceived = amountCr - paidPremium;
+        // return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
+        return otherReceived || 0; // Return paidPremium if amountCr is null or 0
     }
     public async getFDAmountForInterest(
         account: Account,
