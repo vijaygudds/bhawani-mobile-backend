@@ -167,6 +167,8 @@ export class Member extends Model {
         defaultValue: false,
     })
     is_defaulter: boolean;
+    @Column
+    defaulter_status: string;
 
     @Column
     doc_image_id: number;

@@ -98,6 +98,24 @@ export const MemberActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    defaulter: {
+        name: 'defaulter',
+        label: 'Defaulter/Normal',
+        icon: 'published',
+        description: 'Mark Member is Defaulter or Normal',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Defaulter / Normal  Member?',
+            message: 'Are you sure you want to Defaulter / Normal this member?',
+            okLabel: 'Activate',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     markDeath: {
         name: 'markDeath',
         label: 'Mark Death',

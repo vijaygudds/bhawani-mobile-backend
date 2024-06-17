@@ -271,12 +271,12 @@ export class BranchClosingHook extends BaseHook {
         }
         const closingAccounts = [
             // 'DDS',
-            // 'Default',
+            'Default',
             // 'FD',
             // 'Loan',
-            'MIS',
+            // 'MIS',
             // 'RD',
-            // 'Saving',
+            'Saving',
             // 'Current',
             // 'General',
         ];

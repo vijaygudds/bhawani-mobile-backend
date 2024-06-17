@@ -1065,3 +1065,5 @@ CREATE TABLE account_legal_info (
     FOREIGN KEY (account_id) REFERENCES accounts(id) -- assuming 'accounts' is the referenced table
 );
 
+-- 17-06-2024
+ALTER TABLE members ADD COLUMN defaulter_status VARCHAR(255);
