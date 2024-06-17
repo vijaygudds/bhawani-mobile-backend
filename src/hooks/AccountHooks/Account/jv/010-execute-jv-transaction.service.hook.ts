@@ -42,6 +42,7 @@ export class ExecuteJVTransitionForAccountHook extends BaseHook {
                 allCreditAccounts.push(creditAccount);
             }
         }
+
         const trans = this.transactionService.createNewTransaction(
             previousData.data.transaction_type_id,
             previousData.user.branch_id,
