@@ -41,7 +41,8 @@ export class StockPurchaseTransaction {
     to_branch_id: number | null;
     @IsNumber()
     from_supplier_id: number | null;
-
+    @IsNumber()
+    transaction_template_type_id: number;
     // @IsNumber()
     // @IsNotEmpty()
     invoice_no: number | null;

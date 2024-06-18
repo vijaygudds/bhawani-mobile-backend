@@ -8,6 +8,8 @@ import StockTransaction from 'src/models/Stock/StockTransaction';
 import { Transaction } from 'sequelize';
 import { StockPurchaseTransaction } from './stock-item-transaction-purchase-create.dto';
 import { BhawaniQnatkControllerService } from '../../../../bhawani-qnatk-controller.service';
+import { InjectModel } from '@nestjs/sequelize';
+import { ItemStock } from 'src/models/Stock/ItemStock';
 
 @Injectable()
 export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
@@ -16,8 +18,9 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
     constructor(
         private transactionService: TransactionService,
         private accountService: AccountService,
-        // @InjectModel(Transaction)
-        // private stockTransaction: typeof Transaction,
+        @InjectModel(StockTransaction)
+        private stockTransaction: typeof StockTransaction,
+        @InjectModel(ItemStock) private itemStock: typeof ItemStock,
         private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
@@ -31,43 +34,72 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
-        console.log('Prucase Data Debug ===>>>>> ', previousData.data);
-        console.log('Prucase Data Items ===>>>>> ', previousData.data.items);
-        previousData.data = await this.validateData(
-            previousData.data,
-            StockPurchaseTransaction,
-        );
-        // throw new Error('sfslkfhlfhs');
-        for (const item of previousData.data.items) {
-            console.log('Items Data ===>>>>> ', item);
-            const transactionData = {
-                narration: previousData.data.narration,
-                transaction_template_type_id: 2,
-                from_branch_id: null,
-                item_id: item.item.value,
-                from_container_id: null,
-                qty: item.qty,
-                rate: item.item_amount,
-                from_container_row_id: null,
-                to_branch_id: previousData.user.branch.id,
-                // to_member_id: null,
-                to_container_id: previousData.data.to_container_id,
-                to_container_row_id: previousData.data.to_container_row_id,
-                from_staff_id: 0,
-                from_agent_id: 0,
-                from_dealer_id: 0,
-                from_supplier_id: previousData.data.from_supplier_id,
-                to_staff_id: 0,
-                to_agent_id: 0,
-                to_dealer_id: 0,
-                to_supplier_id: 0,
-            };
-            await this.qnatkControllerService.addNew<UserDTO>(
-                'StockTransaction',
-                transactionData,
-                previousData.user,
-                transaction,
+        if (previousData.data.transaction_template_type_id === 2) {
+            console.log('Prucase Data Debug ===>>>>> ', previousData.data);
+            console.log(
+                'Prucase Data Items ===>>>>> ',
+                previousData.data.items,
             );
+            previousData.data = await this.validateData(
+                previousData.data,
+                StockPurchaseTransaction,
+            );
+            for (const item of previousData.data.items) {
+                console.log('Items Data ===>>>>> ', item);
+                await this.stockTransaction.create(
+                    {
+                        narration: previousData.data.narration,
+                        transaction_template_type_id: 2,
+                        from_branch_id: null,
+                        item_id: item.item.value,
+                        from_container_id: null,
+                        qty: item.qty,
+                        rate: item.item_amount,
+                        from_container_row_id: null,
+                        to_branch_id: previousData.user.branch.id,
+                        // to_member_id: null,
+                        to_container_id: previousData.data.to_container_id,
+                        to_container_row_id:
+                            previousData.data.to_container_row_id,
+                        from_staff_id: 0,
+                        from_agent_id: 0,
+                        from_dealer_id: 0,
+                        from_supplier_id: previousData.data.from_supplier_id,
+                        to_staff_id: 0,
+                        to_agent_id: 0,
+                        to_dealer_id: 0,
+                        to_supplier_id: 0,
+                        created_at: previousData.user.workingDate.toString(),
+                    },
+                    { transaction },
+                );
+
+                const toModel = await this.itemStock.findOne({
+                    where: {
+                        item_id: item.item.value,
+                        branch_id: previousData.data.to_branch_id,
+                        container_id: previousData.data.to_container_id,
+                        container_row_id: previousData.data.to_container_row_id,
+                    },
+                    transaction,
+                });
+                if (toModel) {
+                    toModel.qty = toModel.qty + item.qty;
+                    await toModel.save({ transaction });
+                } else {
+                    await this.itemStock.create(
+                        {
+                            item_id: item.item.value,
+                            branch_id: previousData.data.to_branch_id,
+                            container_id: previousData.data.to_container_id,
+                            container_row_id:
+                                previousData.data.to_container_row_id,
+                            qty: item.qty,
+                        },
+                        { transaction },
+                    );
+                }
+            }
         }
         return previousData;
     }

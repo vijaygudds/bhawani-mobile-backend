@@ -1,6 +1,7 @@
 import {
     BelongsTo,
     Column,
+    CreatedAt,
     ForeignKey,
     Model,
     Table,
@@ -143,6 +144,6 @@ export default class StockTransaction extends Model {
     @Column
     narration: string;
 
-    @Column
+    @CreatedAt
     created_at: Date;
 }

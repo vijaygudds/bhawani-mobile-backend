@@ -1067,3 +1067,18 @@ CREATE TABLE account_legal_info (
 
 -- 17-06-2024
 ALTER TABLE members ADD COLUMN defaulter_status VARCHAR(255);
+
+-- 18-06-24
+CREATE TABLE items_stock (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    item_id INT NOT NULL DEFAULT 0,
+    category_id INT NOT NULL DEFAULT 0,
+    branch_id INT NOT NULL DEFAULT 0,
+    container_id INT NOT NULL DEFAULT 0,
+    container_row_id INT NOT NULL DEFAULT 0,
+    staff_id INT NOT NULL DEFAULT 0,
+    agent_id INT NOT NULL DEFAULT 0,
+    dealer_id INT NOT NULL DEFAULT 0,
+    supplier_id INT NOT NULL DEFAULT 0,
+    qty INT NOT NULL DEFAULT 0
+);

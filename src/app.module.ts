@@ -139,6 +139,7 @@ import { MemberReport } from './models/MemberReport';
 import SMReports from './models/Accounts/Reports/SMReport';
 import { AgentReport } from './models/AgentReport';
 import { LegalAccountInfo } from './models/Legal/LegalAccountInfo';
+import { ItemStock } from './models/Stock/ItemStock';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -265,6 +266,7 @@ export const sequelizeModelArray = [
     SMReports,
     AgentReport,
     LegalAccountInfo,
+    ItemStock,
 ];
 
 @Module({

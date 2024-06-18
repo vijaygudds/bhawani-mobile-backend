@@ -38,6 +38,8 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         const staff_id = previousData.fetchOptions['staff_id'];
         const dealer_id = previousData.fetchOptions['dealer_id'];
         const agent_id = previousData.fetchOptions['agent_id'];
+        const from_date = previousData.fetchOptions['from_date'];
+        const to_date = previousData.fetchOptions['to_date'];
 
         // Retrieve transaction templates
         const transactionTemplates: TransactionTemplate[] =
@@ -170,11 +172,19 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 item.category_id,
                 item.description,
                 item.is_fixed_asset,
-                category.name AS category_name
+                category.name AS category_name,
+                st.to_container_id AS container_id,
+                container.name AS container_name,
+                ctype.name AS container_type_name
+                
             FROM 
                 stocknew_transactions st
             JOIN 
                 stocknew_transactiontemplate tt ON st.transaction_template_type_id = tt.id
+            LEFT JOIN 
+                stocknew_container container ON st.to_container_id = container.id
+            LEFT JOIN 
+                stocknew_containertype ctype ON container.containertype_id = ctype.id
             LEFT JOIN 
                 stocknew_items item ON st.item_id = item.id
             LEFT JOIN 
@@ -184,10 +194,13 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         if (is_active) dynamicSql += ` AND item.is_active = ${is_active}`;
         if (category_id) dynamicSql += ` AND item.category_id = ${category_id}`;
         if (item_id) dynamicSql += ` AND st.item_id = ${item_id}`;
+        if (from_date) dynamicSql += ` AND st.created_at >= '${from_date}'`;
+        if (to_date)
+            dynamicSql += ` AND st.created_at <= '${to_date} 23:59:59'`;
 
         dynamicSql += `
             GROUP BY 
-                item.id`;
+                item.id, ctype.id, container.id`;
 
         if (sortBy) {
             dynamicSql += ` ORDER BY ${sortBy} ${
