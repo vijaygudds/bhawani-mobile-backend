@@ -248,6 +248,27 @@ export const AccountActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    renew: {
+        name: 'renew',
+        label: 'ReNew',
+        icon: 'add',
+        description: 'ReNew Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'ReNew Account',
+            message: 'Are you sure do you want to Renew this Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Renew Account',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {
+            ActiveStatus: false,
+            MarkMatured: true,
+        },
+    },
 
     details: {
         name: 'detail',

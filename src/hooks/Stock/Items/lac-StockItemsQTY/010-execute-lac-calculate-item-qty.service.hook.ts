@@ -121,9 +121,9 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                     ${staff_id ? `AND st.to_staff_id = '${staff_id}'` : ''} 
                     ${agent_id ? `AND st.to_agent_id = '${agent_id}'` : ''} 
                     ${dealer_id ? `AND st.to_dealer_id = '${dealer_id}'` : ''} 
-                    AND transaction_template_type_id IN (1, 2, 8),
+                    AND transaction_template_type_id IN (1, 2,4,5,6,7, 8),
                     st.qty, 0)
-            ) + ${addBranchSum} AS total_in`;
+            )  AS total_in`;
 
         const totalOutExpressions = `
             SUM(
@@ -151,7 +151,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                             ? `AND st.from_dealer_id = '${dealer_id}'`
                             : ''
                     } 
-                    AND transaction_template_type_id IN (3, 5, 6, 7),
+                    AND transaction_template_type_id IN (3,4, 5, 6, 7,8),
                     st.qty, 0)
             )  AS total_out`;
 
@@ -197,10 +197,12 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         if (from_date) dynamicSql += ` AND st.created_at >= '${from_date}'`;
         if (to_date)
             dynamicSql += ` AND st.created_at <= '${to_date} 23:59:59'`;
+        // if (container_id)
+        //     dynamicSql += ` AND st.to_container_id >= '${container_id}'`;
 
-        dynamicSql += `
-            GROUP BY 
-                item.id, ctype.id, container.id`;
+        // dynamicSql += `
+        //     GROUP BY
+        //         item.id, ctype.id, container.id`;
 
         if (sortBy) {
             dynamicSql += ` ORDER BY ${sortBy} ${
