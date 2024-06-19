@@ -28,9 +28,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         const sortByDescending = previousData.fetchOptions['sortByDescending']; // Boolean indicating sort direction
 
         const item_id = previousData.fetchOptions['item_id'];
-        const branch_id = previousData.fetchOptions['branch_id']
-            ? previousData.fetchOptions['branch_id']
-            : previousData.user.branch_id;
+        const branch_id = previousData.fetchOptions['branch_id'];
         const category_id = previousData.fetchOptions['category_id'];
         const container_id = previousData.fetchOptions['container_id'];
         const container_row_id = previousData.fetchOptions['container_row_id'];
@@ -48,8 +46,6 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         const addExpressions: string[] = [];
         const subExpressions: string[] = [];
         const ColumnNames: string[] = [];
-        let addBranchSum = '0';
-        let subBranchSum = '0';
 
         transactionTemplates.forEach((trt) => {
             if (trt.add_qty_to) {
@@ -71,9 +67,6 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 expression += `, st.qty, 0)) AS ${expName}`;
                 addExpressions.push(expression);
                 ColumnNames.push(expName);
-                if (expName === 'add_branch_transfer') {
-                    addBranchSum = `SUM(IF(tt.name = '${trt.name}' AND st.to_branch_id = '${branch_id}', st.qty, 0))`;
-                }
             }
             if (trt.subtract_qty_from) {
                 const expName = `sub_${trt.name
@@ -97,9 +90,6 @@ export class LACStockItemsQtyCalculate extends BaseHook {
 
                 subExpressions.push(expression);
                 ColumnNames.push(expName);
-                if (expName === 'sub_branch_transfer') {
-                    subBranchSum = `SUM(IF(tt.name = '${trt.name}' AND st.from_branch_id = '${branch_id}', st.qty, 0))`;
-                }
             }
         });
 
@@ -121,7 +111,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                     ${staff_id ? `AND st.to_staff_id = '${staff_id}'` : ''} 
                     ${agent_id ? `AND st.to_agent_id = '${agent_id}'` : ''} 
                     ${dealer_id ? `AND st.to_dealer_id = '${dealer_id}'` : ''} 
-                    AND transaction_template_type_id IN (1, 2,4,5,6,7, 8),
+                    AND transaction_template_type_id IN (1,2,4,5,6,7, 8),
                     st.qty, 0)
             )  AS total_in`;
 
@@ -154,12 +144,34 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                     AND transaction_template_type_id IN (3,4, 5, 6, 7,8),
                     st.qty, 0)
             )  AS total_out`;
+        const availableQTY = `
+            SUM(
+                IF(
+                    tt.add_qty_to = 1 
+                    ${branch_id ? `AND st.to_branch_id = '${branch_id}'` : ''} 
+                    ${
+                        container_id
+                            ? `AND st.to_container_id = '${container_id}'`
+                            : ''
+                    } 
+                    ${
+                        container_row_id
+                            ? `AND st.to_container_row_id = '${container_row_id}'`
+                            : ''
+                    } 
+                    ${staff_id ? `AND st.to_staff_id = '${staff_id}'` : ''} 
+                    ${agent_id ? `AND st.to_agent_id = '${agent_id}'` : ''} 
+                    ${dealer_id ? `AND st.to_dealer_id = '${dealer_id}'` : ''} 
+                    AND transaction_template_type_id IN (1,2,4,5, 8),
+                    st.qty, 0)
+            )  AS actual_qty`;
 
         const caseStatements = [
             ...addExpressions,
             ...subExpressions,
             totalInExpressions,
             totalOutExpressions,
+            availableQTY,
         ].join(', ');
 
         let dynamicSql = `
