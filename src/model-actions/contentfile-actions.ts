@@ -22,7 +22,27 @@ export const ContentFileActions: ActionListDTO = {
         name: 'edit',
         label: 'Edit',
         icon: 'edit',
-        description: 'Edit Content',
+        description: 'Edit Record',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Edit Record',
+            message: 'Edit Record ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Save',
+        },
+
+        condition: {
+            // is_active: false,
+        },
+        returnModel: false,
+    },
+    content: {
+        name: 'content',
+        label: 'Edit Content',
+        icon: 'edit',
+        description: 'Edit Content DATA',
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {

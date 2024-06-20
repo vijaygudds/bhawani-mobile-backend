@@ -27,6 +27,7 @@ import Branch from 'src/models/Branch';
 import { MyDate } from 'src/helper/my-date';
 import Closing from 'src/models/Closing';
 import { promises } from 'dns';
+import Agent from 'src/models/Agent';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -100,11 +101,32 @@ export class AccountForPrint extends BaseHook {
                     as: 'staff',
                     attributes: ['id', 'name'],
                 },
-                // {
-                //     model: Branch,
-                //     as: 'branch',
-                //     attributes: ['id', 'name'],
-                // },
+                {
+                    model: Branch,
+                    as: 'branch',
+                    attributes: ['id', 'name'],
+                },
+                {
+                    model: Agent,
+                    as: 'agent',
+                    attributes: ['id', 'code_no', 'AccountNumber'],
+                    include: [
+                        {
+                            model: Member,
+                            as: 'member',
+                            attributes: [
+                                'id',
+                                'name',
+                                'FatherOrHusbandName',
+                                'PermanentAddress',
+                                'CurrentAddress',
+                                'PhoneNos',
+                                'AdharNumber',
+                                'PanNo',
+                            ],
+                        },
+                    ],
+                },
             ],
             where: {
                 AccountNumber: { [Op.in]: AccountNumbers }, // Use the array of account numbers here
@@ -323,6 +345,23 @@ export class AccountForPrint extends BaseHook {
                 accJson.time_over_interest;
             accJson.forCloseAmount =
                 accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
+            if (accJson.extra_info.co_applicant) {
+                accJson.coApplicant = await this.memberModel.findOne({
+                    attributes: [
+                        'id',
+                        'name',
+                        'FatherOrHusbandName',
+                        'PermanentAddress',
+                        'CurrentAddress',
+                        'PhoneNos',
+                        'AdharNumber',
+                        'PanNo',
+                    ],
+                    where: { id: accJson.extra_info.co_applicant },
+                    limit: 1,
+                    transaction,
+                });
+            }
             const guarantor = await this.guarantorModel.findOne({
                 where: { account_id: accJson.id },
                 limit: 1,
