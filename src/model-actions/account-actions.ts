@@ -265,8 +265,9 @@ export const AccountActions: ActionListDTO = {
         abstract: true,
         returnModel: false,
         condition: {
-            // ActiveStatus: false,
-            // MarkMatured: true,
+            ActiveStatus: false,
+            MarkMatured: true,
+            LockingStatus: false,
         },
     },
 
