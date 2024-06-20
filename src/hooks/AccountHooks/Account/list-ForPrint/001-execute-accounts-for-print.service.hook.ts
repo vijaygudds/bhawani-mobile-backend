@@ -121,6 +121,9 @@ export class AccountForPrint extends BaseHook {
             accJson.LoanAmountInWord = this.accountService.numberToWords(
                 accJson.Amount,
             );
+            accJson.memberSMAccountNumber =
+                accJson.member.accounts[0].AccountNumber;
+
             accJson.PaidEmiCount =
                 await this.accountService.getPaidPremiumsCount(
                     accJson,
@@ -320,23 +323,26 @@ export class AccountForPrint extends BaseHook {
                 accJson.time_over_interest;
             accJson.forCloseAmount =
                 accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
-            // const guarantor = await this.guarantorModel.findOne({
-            //     where: { account_id: accJson.id },
-            //     limit: 1,
-            //     transaction,
-            // });
-            // accJson.guarantor = await this.memberModel.findOne({
-            //     where: { id: guarantor.member_id },
-            //     include: [
-            //         {
-            //             model: Account,
-            //             as: 'accounts',
-            //             attributes: ['id', 'AccountNumber'],
-            //             where: { account_type: 'SM', ActiveStatus: true },
-            //         },
-            //     ],
-            //     transaction,
-            // });
+            const guarantor = await this.guarantorModel.findOne({
+                where: { account_id: accJson.id },
+                limit: 1,
+                transaction,
+            });
+            accJson.guarantor = await this.memberModel.findOne({
+                where: { id: guarantor.member_id },
+                include: [
+                    {
+                        model: Account,
+                        as: 'accounts',
+                        attributes: ['id', 'AccountNumber'],
+                        where: { account_type: 'SM', ActiveStatus: true },
+                    },
+                ],
+                transaction,
+            });
+            accJson.guarantorSMAccountNumber =
+                accJson.guarantor.accounts[0].AccountNumber;
+
             accJson.legalInfo = await this.legalInfo.findOne({
                 where: { account_id: accJson.id },
                 transaction,
