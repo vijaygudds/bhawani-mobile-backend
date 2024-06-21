@@ -49,6 +49,7 @@ export class UpdateEntityActions extends BaseHook {
         for (const baseModel in modelActions) {
             const actions = modelActions[baseModel];
             for (const actionName in actions) {
+                if (actions[actionName].hideInAcl) continue;
                 flattenedActions.push({
                     BaseModel: baseModel,
                     Action: actionName,
