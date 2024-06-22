@@ -312,12 +312,29 @@ export class AccountForPrint extends BaseHook {
             //     'accJson.uncounted_panelty_days',
             //     accJson.uncounted_panelty_days,
             // );
+            console.log(
+                'accJson.accJson.PenaltyCharged',
+                accJson.PenaltyCharged,
+                typeof accJson.PenaltyCharged,
+            );
+            console.log(
+                'accJson.accJson.uncounted_panelty_days',
+                accJson.uncounted_panelty_days,
+                typeof accJson.uncounted_panelty_days,
+            );
 
+            accJson.loan_panelty_per_day = parseFloat(
+                accJson.dealer.loan_panelty_per_day,
+            );
+            console.log(
+                'accJson.accJson.loan_panelty_per_day',
+                accJson.loan_panelty_per_day,
+                typeof accJson.loan_panelty_per_day,
+            );
             accJson.totalPenalty =
                 accJson.PenaltyCharged +
-                accJson.uncounted_panelty_days *
-                    accJson.dealer.loan_panelty_per_day;
-
+                accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
+            console.log('accJson.totalPenalty', accJson.totalPenalty);
             accJson.remainingPenalty =
                 accJson.totalPenalty - accJson.AmountCreditedPenalty;
             accJson.AmountCreditedTotal =

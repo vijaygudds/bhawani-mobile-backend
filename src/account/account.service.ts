@@ -1119,7 +1119,7 @@ export class AccountService {
             },
         );
 
-        console.log('Amount Dr:', amountDr);
+        console.log('getDuePenality Amount Dr:', amountDr);
 
         return amountDr || 0; // Return 0 if amountCr is null
     }
