@@ -24,6 +24,7 @@ export class MemberDetailsReportList extends BaseHook {
         previousData: ILACExecute<UserDTO>,
         transaction: Transaction,
     ): Promise<any> {
+        console.log('member list ', previousData);
         const filters = previousData.fetchOptions.where as any;
         const {
             member_id: memberId,
@@ -53,10 +54,10 @@ export class MemberDetailsReportList extends BaseHook {
                 [Op.between]: [fromDate, toDate],
             };
         }
-        if (isActive !== null) {
+        if (isActive != null) {
             whereClause.is_active = isActive;
         }
-        if (isDefaulter !== null) {
+        if (isDefaulter != null) {
             whereClause.is_defaulter = isDefaulter;
         }
         if (pan) {
@@ -83,7 +84,7 @@ export class MemberDetailsReportList extends BaseHook {
                 [Op.like]: `%${address}%`,
             };
         }
-        if (FilledForm60 !== undefined) {
+        if (FilledForm60 != undefined) {
             whereClause.FilledForm60 = FilledForm60;
         }
         if (memberType) {

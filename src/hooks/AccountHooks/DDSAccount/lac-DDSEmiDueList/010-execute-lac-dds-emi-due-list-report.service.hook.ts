@@ -45,7 +45,7 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
             const transactionType = 10;
             const sql = `
                 SELECT
-                    a.id,
+                   -- a.id,
                     a.AccountNumber,
                     a.created_at,
                     (SELECT MAX(tr.created_at) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) AS last_transaction_date,

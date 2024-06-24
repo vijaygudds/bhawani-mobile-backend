@@ -84,10 +84,13 @@ export class LACAgentComparativeReport extends BaseHook {
                 SELECT 
                     ag.code_no,
                     ag.AccountNumber,
+                    m.name AS member_name,
+                    m.PhoneNos AS phone_no,
                     ${fields}
                 FROM 
                     agents AS ag
                 LEFT JOIN accounts a ON ag.id = a.agent_id
+                LEFT JOIN members m ON ag.member_id = m.id
                 LEFT JOIN transactions at ON a.id = at.reference_id
                 LEFT JOIN transaction_row tr ON at.id = tr.transaction_id
                 WHERE 

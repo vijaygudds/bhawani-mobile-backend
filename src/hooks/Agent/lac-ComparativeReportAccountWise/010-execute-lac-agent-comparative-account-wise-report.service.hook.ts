@@ -73,10 +73,13 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             SELECT
                 ag.code_no,
                 ag.AccountNumber,
+                m.name AS member_name,
+                    m.PhoneNos AS phone_no,
                 ${fields}
             FROM
                 agents AS ag
             LEFT JOIN accounts AS a ON ag.id = a.agent_id
+            LEFT JOIN members m ON ag.member_id = m.id
             LEFT JOIN accounts As agentsb ON ag.account_id = agentsb.id
             ${accountConditions}
             GROUP BY

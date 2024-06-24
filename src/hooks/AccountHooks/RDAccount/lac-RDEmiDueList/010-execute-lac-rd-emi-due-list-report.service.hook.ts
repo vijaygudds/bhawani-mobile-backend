@@ -50,14 +50,14 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
             }
             const sql = `
                 SELECT 
-                    a.id,
+                   -- a.id,
                     a.AccountNumber,
                     a.created_at,
                     m.name AS member_name,
                     m.FatherName,
                     m.PhoneNos,
                     am.name AS Agent,
-                    ag.AgentCode AS agent_code,
+                    ag.code_no AS agent_code,
                     am.PhoneNos AS agent_phone,
                     SUM(CASE WHEN p.PaidOn IS NOT NULL AND p.PaidOn <= '${tillDate}' THEN 1 ELSE 0 END) AS paid_premium_count,
                     SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
