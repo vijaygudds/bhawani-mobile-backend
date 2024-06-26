@@ -59,7 +59,7 @@ export const QRoleActions: ActionListDTO = {
     duplicate: {
         name: 'duplicate',
         label: 'Duplicate',
-        icon: 'unpublished',
+        icon: 'content_copy',
         description: 'Duplicate Role, with related permissions also duplicate',
         mode: 'SingleRecord',
         loadBy: 'id',

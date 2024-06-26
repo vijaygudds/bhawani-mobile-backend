@@ -79,9 +79,9 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
                 productTypeCondition = `a.account_type = '${productType}'`;
             }
 
-            if (dealer_id) {
-                conditions.push(`a.dealer_id = ${dealer_id}`);
-            }
+            // if (dealer_id) {
+            //     conditions.push(`a.dealer_id = ${dealer_id}`);
+            // }
             const accountConditions =
                 conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
@@ -92,7 +92,7 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
             // COUNT(DISTINCT CASE WHEN tr.transaction_type_id IN (${gstTransactiontype}) THEN a.id ELSE NULL END) AS GSTAccountCount,
             const sql = `
             SELECT 
-                d.name,
+                d.name AS Dealer,
                 COUNT(DISTINCT a.id) AS accountCount,
                 SUM(CASE WHEN tr.transaction_type_id =${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS EmiAmount,
                 SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS PenaltyAmount,

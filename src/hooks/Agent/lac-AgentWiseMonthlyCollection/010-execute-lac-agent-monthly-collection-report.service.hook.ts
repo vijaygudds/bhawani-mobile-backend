@@ -48,9 +48,9 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
 
             // Create conditions for SQL query
             const conditions = [];
-            if (agent_id) {
-                conditions.push(`a.agent_id = ${agent_id}`);
-            }
+            // if (agent_id) {
+            //     conditions.push(`a.agent_id = ${agent_id}`);
+            // }
             const accountConditions =
                 conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 

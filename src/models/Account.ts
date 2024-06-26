@@ -25,6 +25,7 @@ import { MemberInsurance } from './MemberInsurance';
 import NocLog from './NocLog';
 import JointMember from './JointMember';
 import AccountGuarantors from './AccountGuarantor';
+import AccountDocuments from './AccountDocuments';
 
 @Scopes(() => ({
     active: {
@@ -593,4 +594,6 @@ export default class Account extends Model {
     noc_logs: NocLog[];
     @HasMany(() => AccountGuarantors)
     guarantors: AccountGuarantors[];
+    @HasMany(() => AccountDocuments)
+    submittedDoc: AccountDocuments[];
 }

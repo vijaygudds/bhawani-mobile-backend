@@ -18,9 +18,9 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
         const agent_id = previousData.fetchOptions['agent_id'];
         const branch_id = previousData.fetchOptions['branch_id'];
         const minSelfBusiness =
-            previousData.fetchOptions['minSelfBusiness'] || 0;
+            previousData.fetchOptions['minSelfBusiness'] || 5000;
         const minTeamBusiness =
-            previousData.fetchOptions['minTeamBusiness'] || 0;
+            previousData.fetchOptions['minTeamBusiness'] || 5000;
 
         const agentCondition = agent_id ? `AND ag.id = ${agent_id}` : '';
         const branchCondition = branch_id
@@ -123,6 +123,7 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
                 ag.AccountNumber,
                 ag.code_no,
                 (SELECT name FROM cadres WHERE cadres.id = ag.cadre_id) AS cadre_name,
+                (SELECT name FROM cadres WHERE cadres.id = (SELECT nextcadre_id FROM cadres WHERE cadres.id = ag.cadre_id)) AS next_cadre,
                 (SELECT name FROM members WHERE members.id = ag.member_id) AS member_name,
                 (SELECT PhoneNos FROM members WHERE members.id = ag.member_id) AS PhoneNos,
                 (
