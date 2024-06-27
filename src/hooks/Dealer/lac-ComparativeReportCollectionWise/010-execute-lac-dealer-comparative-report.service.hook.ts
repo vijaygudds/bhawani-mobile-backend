@@ -29,7 +29,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
         const account_type = previousData.fetchOptions['account_type'];
         const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
         const branch_id = previousData.fetchOptions['branch_id'];
-        const dealer_id = previousData.fetchOptions['agent_id'];
+        const dealer_id = previousData.fetchOptions['dealer_id'];
 
         const loanAccountTypes = await this.configModel.findAll({
             attributes: ['config_value'],
@@ -82,7 +82,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
         ];
 
         const accountConditions = `
-            ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
+            ${branch_id ? `AND tr.branch_id = ${branch_id}` : ''}
             ${dealer_id ? `AND a.dealer_id = ${dealer_id}` : ''}
             ${ActiveStatus ? `AND a.ActiveStatus = '${ActiveStatus}'` : ''}
         `;
@@ -151,10 +151,16 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     /\s+/g,
                     '_',
                 )}_GSTAmount_${formatted},
-                SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                    /\s+/g,
-                    '_',
-                )}_total_amount_${formatted}
+               SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${[
+                   emiTransactiontype,
+                   penaltyTransactiontype,
+                   ...gstTransactiontype,
+               ].join(
+                   ',',
+               )}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                   /\s+/g,
+                   '_',
+               )}_total_amount_${formatted}
             `,
                     )
                     .join(', '),
@@ -163,6 +169,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
 
         const sql = `
             SELECT 
+                b.name,
                 d.name As Dealer,
                 -- d.properitor_name,
                 -- d.properitor_phone_no_1,
@@ -172,6 +179,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             FROM 
                 dealers AS d
             LEFT JOIN accounts a ON d.id = a.dealer_id
+            LEFT JOIN branches b ON b.id = a.branch_id
             LEFT JOIN transactions t ON a.id = t.reference_id
             LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
             WHERE 
