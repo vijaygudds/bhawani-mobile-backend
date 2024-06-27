@@ -15,7 +15,7 @@ import Branch from './Branch';
 import Scheme from './Scheme';
 import Staff from './Staff';
 import { Dealer } from './Dealer';
-import { DataTypes, literal } from 'sequelize';
+import { DataTypes, literal, Op } from 'sequelize';
 import Agent from './Agent';
 import Premium from './Premium';
 import { AccountTransactionRow } from './AccountTransactionRow';
@@ -158,6 +158,17 @@ import AccountDocuments from './AccountDocuments';
             ],
         },
     }),
+    excludeWithDocument9: {
+        where: {
+            id: {
+                [Op.notIn]: literal(`(
+                    SELECT accounts_id
+                    FROM documents_submitted
+                    WHERE documents_id = 9 AND (Description IS NOT NULL OR Description != '')
+                    )`),
+            },
+        },
+    },
 }))
 @Table({
     tableName: 'accounts',
