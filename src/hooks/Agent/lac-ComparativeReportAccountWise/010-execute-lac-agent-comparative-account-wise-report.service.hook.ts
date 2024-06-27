@@ -4,16 +4,21 @@ import { QueryTypes } from 'sequelize';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
+import { BhawaniConfig } from 'src/models/BhawaniConfig';
+import { InjectModel } from '@nestjs/sequelize';
 
 @Injectable()
 export class LACAgentComparativeAccountWiseReport extends BaseHook {
-    constructor(private sequelize: Sequelize) {
+    constructor(
+        @InjectModel(BhawaniConfig) private configModel: typeof BhawaniConfig,
+        private sequelize: Sequelize,
+    ) {
         super();
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         const from_date = previousData.fetchOptions['from_date'];
-        const to_date = previousData.fetchOptions['to_date'];
+        const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
         let account_type = previousData.fetchOptions['account_type']; // Ensure this parameter is passed
         const agent_id = previousData.fetchOptions['agent_id'];
         const branch_id = previousData.fetchOptions['branch_id'];
@@ -21,17 +26,41 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         // Define default account types
         const defaultAccountTypes = ['Recurring', 'DDS', 'FD', 'MIS'];
 
-        // If account_type is not provided or is empty, use default account types
+        // Fetch loan account types from configuration
+        const loanAccountTypes = await this.configModel.findAll({
+            attributes: ['config_value'],
+            where: { config_key: 'ACCOUNT_TYPE' },
+        });
+        const loanType = loanAccountTypes.flatMap((config) => {
+            if (Array.isArray(config.config_value)) {
+                return config.config_value.map(
+                    (item: { value: string }) => item.value,
+                );
+            } else {
+                console.error(
+                    'config_value is not an array:',
+                    config.config_value,
+                );
+                return [];
+            }
+        });
+        console.log('Loan Type', loanType);
+
+        // Handle account_type logic
         if (
             !account_type ||
             (Array.isArray(account_type) && account_type.length === 0)
         ) {
-            account_type = defaultAccountTypes;
+            // Merge defaultAccountTypes with loanAccountTypes
+            account_type = [...defaultAccountTypes, ...loanType];
+        } else if (account_type === 'Loan') {
+            // Only include loanAccountTypes if account_type is 'Loan'
+            account_type = loanAccountTypes;
         } else if (typeof account_type === 'string') {
             // Convert string to array with a single element
             account_type = [account_type];
         }
-
+        console.log('Account Type', account_type);
         const conditions = [];
 
         if (agent_id) {
@@ -53,20 +82,70 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             );
         }
 
+        // Always include account_type condition if account_type is provided
+
+        // const accountConditions =
+        //     conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
         const accountConditions =
-            conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+            conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
 
         const fields = account_type
-            .map(
-                (acc_type) => `
-            SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS ${acc_type}_amount,
-            COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) AS ${acc_type}_accounts_count
-        `,
-            )
+            .map((acc_type) => {
+                if (typeof acc_type === 'object') {
+                    const loanTypeFields = acc_type.config_value
+                        .map(
+                            (item: { value: string }) => `
+                        SUM(CASE WHEN a.account_type = '${
+                            item.value
+                        }' THEN a.Amount ELSE 0 END) AS ${item.value.replace(
+                            /\s+/g,
+                            '_',
+                        )}_amount,
+                        COUNT(DISTINCT CASE WHEN a.account_type = '${
+                            item.value
+                        }' THEN a.id ELSE NULL END) AS ${item.value.replace(
+                            /\s+/g,
+                            '_',
+                        )}_accounts_count
+                    `,
+                        )
+                        .join(', ');
+
+                    return loanTypeFields;
+                } else {
+                    return `
+                    COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) AS ${acc_type.replace(
+                        /\s+/g,
+                        '_',
+                    )}_accounts_count,
+                    SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS ${acc_type.replace(
+                        /\s+/g,
+                        '_',
+                    )}_amount
+                    `;
+                }
+            })
             .join(', ');
 
         const havingConditions = account_type
-            .map((acc_type) => `${acc_type}_accounts_count > 0`)
+            .map((acc_type) => {
+                if (typeof acc_type === 'object') {
+                    return acc_type.config_value
+                        .map(
+                            (item: { value: string }) =>
+                                `${item.value.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_accounts_count > 0`,
+                        )
+                        .join(' OR ');
+                } else {
+                    return `${acc_type.replace(
+                        /\s+/g,
+                        '_',
+                    )}_accounts_count > 0`;
+                }
+            })
             .join(' OR ');
 
         const sql = `
@@ -81,6 +160,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             LEFT JOIN accounts AS a ON ag.id = a.agent_id
             LEFT JOIN members m ON ag.member_id = m.id
             LEFT JOIN accounts As agentsb ON ag.account_id = agentsb.id
+            WHERE
             ${accountConditions}
             GROUP BY
                 ag.id

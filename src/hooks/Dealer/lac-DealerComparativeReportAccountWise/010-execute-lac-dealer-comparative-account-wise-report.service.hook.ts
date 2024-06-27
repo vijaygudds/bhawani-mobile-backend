@@ -77,40 +77,43 @@ export class LACDealerComparativeAccountWiseReport extends BaseHook {
         const accountConditions =
             conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-        const fields = filedType
-            .map(
-                (acc_type) => `
-            COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) AS ${acc_type.replace(
-                /\s+/g,
-                '_',
-            )}_accounts_count,
-            SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS ${acc_type.replace(
-                /\s+/g,
-                '_',
-            )}_amount
-        `,
-            )
-            .join(', ');
+        // const fields = filedType
+        //     .map(
+        //         (acc_type) => `
+        //     COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) AS accounts_count,
+        //     SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS total_amount
+        // `,
+        //     )
+        //     .join(', ');
 
-        const havingConditions = filedType
-            .map(
-                (acc_type) =>
-                    `${acc_type.replace(/\s+/g, '_')}_accounts_count > 0`,
-            )
-            .join(' OR ');
+        // const havingConditions = filedType
+        //     .map((acc_type) => `${acc_type}_accounts_count > 0`)
+        //     .join(' OR ');
 
+        // const sql = `
+        //     SELECT
+        //         d.name AS Dealer,
+        //         ${fields}
+        //     FROM
+        //         dealers AS d
+        //     LEFT JOIN accounts AS a ON d.id = a.dealer_id
+        //     ${accountConditions}
+        //     GROUP BY
+        //         d.id
+        //     HAVING
+        //         ${havingConditions}
+        // `;
         const sql = `
             SELECT
                 d.name AS Dealer,
-                ${fields}
+                COUNT(DISTINCT a.id) AS accounts_count,
+                SUM(a.Amount) AS total_amount
             FROM
                 dealers AS d
             LEFT JOIN accounts AS a ON d.id = a.dealer_id
             ${accountConditions}
             GROUP BY
                 d.id
-            HAVING
-                ${havingConditions}
         `;
 
         const data = await this.sequelize.query(sql, {
