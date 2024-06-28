@@ -529,6 +529,27 @@ export class TransactionContext {
         return trans;
     }
 
+    // private isValidTransaction(): boolean {
+    //     const drTotal = this.drAccounts.reduce(
+    //         (sum, { amount }) => sum + amount,
+    //         0,
+    //     );
+    //     console.log('drTotal', drTotal);
+    //     const crTotal = this.crAccounts.reduce(
+    //         (sum, { amount }) => sum + amount,
+    //         0,
+    //     );
+    //     console.log('crTotal', crTotal);
+    //     return (
+    //         drTotal === crTotal &&
+    //         !(
+    //             this.allDebitAccountsAreMine &&
+    //             this.allCreditAccountsAreMine &&
+    //             this.otherBranchesInvolved.size > 0
+    //         ) &&
+    //         !(this.otherBranchesInvolved.size > 1)
+    //     );
+    // }
     private isValidTransaction(): boolean {
         const drTotal = this.drAccounts.reduce(
             (sum, { amount }) => sum + amount,
@@ -540,15 +561,14 @@ export class TransactionContext {
             0,
         );
         console.log('crTotal', crTotal);
-        return (
-            drTotal === crTotal &&
-            !(
-                this.allDebitAccountsAreMine &&
-                this.allCreditAccountsAreMine &&
-                this.otherBranchesInvolved.size > 0
-            ) &&
-            !(this.otherBranchesInvolved.size > 1)
+
+        const accountBranches = new Set(
+            this.drAccounts
+                .map((acc) => acc.branch_id)
+                .concat(this.crAccounts.map((acc) => acc.branch_id)),
         );
+
+        return drTotal === crTotal && accountBranches.size <= 2;
     }
 
     public setInvoiceNumber(
