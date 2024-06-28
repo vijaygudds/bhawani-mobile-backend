@@ -349,6 +349,34 @@ export const sequelizeModelArray = [
                                 console.log('Log entry created:', logEntry);
                             }
                         },
+                        afterDestroy: async (instance) => {
+                            const user = cls.get('user'); // Assuming cls is context with user info
+                            const deleteLog = {
+                                id: (instance as any).id, // Assuming instance has an id
+                                data: instance.dataValues, // Data of the deleted instance
+                                timestamp: new MyDate(new Date()).toString(
+                                    false,
+                                ),
+                                user_id: user.id,
+                            };
+
+                            // console.log(deleteLog); // Debugging
+
+                            // Create xLog Entry for Deletion
+                            const logEntry = await xLog.create({
+                                staff_id: user.id, // Assuming the user corresponds to a staff
+                                model_class: instance.constructor.name, // Name of the model class
+                                pk_id: (instance as any).id, // Primary key of the deleted record
+                                name: JSON.stringify(instance.dataValues), // Store deleted data as JSON string
+                                type: 'Delete', // Type of operation
+                                created_at: new Date(), // Current timestamp
+                            });
+
+                            console.log(
+                                'Deletion log entry created:',
+                                logEntry,
+                            );
+                        },
                     },
                 },
             }),
