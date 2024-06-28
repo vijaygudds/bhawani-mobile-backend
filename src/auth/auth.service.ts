@@ -87,7 +87,7 @@ export class AuthService {
 
     async dateChange(username: string, newDate: string): Promise<any> {
         const user = await this.staffModel.findOne({
-            include: ['branch'],
+            include: ['branch', 'qRole'],
             where: { username },
         });
 
@@ -132,6 +132,7 @@ export class AuthService {
 
     async branchChange(username: string, newBranchId: number): Promise<any> {
         const user = await this.staffModel.findOne({
+            include: ['qRole'],
             where: { username },
         });
 
