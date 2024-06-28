@@ -38,4 +38,13 @@ export class AuthController {
     ) {
         return this.authService.dateChange(username, newDate);
     }
+
+    // @Get('branchChange/:username/:newBranchId')
+    // @UseGuards(AuthGuard)
+    // branchChange(
+    //     @Param('username') username: string,
+    //     @Param('newBranchId') newBranchId: string,
+    // ) {
+    //     return this.authService.branchChange(username, newBranchId);
+    // }
 }

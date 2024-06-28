@@ -6,11 +6,13 @@ import QRolePermissions from '../qnatk/src/models/QRolePermissions';
 import QRoles from '../qnatk/src/models/QRoles';
 import { Member } from '../models/Member';
 import Agent from '../models/Agent';
+import Branch from 'src/models/Branch';
 
 @Injectable()
 export class AuthService {
     constructor(
         @InjectModel(Staff) private staffModel: typeof Staff,
+        @InjectModel(Branch) private branchModel: typeof Branch,
         @InjectModel(Member) private memberModel: typeof Member,
         @InjectModel(Agent) private agentModel: typeof Agent,
         @InjectModel(QRoles) private qRolesModel: typeof QRoles,
@@ -99,6 +101,33 @@ export class AuthService {
         const token = this.jwtService.sign(tokenData);
 
         return { ...tokenData, token, workingDate: newDate, userType: 'admin' };
+    }
+
+    async branchChange(username: string, newBranchId: string): Promise<any> {
+        const user = await this.staffModel.findOne({
+            where: { username },
+        });
+
+        const branch = await this.branchModel.findOne({
+            where: { id: newBranchId },
+        });
+
+        const { password, ...result } = user.get();
+
+        const tokenData = {
+            ...result,
+            branch_id: newBranchId,
+            branch: branch.toJSON(),
+        };
+
+        const token = this.jwtService.sign(tokenData);
+
+        return {
+            ...tokenData,
+            token,
+            workingDate: result.workingDate,
+            userType: 'admin',
+        };
     }
 
     async memberLogin(username: string, password: string): Promise<any> {
