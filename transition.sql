@@ -1082,3 +1082,6 @@ CREATE TABLE items_stock (
     supplier_id INT NOT NULL DEFAULT 0,
     qty INT NOT NULL DEFAULT 0
 );
+
+-- 28-06-24
+ALTER TABLE staffs ADD COLUMN permitted_branches JSON;

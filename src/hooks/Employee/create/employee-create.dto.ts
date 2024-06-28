@@ -24,6 +24,7 @@ export class EmployeeDataDTO {
     @IsString()
     @IsNotEmpty()
     employee_image_photo: string | null;
+
     @IsString()
     @IsNotEmpty()
     employee_image_signature: string | null;
