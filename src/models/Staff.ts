@@ -101,6 +101,8 @@ export default class Staff extends Model {
     //     },
     // })
     // permitted_branches: Record<string, unknown>;
-    @Column
-    permitted_branches: string;
+    @Column({
+        type: DataTypes.JSON,
+    })
+    permitted_branches: Record<string, unknown>[];
 }

@@ -100,13 +100,50 @@ export class AuthService {
 
         const token = this.jwtService.sign(tokenData);
 
-        return { ...tokenData, token, workingDate: newDate, userType: 'admin' };
+        const role = await this.qRolesModel.findOne({
+            where: { id: user.q_role_id },
+        });
+
+        const permissions = [];
+        if (role) {
+            const permissionsModel = await this.qRolePermissionsModel.findAll({
+                include: ['entityAction'],
+                where: { role_id: role.id, status: 1 },
+            });
+
+            permissionsModel.forEach((permission) => {
+                permissions.push(
+                    permission.entityAction.Action +
+                        ':' +
+                        permission.entityAction.BaseModel,
+                );
+            });
+        }
+
+        return {
+            ...tokenData,
+            token,
+            workingDate: newDate,
+            userType: 'admin',
+            role: role?.name,
+            permissions,
+        };
     }
 
-    async branchChange(username: string, newBranchId: string): Promise<any> {
+    async branchChange(username: string, newBranchId: number): Promise<any> {
         const user = await this.staffModel.findOne({
             where: { username },
         });
+
+        console.log('permitted_branches', user.permitted_branches);
+
+        const isBranchPermitted =
+            user.permitted_branches &&
+            user.permitted_branches.find((branch) => branch.id === newBranchId);
+
+        if (!isBranchPermitted) {
+            throw new BadRequestException('Branch not permitted');
+        }
 
         const branch = await this.branchModel.findOne({
             where: { id: newBranchId },
@@ -114,18 +151,56 @@ export class AuthService {
 
         const { password, ...result } = user.get();
 
+        // Get current UTC dateSystem and time
+        const nowUtc = new Date();
+
+        // Convert to IST (UTC+5:30)
+        const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+        const workingDate = new Date(nowUtc.getTime() + istOffset);
+
+        // Format to MySQL dateSystem-only string "YYYY-MM-DD"
+        const year = workingDate.getUTCFullYear();
+        const month = workingDate.getUTCMonth() + 1; // getUTCMonth returns 0-11
+        const day = workingDate.getUTCDate();
+        const workingDateString = `${year}-${month
+            .toString()
+            .padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
         const tokenData = {
             ...result,
             branch_id: newBranchId,
             branch: branch.toJSON(),
+            workingDate: workingDateString,
         };
 
         const token = this.jwtService.sign(tokenData);
 
+        const role = await this.qRolesModel.findOne({
+            where: { id: user.q_role_id },
+        });
+
+        const permissions = [];
+        if (role) {
+            const permissionsModel = await this.qRolePermissionsModel.findAll({
+                include: ['entityAction'],
+                where: { role_id: role.id, status: 1 },
+            });
+
+            permissionsModel.forEach((permission) => {
+                permissions.push(
+                    permission.entityAction.Action +
+                        ':' +
+                        permission.entityAction.BaseModel,
+                );
+            });
+        }
+
         return {
             ...tokenData,
             token,
-            workingDate: result.workingDate,
+            workingDate: workingDateString,
+            permissions,
+            role: role?.name,
             userType: 'admin',
         };
     }
