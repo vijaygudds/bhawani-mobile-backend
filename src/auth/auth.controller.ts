@@ -30,13 +30,14 @@ export class AuthController {
         return this.authService.agentLogin(username, password);
     }
 
-    @Get('dateChange/:username/:newDate')
+    @Get('dateChange/:username/:newDate/:branchId')
     @UseGuards(AuthGuard)
     dateChange(
         @Param('username') username: string,
         @Param('newDate') newDate: string,
+        @Param('branchId') branchId: number,
     ) {
-        return this.authService.dateChange(username, newDate);
+        return this.authService.dateChange(username, newDate, branchId);
     }
 
     @Get('branchChange/:username/:newBranchId')

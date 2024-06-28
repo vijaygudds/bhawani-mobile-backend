@@ -85,16 +85,26 @@ export class AuthService {
         throw new BadRequestException('Username or password is incorrect');
     }
 
-    async dateChange(username: string, newDate: string): Promise<any> {
+    async dateChange(
+        username: string,
+        newDate: string,
+        branchId: number,
+    ): Promise<any> {
         const user = await this.staffModel.findOne({
             include: ['branch', 'qRole'],
             where: { username },
+        });
+
+        const branch = await this.branchModel.findOne({
+            where: { id: branchId },
         });
 
         const { password, ...result } = user.get();
 
         const tokenData = {
             ...result,
+            branch_id: branchId,
+            branch: branch,
             workingDate: newDate,
         };
 
