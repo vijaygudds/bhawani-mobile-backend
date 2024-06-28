@@ -95,18 +95,23 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
                     const loanTypeFields = acc_type.config_value
                         .map(
                             (item: { value: string }) => `
-                        SUM(CASE WHEN a.account_type = '${
+                            CASE WHEN COUNT(DISTINCT CASE WHEN a.account_type = '${
+                                item.value
+                            }' THEN a.id ELSE NULL END) > 0 THEN
+                                COUNT(DISTINCT CASE WHEN a.account_type = '${
+                                    item.value
+                                }' THEN a.id ELSE NULL END)
+                            END AS ${item.value.replace(
+                                /\s+/g,
+                                '_',
+                            )}_accounts_count,
+                        CASE WHEN SUM(CASE WHEN a.account_type = '${
                             item.value
-                        }' THEN a.Amount ELSE 0 END) AS ${item.value.replace(
-                            /\s+/g,
-                            '_',
-                        )}_amount,
-                        COUNT(DISTINCT CASE WHEN a.account_type = '${
-                            item.value
-                        }' THEN a.id ELSE NULL END) AS ${item.value.replace(
-                            /\s+/g,
-                            '_',
-                        )}_accounts_count
+                        }' THEN a.Amount ELSE 0 END) > 0 THEN
+                            SUM(CASE WHEN a.account_type = '${
+                                item.value
+                            }' THEN a.Amount ELSE 0 END)
+                        END AS ${item.value.replace(/\s+/g, '_')}_amount
                     `,
                         )
                         .join(', ');
@@ -114,14 +119,12 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
                     return loanTypeFields;
                 } else {
                     return `
-                    COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) AS ${acc_type.replace(
-                        /\s+/g,
-                        '_',
-                    )}_accounts_count,
-                    SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) AS ${acc_type.replace(
-                        /\s+/g,
-                        '_',
-                    )}_amount
+                    CASE WHEN COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) > 0 THEN
+                    COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END)
+                    END AS ${acc_type.replace(/\s+/g, '_')}_accounts_count,
+                    CASE WHEN SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) > 0 THEN
+                        SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END)
+                    END AS ${acc_type.replace(/\s+/g, '_')}_amount
                     `;
                 }
             })
@@ -171,10 +174,34 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+        // Filter out null or zero values from the result set
+        const filteredData = data.map((row: any) => {
+            const filteredRow: any = {
+                code_no: row.code_no,
+                AccountNumber: row.AccountNumber,
+                member_name: row.member_name,
+                phone_no: row.phone_no,
+            };
 
+            account_type.forEach((acc_type) => {
+                const fieldName = acc_type.replace(/\s+/g, '_');
+                if (
+                    row[`${fieldName}_amount`] !== null &&
+                    row[`${fieldName}_amount`] !== 0
+                ) {
+                    filteredRow[`${fieldName}_amount`] =
+                        row[`${fieldName}_amount`];
+                    filteredRow[`${fieldName}_accounts_count`] =
+                        row[`${fieldName}_accounts_count`];
+                }
+            });
+
+            return filteredRow;
+        });
         return {
             count: data.length,
-            rows: data,
+            // rows: data,
+            rows: filteredData,
         };
     }
 }
