@@ -75,34 +75,34 @@ export default class Staff extends Model {
     @Column
     role: string;
 
-    // @Column({
-    //     type: DataTypes.JSON,
-    //     get() {
-    //         const rawValue = this.getDataValue('permitted_branches');
-    //         try {
-    //             return typeof rawValue === 'string'
-    //                 ? JSON.parse(rawValue)
-    //                 : rawValue;
-    //         } catch (error) {
-    //             console.log('rawValue', rawValue);
-    //             console.error(
-    //                 'Error parsing JSON for permitted_branches',
-    //                 error,
-    //             );
-    //             return null; // or return rawValue if you prefer
-    //         }
-    //     },
-    //     set(value: Record<string, unknown> | string) {
-    //         // Setter: Automatically stringify the JSON object when assigned, if necessary
-    //         this.setDataValue(
-    //             'permitted_branches',
-    //             typeof value === 'string' ? JSON.parse(value) : value,
-    //         );
-    //     },
-    // })
-    // permitted_branches: Record<string, unknown>;
     @Column({
         type: DataTypes.JSON,
+        get() {
+            const rawValue = this.getDataValue('permitted_branches');
+            try {
+                return typeof rawValue === 'string'
+                    ? JSON.parse(rawValue)
+                    : rawValue;
+            } catch (error) {
+                console.log('rawValue', rawValue);
+                console.error(
+                    'Error parsing JSON for permitted_branches',
+                    error,
+                );
+                return null; // or return rawValue if you prefer
+            }
+        },
+        set(value: Record<string, unknown> | string) {
+            // Setter: Automatically stringify the JSON object when assigned, if necessary
+            this.setDataValue(
+                'permitted_branches',
+                typeof value === 'string' ? JSON.parse(value) : value,
+            );
+        },
     })
     permitted_branches: Record<string, unknown>[];
+    // @Column({
+    //     type: DataTypes.JSON,
+    // })
+    // permitted_branches: Record<string, unknown>[];
 }
