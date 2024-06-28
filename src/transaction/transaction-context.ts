@@ -232,8 +232,40 @@ export class TransactionContext {
             throw new Error('Transaction is not valid');
         }
 
+        // Special condition check
+        const allAccountsBranchId = this.drAccounts[0]?.branch_id;
+        const allAccountsSameBranch =
+            this.drAccounts.every(
+                (acc) => acc.branch_id === allAccountsBranchId,
+            ) &&
+            this.crAccounts.every(
+                (acc) => acc.branch_id === allAccountsBranchId,
+            );
+
+        // Update currentBranchId if all accounts are from the same branch
+        if (allAccountsSameBranch) {
+            this.currentBranchId = allAccountsBranchId;
+        } else {
+            // Check for at most 2 different branches
+            const accountBranches = new Set(
+                this.drAccounts
+                    .map((acc) => acc.branch_id)
+                    .concat(this.crAccounts.map((acc) => acc.branch_id)),
+            );
+            if (accountBranches.size === 2) {
+                const branchArray = [...accountBranches];
+                if (!branchArray.includes(this.currentBranchId)) {
+                    // If currentBranchId is not one of the branches in the accounts, update it to one of them
+                    this.currentBranchId = branchArray[0];
+                }
+            }
+        }
+
         // Execute the transaction based on the type
-        if (this.allDebitAccountsAreMine && this.allCreditAccountsAreMine) {
+        if (
+            (this.allDebitAccountsAreMine && this.allCreditAccountsAreMine) ||
+            allAccountsSameBranch
+        ) {
             console.log('executing single branch transaction');
             this.executed = true;
             return await this.executeSingleBranch();
