@@ -73,18 +73,13 @@ export class BranchClosingHook extends BaseHook {
             await this.doClosing(closing, previousData, transaction);
         }
 
-        if (previousData.data.dry_run) {
-            this.eventsGateway.sendClosingEvent(
-                'Copying transactions to temp tables',
-            );
-
-            await this.sequelize.query(
-                `
+        await this.sequelize.query(
+            `
                 -- Get the last voucher number for the specified branch_id
                 SET @last_voucher_number = (
                     SELECT COALESCE(MAX(voucher_no), 0)
                     FROM transactions
-                    WHERE branch_id = :branchId
+                    WHERE branch_id = :branchId AND created_at >= '2024-03-31 23:59:59'
                 );
 
                 -- Get the maximum ID for transactions that have a defined voucher number (not null or zero) for the specified branch_id
@@ -109,10 +104,15 @@ export class BranchClosingHook extends BaseHook {
                 SET t.voucher_no = @last_voucher_number + t2.new_voucher_number
                 WHERE t.branch_id = :branchId AND t.id > @last_transaction_id AND (t.voucher_no IS NULL OR t.voucher_no = 0);
                 `,
-                {
-                    replacements: { branchId: previousData.data.branch.id },
-                    transaction,
-                },
+            {
+                replacements: { branchId: previousData.data.branch.id },
+                transaction,
+            },
+        );
+
+        if (previousData.data.dry_run) {
+            this.eventsGateway.sendClosingEvent(
+                'Copying transactions to temp tables',
             );
 
             await this.sequelize.query(
@@ -270,15 +270,15 @@ export class BranchClosingHook extends BaseHook {
             return;
         }
         const closingAccounts = [
-            // 'DDS',
+            'DDS',
             'Default',
-            // 'FD',
-            // 'Loan',
-            // 'MIS',
-            // 'RD',
+            'FD',
+            'Loan',
+            'MIS',
+            'RD',
             'Saving',
             // 'Current',
-            // 'General',
+            'General',
         ];
 
         console.log(
