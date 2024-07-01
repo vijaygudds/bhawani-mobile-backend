@@ -72,9 +72,7 @@ export const EmployeeActions: ActionListDTO = {
             cancelLabel: 'Cancel',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
     blacklist: {
@@ -94,9 +92,7 @@ export const EmployeeActions: ActionListDTO = {
         },
         loadBy: 'id',
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
 
