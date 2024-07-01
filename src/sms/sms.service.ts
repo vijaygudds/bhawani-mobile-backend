@@ -4,6 +4,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs'; // Assuming you're using ConfigModule for configuration
 import { InjectModel } from '@nestjs/sequelize';
 import { Member } from 'src/models/Member';
+import { send } from 'process';
 
 @Injectable()
 export class SmsService {
@@ -18,8 +19,11 @@ export class SmsService {
         msg: string,
         templateId: number,
     ): Promise<any> {
-        const sendSms = this.configService.get<boolean>('SEND_SMS', true);
-        if (!sendSms) {
+        const sendSms = this.configService.get<'true' | 'false'>(
+            'SEND_SMS',
+            'false',
+        );
+        if (sendSms !== 'true') {
             console.log(`${no} ${msg}`);
             return `${no} ${msg}<br/>`; // Just for demonstration, in real scenario you might not want to return this.
         }
@@ -61,7 +65,7 @@ export class SmsService {
             const mobileNo = member.PhoneNos.split(',')[0];
 
             const sms = this.sendMessage(mobileNo, msg, templateId);
-            console.log('sms APu ', sms);
+            // console.log('sms APu ', sms);
             // throw new Error('sms ');
             return sms;
         } else {
