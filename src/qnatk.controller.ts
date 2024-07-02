@@ -109,6 +109,30 @@ export class QnatkController {
         );
     }
 
+    @Post(':baseModel/actionExecuteWithFiles/:actionName/:skipModelLoad?')
+    @UseInterceptors(AnyFilesInterceptor())
+    async executeActionWithFiles(
+        @Param('baseModel') baseModel: string,
+        @Param('actionName') action: any,
+        @Body() body: any,
+        @GetUser() user: UserDTO,
+        @UploadedFiles() files: Array<Express.Multer.File>,
+        @Param('skipModelLoad') skipModelLoad?: boolean,
+    ) {
+        const data = { ...body };
+        // console.log('data', data);
+        // throw new Error('stop');
+
+        return this.qnatkControllerService.executeActionWithFile(
+            baseModel,
+            action,
+            data,
+            user,
+            files,
+            skipModelLoad,
+        );
+    }
+
     @Post(':baseModel/bulkActionExecute/:actionName')
     async bulkExecuteAction(
         @Param('baseModel') baseModel: string,
