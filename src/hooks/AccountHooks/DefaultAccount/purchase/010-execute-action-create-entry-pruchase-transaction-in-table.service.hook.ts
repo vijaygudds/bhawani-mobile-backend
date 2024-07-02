@@ -13,6 +13,7 @@ import {
     TRA_PURCHASE_ENTRY,
 } from 'src/dto/constants';
 import { AccountService } from 'src/account/account.service';
+import AgentTDS from 'src/models/AgentTDS';
 
 @Injectable()
 export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
@@ -23,6 +24,8 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         private accountService: AccountService,
         @InjectModel(DefaultAccount)
         private defaultAccount: typeof DefaultAccount,
+        @InjectModel(AgentTDS)
+        private agentTDSModel: typeof AgentTDS,
     ) {
         super();
     }
@@ -57,7 +60,8 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         );
 
         console.log('previousData.data.items', previousData.data.items);
-
+        let tdsEntryTotalCommission = 0;
+        let tdsEntryTotalGSt = 0;
         let totalCrAmount = 0;
         for (const item of previousData.data.items) {
             let totalDrAmount = 0;
@@ -68,6 +72,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
             const taxExcludedAmount: number = parseFloat(
                 (item.item_amount / (1 + item.tax['value'] / 100)).toFixed(2),
             );
+            tdsEntryTotalCommission += taxExcludedAmount;
             console.log('taxExcludedAmount =>>>>', taxExcludedAmount);
 
             await itemTrans.addDebitAccount(
@@ -103,6 +108,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 totalTaxAmount =
                     Math.round((item.item_amount - taxExcludedAmount) * 100) /
                     100;
+                tdsEntryTotalGSt += totalTaxAmount;
                 // const cgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
                 // const sgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
                 totalsgstAmount += parseFloat(
@@ -136,6 +142,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                     Math.round((item.item_amount - taxExcludedAmount) * 100) /
                     100;
                 // console.log('IGST taxAmount =>>>>', totalTaxAmount);
+                tdsEntryTotalGSt += totalTaxAmount;
                 const igstAccountNumber: string =
                     branchCode +
                     SPACE +
@@ -203,7 +210,26 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 tdsAmount,
             );
 
-            await trans.execute();
+            const tdsTransactionId = await trans.execute();
+
+            await this.agentTDSModel.create(
+                {
+                    account_id: previousData.modelInstance.id,
+                    created_at: previousData.user.workingDate.toString(),
+                    remark: previousData.data.narration,
+                    total_commission: tdsEntryTotalCommission,
+                    tds: previousData.data.tds_amount,
+                    net_commission: 0,
+                    gst: tdsEntryTotalGSt,
+                    member_id: 0,
+                    related_branch_id: previousData.modelInstance.branch_id,
+                    saving_branch_id: creditAccount.branch_id,
+                    transaction_id: tdsTransactionId,
+                },
+                {
+                    transaction,
+                },
+            );
         }
         // try {
         // } catch (error) {

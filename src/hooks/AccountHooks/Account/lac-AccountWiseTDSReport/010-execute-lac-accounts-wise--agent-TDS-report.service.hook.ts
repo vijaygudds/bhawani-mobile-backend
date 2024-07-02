@@ -84,15 +84,13 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
 
             const sql = `
                 SELECT 
-                   -- am.name AS member_name,
-                   accm.name AS member_name,
+                    accm.name AS member_name,
                     a.AccountNumber AS related_account,
                     at.created_at AS deposit_date,
-                    at.total_commission ,
-                    at.tds ,
-                    at.tds ,
-                    at.net_commission ,
-                    at.gst ,
+                    at.total_commission,
+                    at.tds,
+                    at.net_commission,
+                    at.gst,
                     b.name AS branch,
                     a.account_type,
                     am.PanNo AS agent_pan_no
@@ -106,16 +104,32 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
                 ${accountConditions}
                 GROUP BY 
                     at.id
-                
             `;
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
 
+            const sumSql = `
+            SELECT 
+                SUM(at.tds) AS total_tds,
+                SUM(at.net_commission) AS total_net_commission,
+                SUM(at.total_commission) AS commission_total,
+                SUM(at.gst) AS total_gst
+            FROM 
+                agent_tds AS at
+            JOIN accounts AS a ON a.id = at.related_account_id
+            ${accountConditions}
+        `;
+
+            const sumData = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+            });
+
             return {
                 count: data.length,
                 rows: data,
+                sumRows: sumData[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);

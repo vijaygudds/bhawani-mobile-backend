@@ -16,6 +16,8 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { DefaultAccountSalaryAllowanceDataDTO } from './salary-account-salary-allowance.dto';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
+import { InjectModel } from '@nestjs/sequelize';
+import AgentTDS from 'src/models/AgentTDS';
 
 @Injectable()
 export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction extends BaseHook {
@@ -25,6 +27,8 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        @InjectModel(AgentTDS)
+        private agentTDSModel: typeof AgentTDS,
     ) {
         super();
     }
@@ -128,7 +132,27 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
                 net_salary: ['CR DR Must be Same'],
             });
         }
-        await trans.execute();
+        const tdsTransactionId = await trans.execute();
+        if (previousData.data.tds) {
+            await this.agentTDSModel.create(
+                {
+                    account_id: previousData.data.tds_account.id,
+                    created_at: previousData.user.workingDate.toString(),
+                    remark: previousData.data.narration,
+                    total_commission: previousData.data.net_salary,
+                    tds: previousData.data.tds,
+                    net_commission: 0,
+                    gst: 0,
+                    member_id: 0,
+                    related_branch_id: previousData.modelInstance.branch_id,
+                    saving_branch_id: previousData.data.tds_account.branch_id,
+                    transaction_id: tdsTransactionId,
+                },
+                {
+                    transaction,
+                },
+            );
+        }
 
         return previousData;
     }

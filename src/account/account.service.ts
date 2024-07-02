@@ -243,6 +243,7 @@ export class AccountService {
         if (!amountFromAccount) {
             throw new Error('Account must be loaded before Depositing amount');
         }
+
         // const debitAccount = await this.getAccountById(amountFromAccount.id, transaction);
         const branchCode = (await amountFromAccount.$get('branch')).Code;
         const creditAccount = await this.getAccountByAccountNumber(
@@ -250,8 +251,14 @@ export class AccountService {
             transaction,
         );
         console.log('creditAccount===-> ', creditAccount);
-        if (!narration)
-            'Pre Closer Interest Received in' + SPACE + amountFromAccount;
+        if (!narration) {
+            console.log('narration ===-> ', narration.length);
+            narration =
+                'Pre Closer Interest Received in' +
+                SPACE +
+                amountFromAccount.AccountNumber;
+        }
+        // throw new Error('jlkjfsdjl');
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 TRA_FOR_CLOSE_CHARGE,

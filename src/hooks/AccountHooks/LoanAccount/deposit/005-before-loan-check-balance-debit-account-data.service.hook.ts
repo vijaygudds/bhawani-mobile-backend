@@ -32,6 +32,10 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         previousData: BeforeActionExecuteParams<LoanAccount, any, UserDTO>,
         transaction: Transaction,
     ) {
+        console.log(
+            'previousData.modelInstance.is_given_for_legal_process',
+            previousData.modelInstance.is_given_for_legal_process,
+        );
         if (previousData.modelInstance.is_given_for_legal_process == true) {
             throw new ValidationException({
                 Account: [
