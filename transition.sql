@@ -19,7 +19,11 @@ SET
 WHERE
     type = 'MIS';
 
-UPDATE schemes SET mis_interest_posting = 'Quarterly' WHERE id IN (1588,1598);    
+UPDATE schemes
+SET
+    mis_interest_posting = 'Quarterly'
+WHERE
+    id IN (1588, 1598);
 
 UPDATE `accounts`
 SET
@@ -1043,8 +1047,10 @@ ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
 --     name = 'admin';
 -- 13-06-24
 UPDATE members
-SET CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
-WHERE CurrentAddress_Json IS NULL;
+SET
+    CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
+WHERE
+    CurrentAddress_Json IS NULL;
 
 -- 14-06-24
 
@@ -1062,7 +1068,7 @@ CREATE TABLE account_legal_info (
     society_bank_branch VARCHAR(255),
     cheque_return_reason VARCHAR(255),
     notice_receiving_date VARCHAR(255),
-    FOREIGN KEY (account_id) REFERENCES accounts(id) -- assuming 'accounts' is the referenced table
+    FOREIGN KEY (account_id) REFERENCES accounts (id) -- assuming 'accounts' is the referenced table
 );
 
 -- 17-06-2024
@@ -1085,3 +1091,16 @@ CREATE TABLE items_stock (
 
 -- 28-06-24
 ALTER TABLE staffs ADD COLUMN permitted_branches JSON;
+
+-- 3 july 2024
+UPDATE branches b
+SET
+    next_voucher_no = (
+        SELECT IFNULL(
+                CEIL(MAX(t.voucher_no)) + 1, 1
+            )
+        FROM transactions t
+        WHERE
+            t.branch_id = b.id
+            AND t.created_at >= '2024-04-01'
+    );
