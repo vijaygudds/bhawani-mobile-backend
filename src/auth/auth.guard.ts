@@ -31,7 +31,18 @@ export class AuthGuard implements CanActivate {
                 secret: 'jwtConstants.secret',
             });
 
-            user.workingDate = this.helperService.dateSystem(user.workingDate);
+            // user.workingDate = this.helperService.dateSystem(user.workingDate);
+
+            // Extract the working date-time from the custom header
+            const workingDateTime = request.headers['x-working-datetime'];
+            if (workingDateTime) {
+                user.workingDate =
+                    this.helperService.dateSystem(workingDateTime);
+            } else {
+                user.workingDate = this.helperService.dateSystem(
+                    user.workingDate,
+                );
+            }
 
             request['user'] = user;
 
