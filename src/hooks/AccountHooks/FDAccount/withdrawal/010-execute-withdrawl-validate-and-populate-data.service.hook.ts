@@ -43,7 +43,7 @@ export class ValidateFDAccountDataAndCreateWithdrawalTransaction extends BaseHoo
             25,
             previousData.user.branch_id,
             TRA_FD_ACCOUNT_AMOUNT_WITHDRAWAL,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

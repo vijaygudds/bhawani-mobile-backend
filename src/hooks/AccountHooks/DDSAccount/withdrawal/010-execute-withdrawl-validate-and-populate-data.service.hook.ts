@@ -43,7 +43,7 @@ export class ValidateDDSAccountDataAndCreateWithdrawalTransaction extends BaseHo
             24,
             previousData.user.branch_id,
             TRA_DDS_ACCOUNT_AMOUNT_WITHDRAWAL,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

@@ -46,7 +46,7 @@ export class ExecuteCancelInvoiceRelatedTransaction extends BaseHook {
             ),
             previousData.user.branch_id,
             'Being Invoice Cancel',
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

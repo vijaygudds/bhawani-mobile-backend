@@ -95,7 +95,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             ),
             previousData.data.branch_id,
             narration,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

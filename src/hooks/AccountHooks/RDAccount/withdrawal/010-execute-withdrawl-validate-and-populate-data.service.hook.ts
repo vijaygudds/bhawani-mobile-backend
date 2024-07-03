@@ -43,7 +43,7 @@ export class ValidateRDAccountDataAndCreateWithdrawalTransaction extends BaseHoo
             26,
             previousData.user.branch_id,
             TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

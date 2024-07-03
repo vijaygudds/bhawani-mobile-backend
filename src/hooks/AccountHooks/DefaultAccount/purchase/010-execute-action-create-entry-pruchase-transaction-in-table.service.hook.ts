@@ -52,7 +52,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
             ),
             previousData.user.branch_id,
             previousData.data.narration,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,
@@ -185,7 +185,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 'BEING TDS AMOUNT DEDUCTED FROM ACCOUNT' +
                     SPACE +
                     previousData.modelInstance.AccountNumber,
-                previousData.user.workingDate.toString(),
+                previousData.user.workingDate.toString(false),
                 previousData.user.id,
                 false,
                 transaction,

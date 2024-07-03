@@ -52,7 +52,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
             await this.transactionService.getTransactionTypeId(TRA_TDS),
             previousData.user.branch_id,
             narration,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

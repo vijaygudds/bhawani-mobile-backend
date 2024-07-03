@@ -43,7 +43,7 @@ export class ValidateCurrentAccountDataAndCreateDepositTransaction extends BaseH
             4,
             previousData.user.branch_id,
             TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

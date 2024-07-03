@@ -4,6 +4,7 @@ import { Sequelize } from 'sequelize-typescript';
 import sequelize, { Op, Transaction } from 'sequelize';
 import Branch from 'src/models/Branch';
 import { AccountTransaction } from 'src/models/AccountTransaction';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class VoucherService {
@@ -26,6 +27,8 @@ export class VoucherService {
 
         const isPreviousDate =
             this.isTransactionInPreviousDate(transactionDate);
+
+        console.log('isPreviousDate => ', isPreviousDate);
 
         try {
             const nextNumber = await this.getCurrentVoucherNumber(
@@ -58,14 +61,17 @@ export class VoucherService {
         transactionDate?: string,
     ): Promise<number> {
         if (transactionDate) {
+            const parsedTransactionDate = new MyDate(
+                transactionDate,
+            ).toString();
             const maxVoucherTransaction =
                 await this.accountTransactionModel.findOne({
                     where: {
                         branch_id: branchId,
                         created_at: {
                             [Op.between]: [
-                                transactionDate + ' 00:00:00',
-                                transactionDate + ' 23:59:59',
+                                parsedTransactionDate + ' 00:00:00',
+                                parsedTransactionDate + ' 23:59:59',
                             ],
                         },
                     },

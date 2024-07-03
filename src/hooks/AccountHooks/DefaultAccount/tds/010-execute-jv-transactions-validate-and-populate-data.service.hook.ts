@@ -60,7 +60,7 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
             await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
             previousData.user.branch_id,
             narration,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

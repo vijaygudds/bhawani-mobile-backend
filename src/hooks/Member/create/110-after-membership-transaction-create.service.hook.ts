@@ -32,7 +32,7 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
             3,
             previousData.data.branch_id,
             'NewMemberRegistrationAmount',
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

@@ -38,7 +38,7 @@ export class CreateDefaultTransactionMisAccountOnCreate extends BaseHook {
             'Initial Fixed Amount Deposit in ' +
                 SPACE +
                 previousData.data.AccountNumber,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

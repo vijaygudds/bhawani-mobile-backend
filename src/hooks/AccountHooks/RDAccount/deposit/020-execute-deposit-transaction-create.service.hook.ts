@@ -53,7 +53,7 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
             ),
             previousData.user.branch_id,
             narration,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

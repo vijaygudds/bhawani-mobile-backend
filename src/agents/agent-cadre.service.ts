@@ -146,7 +146,7 @@ export class AgentCadreService {
             ),
             user.branch.id,
             narrationType + SPACE + account.AccountNumber,
-            user.workingDate.toString(),
+            user.workingDate.toString(false),
             user.id,
             false,
             transaction,
@@ -250,7 +250,7 @@ export class AgentCadreService {
                 'Premium Collection' +
                 SPACE +
                 account.AccountNumber,
-            user.workingDate.toString(),
+            user.workingDate.toString(false),
             user.id,
             false,
             transaction,
@@ -330,7 +330,7 @@ export class AgentCadreService {
             ),
             user.branch.id,
             'Commission Paid ON LOAN Against ' + account.AccountNumber,
-            user.workingDate.toString(),
+            user.workingDate.toString(false),
             user.id,
             false,
             transaction,

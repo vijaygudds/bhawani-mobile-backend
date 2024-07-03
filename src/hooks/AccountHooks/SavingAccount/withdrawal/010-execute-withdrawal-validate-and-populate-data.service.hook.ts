@@ -47,7 +47,7 @@ export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends Bas
             5,
             previousData.user.branch_id,
             TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,

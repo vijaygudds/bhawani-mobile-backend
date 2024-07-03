@@ -64,7 +64,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 ),
                 currentBranch.id,
                 previousData.data.narration,
-                previousData.user.workingDate.toString(),
+                previousData.user.workingDate.toString(false),
                 previousData.user.id,
                 false,
                 transaction,
