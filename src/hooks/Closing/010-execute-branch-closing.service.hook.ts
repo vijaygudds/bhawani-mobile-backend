@@ -42,6 +42,10 @@ export class BranchClosingHook extends BaseHook {
     ): Promise<any> {
         const closingStart = new Date().getTime();
 
+        const currentFinancialStartDate = this.helperService
+            .dateSystem(previousData.user.workingDate.getDate())
+            .getFinancialYear('start');
+
         const lastTransactionId = (
             await this.accountTransactionModel.findOne({
                 order: [['id', 'DESC']],
@@ -79,7 +83,7 @@ export class BranchClosingHook extends BaseHook {
                 SET @last_voucher_number = (
                     SELECT COALESCE(MAX(voucher_no), 0)
                     FROM transactions
-                    WHERE branch_id = :branchId AND created_at >= '2024-03-31 23:59:59'
+                    WHERE branch_id = :branchId AND created_at >= '${currentFinancialStartDate}'
                 );
 
                 -- Get the maximum ID for transactions that have a defined voucher number (not null or zero) for the specified branch_id

@@ -3,16 +3,22 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
 import sequelize, { Transaction } from 'sequelize';
 import Branch from 'src/models/Branch';
+import { AccountTransaction } from 'src/models/AccountTransaction';
 
 @Injectable()
 export class VoucherService {
     constructor(
         @InjectModel(Branch)
         private branchModel: typeof Branch,
+        @InjectModel(AccountTransaction)
+        private accountTransactionModel: typeof AccountTransaction,
         private sequelize: Sequelize,
     ) {}
 
-    async getNextVoucherNumber(branchId: number): Promise<number> {
+    async getNextVoucherNumber(
+        branchId: number,
+        transactionDate: string,
+    ): Promise<number> {
         // Start a new transaction for voucher number generation
         const transaction = await this.sequelize.transaction({
             isolationLevel: sequelize.Transaction.ISOLATION_LEVELS.SERIALIZABLE,
@@ -22,8 +28,11 @@ export class VoucherService {
             const nextNumber = await this.getCurrentVoucherNumber(
                 branchId,
                 transaction,
+                this.isTransactionInPreviousDate(transactionDate)
+                    ? transactionDate
+                    : undefined,
             );
-            const nextNextNumber = nextNumber + 1;
+            const nextNextNumber = nextNumber + (transactionDate ? 1 : 0.001);
 
             // Update the next voucher number in the database
             await this.updateVoucherNumber(
@@ -43,7 +52,16 @@ export class VoucherService {
     private async getCurrentVoucherNumber(
         branchId: number,
         transaction: Transaction,
+        transactionDate?: string,
     ): Promise<number> {
+        if (transactionDate) {
+            const lastTransaction = await this.accountTransactionModel.findOne({
+                where: { branch_id: branchId },
+                order: [['created_at', 'DESC']],
+                transaction,
+            });
+            return lastTransaction.voucher_no;
+        }
         // Fetch the current voucher number from the database
         const voucherNumber = await this.branchModel.findOne({
             where: { id: branchId },
@@ -64,5 +82,21 @@ export class VoucherService {
             { next_voucher_no: nextNumber },
             { where: { id: branchId }, transaction },
         );
+    }
+
+    private isTransactionInPreviousDate(transactionDate: string): boolean {
+        // Get current date in IST
+        const now = new Date();
+        const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+
+        // Set time to midnight for comparison
+        istDate.setHours(0, 0, 0, 0);
+
+        // Parse the transaction date and set time to midnight
+        const parsedTransactionDate = new Date(transactionDate);
+        parsedTransactionDate.setHours(0, 0, 0, 0);
+
+        // Compare dates
+        return parsedTransactionDate < istDate;
     }
 }
