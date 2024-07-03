@@ -11,6 +11,7 @@ import { BRANCH_AND_DIVISIONS } from '../dto/constants';
 import { ValidationException } from '../qnatk/src/Exceptions/ValidationException';
 import { HooksService } from '../qnatk/src';
 import { DebitCreditWithTransactionDto } from '../hooks/AccountHooks/Account/debitcredit-dto';
+import { MyDate } from 'src/helper/my-date';
 
 export class DebitOrCreditInfo {
     accountId: number;
@@ -305,7 +306,7 @@ export class TransactionContext {
             {
                 transaction_type_id: this.transactionTypeId,
                 narration: this.narration,
-                created_at: new Date(this.transactionDate),
+                created_at: new MyDate(this.transactionDate).getDate(),
                 branch_id: this.currentBranchId,
                 staff_id: this.staff_id,
                 reference_id: this.reference_id,
