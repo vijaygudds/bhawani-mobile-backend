@@ -69,10 +69,8 @@ export class VoucherService {
                     where: {
                         branch_id: branchId,
                         created_at: {
-                            [Op.between]: [
-                                parsedTransactionDate + ' 00:00:00',
-                                parsedTransactionDate + ' 23:59:59',
-                            ],
+                            [Op.gte]: parsedTransactionDate + ' 00:00:00',
+                            [Op.lt]: parsedTransactionDate + ' 23:59:59',
                         },
                     },
                     attributes: [

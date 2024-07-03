@@ -1105,5 +1105,7 @@ SET
             AND t.created_at >= '2024-04-01'
     );
 
+ALTER TABLE transaction_row
+CHANGE COLUMN voucher_no voucher_no DECIMAL(11, 3) NULL;
 
-ALTER TABLE transaction_row CHANGE COLUMN voucher_no voucher_no DECIMAL(11,3) NULL;    
+CREATE INDEX idx_branch_date ON transactions (branch_id, created_at);
