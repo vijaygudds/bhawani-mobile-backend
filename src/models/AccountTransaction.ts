@@ -61,8 +61,15 @@ export class AccountTransaction extends Model<AccountTransaction> {
     @BelongsTo(() => Branch, 'branch_id')
     branch: Branch;
 
-    @Column({ type: DataTypes.DECIMAL(11, 3) })
+    @Column({
+        type: DataTypes.DECIMAL(11, 3),
+        get() {
+            const value = this.getDataValue('voucher_no');
+            return value !== null ? parseFloat(value) : 0;
+        },
+    })
     voucher_no: number;
+
     @Column
     voucher_no_original: number;
 

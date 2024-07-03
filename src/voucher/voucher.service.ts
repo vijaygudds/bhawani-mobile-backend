@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize-typescript';
-import sequelize, { Transaction } from 'sequelize';
+import sequelize, { Op, Transaction } from 'sequelize';
 import Branch from 'src/models/Branch';
 import { AccountTransaction } from 'src/models/AccountTransaction';
 
@@ -24,22 +24,25 @@ export class VoucherService {
             isolationLevel: sequelize.Transaction.ISOLATION_LEVELS.SERIALIZABLE,
         });
 
+        const isPreviousDate =
+            this.isTransactionInPreviousDate(transactionDate);
+
         try {
             const nextNumber = await this.getCurrentVoucherNumber(
                 branchId,
                 transaction,
-                this.isTransactionInPreviousDate(transactionDate)
-                    ? transactionDate
-                    : undefined,
+                isPreviousDate ? transactionDate : undefined,
             );
-            const nextNextNumber = nextNumber + (transactionDate ? 1 : 0.001);
+            const nextNextNumber = nextNumber + (isPreviousDate ? 0.01 : 1);
 
             // Update the next voucher number in the database
-            await this.updateVoucherNumber(
-                branchId,
-                nextNextNumber,
-                transaction,
-            );
+            if (!isPreviousDate) {
+                await this.updateVoucherNumber(
+                    branchId,
+                    nextNextNumber,
+                    transaction,
+                );
+            }
 
             await transaction.commit();
             return nextNumber;
@@ -56,7 +59,10 @@ export class VoucherService {
     ): Promise<number> {
         if (transactionDate) {
             const lastTransaction = await this.accountTransactionModel.findOne({
-                where: { branch_id: branchId },
+                where: {
+                    branch_id: branchId,
+                    created_at: { [Op.lte]: transactionDate + ' 23:59:59' },
+                },
                 order: [['created_at', 'DESC']],
                 transaction,
             });
