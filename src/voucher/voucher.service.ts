@@ -45,7 +45,7 @@ export class VoucherService {
             }
 
             await transaction.commit();
-            return nextNumber;
+            return isPreviousDate ? nextNextNumber : nextNumber;
         } catch (error) {
             await transaction.rollback();
             throw error;
@@ -83,7 +83,9 @@ export class VoucherService {
                 maxVoucherTransaction &&
                 maxVoucherTransaction['max_voucher_no'] !== null
             ) {
-                return maxVoucherTransaction['max_voucher_no'] as number;
+                return parseFloat(
+                    maxVoucherTransaction['max_voucher_no'],
+                ) as number;
             } else {
                 return 1;
             }

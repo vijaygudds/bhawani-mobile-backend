@@ -16,6 +16,7 @@ import TransactionType from './TransactionType';
 import { AccountTransaction } from './AccountTransaction';
 import Scheme from './Scheme';
 import BalanceSheet from './BalanceSheet';
+import { DataTypes } from 'sequelize';
 
 @Table({
     tableName: 'transaction_row',
@@ -104,8 +105,14 @@ export class AccountTransactionRow extends Model {
     @BelongsTo(() => BalanceSheet, 'balance_sheet_id')
     balance_sheet: BalanceSheet;
 
-    @Column
-    voucher_no: string;
+    @Column({
+        type: DataTypes.DECIMAL(11, 3),
+        get() {
+            const value = this.getDataValue('voucher_no');
+            return value !== null ? parseFloat(value) : 0;
+        },
+    })
+    voucher_no: number;
 
     @Column
     Narration: string;

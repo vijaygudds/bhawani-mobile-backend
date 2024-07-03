@@ -1104,3 +1104,6 @@ SET
             t.branch_id = b.id
             AND t.created_at >= '2024-04-01'
     );
+
+
+ALTER TABLE transaction_row CHANGE COLUMN voucher_no voucher_no DECIMAL(11,3) NULL;    
