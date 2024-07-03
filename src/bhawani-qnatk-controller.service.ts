@@ -27,8 +27,8 @@ export class BhawaniQnatkControllerService extends QnatkControllerService {
         user: UserDTO,
         transaction?: Transaction,
     ) {
-        data.createdAt = (user as OriginalUserDTO).workingDate.toString();
-        data.created_at = (user as OriginalUserDTO).workingDate.toString();
+        data.createdAt = (user as OriginalUserDTO).workingDate.toString(false);
+        data.created_at = (user as OriginalUserDTO).workingDate.toString(false);
         return super.addNew<UserDTO>(baseModel, data, user, transaction);
     }
 
@@ -39,8 +39,8 @@ export class BhawaniQnatkControllerService extends QnatkControllerService {
         user: UserDTO,
         transaction?: Transaction, // Add an optional transaction parameter
     ) {
-        data.createdAt = (user as OriginalUserDTO).workingDate.toString();
-        data.created_at = (user as OriginalUserDTO).workingDate.toString();
+        data.createdAt = (user as OriginalUserDTO).workingDate.toString(false);
+        data.created_at = (user as OriginalUserDTO).workingDate.toString(false);
         return super.addNewWithFile<UserDTO>(
             baseModel,
             data,
