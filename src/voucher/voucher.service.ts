@@ -19,6 +19,7 @@ export class VoucherService {
     async getNextVoucherNumber(
         branchId: number,
         transactionDate: string,
+        originalTransaction: Transaction,
     ): Promise<number> {
         // Start a new transaction for voucher number generation
         const transaction = await this.sequelize.transaction({
@@ -34,6 +35,7 @@ export class VoucherService {
             const nextNumber = await this.getCurrentVoucherNumber(
                 branchId,
                 transaction,
+                originalTransaction,
                 isPreviousDate ? transactionDate : undefined,
             );
             const nextNextNumber = nextNumber + (isPreviousDate ? 0.01 : 1);
@@ -58,6 +60,7 @@ export class VoucherService {
     private async getCurrentVoucherNumber(
         branchId: number,
         transaction: Transaction,
+        originalTransaction: Transaction,
         transactionDate?: string,
     ): Promise<number> {
         if (transactionDate) {
@@ -80,7 +83,7 @@ export class VoucherService {
                         ],
                     ],
                     raw: true,
-                    transaction,
+                    transaction: originalTransaction,
                 });
 
             if (

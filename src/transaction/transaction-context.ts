@@ -222,6 +222,7 @@ export class TransactionContext {
         this.voucher_no = await this.voucherService.getNextVoucherNumber(
             this.currentBranchId,
             this.transactionDate,
+            this.sequelizeTransaction,
         );
         if (!this.createCalled)
             throw new Error(

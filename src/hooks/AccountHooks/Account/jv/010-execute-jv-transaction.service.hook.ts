@@ -47,7 +47,7 @@ export class ExecuteJVTransitionForAccountHook extends BaseHook {
             previousData.data.transaction_type_id,
             previousData.user.branch_id,
             previousData.data.narration,
-            previousData.user.workingDate.toString(),
+            previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,
