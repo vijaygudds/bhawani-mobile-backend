@@ -58,15 +58,35 @@ export class VoucherService {
         transactionDate?: string,
     ): Promise<number> {
         if (transactionDate) {
-            const lastTransaction = await this.accountTransactionModel.findOne({
-                where: {
-                    branch_id: branchId,
-                    created_at: { [Op.lte]: transactionDate + ' 23:59:59' },
-                },
-                order: [['created_at', 'DESC']],
-                transaction,
-            });
-            return lastTransaction.voucher_no;
+            const maxVoucherTransaction =
+                await this.accountTransactionModel.findOne({
+                    where: {
+                        branch_id: branchId,
+                        created_at: {
+                            [Op.between]: [
+                                transactionDate + ' 00:00:00',
+                                transactionDate + ' 23:59:59',
+                            ],
+                        },
+                    },
+                    attributes: [
+                        [
+                            sequelize.fn('MAX', sequelize.col('voucher_no')),
+                            'max_voucher_no',
+                        ],
+                    ],
+                    raw: true,
+                    transaction,
+                });
+
+            if (
+                maxVoucherTransaction &&
+                maxVoucherTransaction['max_voucher_no'] !== null
+            ) {
+                return maxVoucherTransaction['max_voucher_no'] as number;
+            } else {
+                return 1;
+            }
         }
         // Fetch the current voucher number from the database
         const voucherNumber = await this.branchModel.findOne({
