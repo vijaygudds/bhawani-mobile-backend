@@ -65,7 +65,12 @@ export class LACLoanEmiDueListReport extends BaseHook {
             if (filedType && filedType.length > 0) {
                 conditions.push(`accounts.account_type IN (${filedTypeList})`);
             }
+            // Always add this condition to filter accounts
+            const bikeAndLegalCondition =
+                '(accounts.is_bike_returned = true OR accounts.bike_surrendered = false) AND accounts.is_given_for_legal_process = false';
 
+            // Add the condition to the conditions array
+            conditions.push(bikeAndLegalCondition);
             // Add conditions based on report_type
             switch (report_type) {
                 case 'null':
@@ -91,7 +96,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
             // Build the query
             const sql = `
                 SELECT 
-                    accounts.*, 
+                    accounts.*,
                     members.name AS member_name,
                     members.FatherName,
                     members.PhoneNos,
@@ -101,7 +106,12 @@ export class LACLoanEmiDueListReport extends BaseHook {
                     members.district,
                     members.city,
                     members.pin_code,
-                    members.state
+                    members.state,
+                    (SELECT COUNT(*) FROM premiums WHERE account_id = accounts.id AND PaidOn IS NULL) AS due_premium_count,
+                    (SELECT COUNT(*) FROM premiums WHERE account_id = accounts.id AND PaidOn IS NOT NULL) AS paid_premium_count,
+                    (SELECT MAX(DueDate) FROM premiums WHERE account_id = accounts.id) AS last_premium,
+                    (SELECT Amount FROM premiums WHERE account_id = accounts.id ORDER BY id DESC LIMIT 1) AS emi_amount,
+                    -- Add more expressions as needed
                 FROM 
                     accounts
                 JOIN 

@@ -6,7 +6,7 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
-import { TRA_SM_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
+import { SPACE, TRA_SM_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
@@ -39,10 +39,13 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
             'previousModelInstance-deposit => ',
             previousData.modelInstance,
         );
-        // throw new Error('cxlkvjljfsldfjljsd');
-        const narration = previousData.data.narration
-            ? previousData.data.narration
-            : TRA_SM_ACCOUNT_DEPOSIT_ENTRY;
+
+        let narration = previousData.data.narration;
+        if (!narration)
+            narration =
+                'Default SM Deposit Entry In ' +
+                SPACE +
+                previousData.modelInstance.AccountNumber;
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 previousData.data.transaction_type

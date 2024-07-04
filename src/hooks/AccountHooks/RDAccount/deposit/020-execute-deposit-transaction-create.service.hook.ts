@@ -8,7 +8,7 @@ import { TransactionService } from '../../../../transaction/transaction.service'
 import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
-import { TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
+import { SPACE, TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import RDAccount from 'src/models/Accounts/RD/RDAccount';
@@ -39,14 +39,17 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
             'previousData-deposit  Amount=> ',
             previousData.data.Amount,
         );
+
         await this.validateData(previousData.data, AccountDepositDataDTO);
-        // console.log(
-        //     'previousModelInstance-deposit => ',
-        //     previousData.modelInstance,
-        // );
-        const narration = previousData.data.narration
-            ? previousData.data.narration
-            : TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT;
+        let narration = previousData.data.narration;
+        if (!narration)
+            narration =
+                'Recurring Amount Deposit In ' +
+                SPACE +
+                previousData.modelInstance.AccountNumber;
+        // const narration = previousData.data.narration
+        //     ? previousData.data.narration
+        //     : TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT;
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,

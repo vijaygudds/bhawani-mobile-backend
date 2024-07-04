@@ -7,7 +7,7 @@ import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
 
-import { TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL } from 'src/dto/constants';
+import { SPACE, TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { AccountWithdrawlDataDTO } from '../../account-withdrawl.dto';
 
@@ -43,10 +43,16 @@ export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends Bas
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,
         // );
+        let narration = previousData.data.narration;
+        if (!narration)
+            narration =
+                'Saving Account Amount Withdrawal In ' +
+                SPACE +
+                previousData.modelInstance.AccountNumber;
         const trans = this.transactionService.createNewTransaction(
             5,
             previousData.user.branch_id,
-            TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL,
+            narration,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,

@@ -3,6 +3,7 @@ import {
     IsOptional,
     IsString,
     ValidateNested,
+    isString,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
@@ -80,6 +81,9 @@ export class AccountWithdrawlDataDTO {
     //     value && !isNaN(Number(value)) ? Number(value) : value,
     // )
     // branch_id?: number | null;
+    @IsString()
+    narration: string;
+
     @IsString()
     @IsOptional()
     transaction_reference: string;
