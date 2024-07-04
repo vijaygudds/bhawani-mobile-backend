@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
+import { AuthService } from 'src/auth/auth.service';
 import Branch from 'src/models/Branch';
 import { ActionExecuteParams } from 'src/qnatk/src';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
@@ -11,6 +12,7 @@ export class ExecuteBranchSwapAllowLoginHook extends BaseHook {
     constructor(
         @InjectModel(Branch)
         private branchModel: typeof Branch,
+        private authService: AuthService,
     ) {
         super();
     }
@@ -30,11 +32,15 @@ export class ExecuteBranchSwapAllowLoginHook extends BaseHook {
                 transaction,
             });
             console.log('branches', branches);
+
+            const currentAllowLogin = branches[0].allow_login;
             // Update allow_login field for each branch
             for (const branch of branches) {
-                branch.allow_login = !branch.allow_login;
+                branch.allow_login = !currentAllowLogin;
                 await branch.save({ transaction });
             }
+
+            this.authService.branchesAllowedLogin = !currentAllowLogin;
         } catch (error) {
             console.error('Error updating branches:', error);
             // Handle error

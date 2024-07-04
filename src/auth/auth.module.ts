@@ -18,5 +18,6 @@ import { AppModule } from '../app.module';
     ],
     controllers: [AuthController],
     providers: [AuthService],
+    exports: [AuthService],
 })
 export class AuthModule {}

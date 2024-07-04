@@ -140,6 +140,7 @@ import SMReports from './models/Accounts/Reports/SMReport';
 import { AgentReport } from './models/AgentReport';
 import { LegalAccountInfo } from './models/Legal/LegalAccountInfo';
 import { ItemStock } from './models/Stock/ItemStock';
+import { AuthService } from './auth/auth.service';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -428,6 +429,7 @@ export const sequelizeModelArray = [
         },
         SmsService,
         EventsGateway,
+        AuthService,
     ],
     exports: [
         SequelizeModule,
@@ -444,6 +446,7 @@ export const sequelizeModelArray = [
         ShareService,
         EventsGateway,
         SmsService,
+        AuthService,
     ],
 })
 export class AppModule {}

@@ -9,6 +9,7 @@ import { Request } from 'express';
 import { HelperService } from '../helper/helper.service';
 
 import { ClsService } from 'nestjs-cls';
+import { AuthService } from './auth.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -16,6 +17,7 @@ export class AuthGuard implements CanActivate {
         private jwtService: JwtService,
         private helperService: HelperService,
         private readonly cls: ClsService,
+        private readonly authService: AuthService,
     ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -31,10 +33,17 @@ export class AuthGuard implements CanActivate {
                 secret: 'jwtConstants.secret',
             });
 
+            if (
+                this.authService.branchesAllowedLogin === false &&
+                user.qRole.name !== 'admin'
+            ) {
+                throw new UnauthorizedException();
+            }
+
             // user.workingDate = this.helperService.dateSystem(user.workingDate);
 
             // Extract the working date-time from the custom header
-            const workingDateTime = request.headers['x-working-datetime'];
+            const workingDateTime = request.headers['X-Working-DateTime'];
             if (workingDateTime) {
                 user.workingDate =
                     this.helperService.dateSystem(workingDateTime);

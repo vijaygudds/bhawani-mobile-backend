@@ -7,9 +7,11 @@ import QRoles from '../qnatk/src/models/QRoles';
 import { Member } from '../models/Member';
 import Agent from '../models/Agent';
 import Branch from 'src/models/Branch';
+import { Op } from 'sequelize';
 
 @Injectable()
 export class AuthService {
+    public branchesAllowedLogin = true;
     constructor(
         @InjectModel(Staff) private staffModel: typeof Staff,
         @InjectModel(Branch) private branchModel: typeof Branch,
@@ -20,6 +22,14 @@ export class AuthService {
         private qRolePermissionsModel: typeof QRolePermissions,
         private jwtService: JwtService,
     ) {}
+
+    async onModuleInit() {
+        const branch = await this.branchModel.findOne({
+            where: { id: { [Op.ne]: 1 } },
+        });
+
+        this.branchesAllowedLogin = branch?.allow_login;
+    }
 
     async adminLogin(username: string, password: string): Promise<any> {
         const user = await this.staffModel.findOne({
