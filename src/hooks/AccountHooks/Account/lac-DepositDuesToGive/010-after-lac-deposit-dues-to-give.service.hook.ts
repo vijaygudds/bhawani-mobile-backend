@@ -47,38 +47,22 @@ export class LACDepositDuesToGiveAddSums extends BaseHook {
                     account,
                     (previousData.fetchOptions.where as any).maturity_date.$lte,
                 );
+            const loanAgainstAccounts = await this.accountModel.findAll({
+                where: {
+                    LoanAgainstAccount_id: account.dataValues['id'],
+                    ActiveStatus: account.dataValues['ActiveStatus'],
+                },
+                transaction,
+            });
+
+            const loanAgainstAccountNumbers = loanAgainstAccounts
+                .map((loanAccount) => loanAccount.dataValues['AccountNumber'])
+                .join(', ');
+
+            account.dataValues['loanAgainstAccount'] =
+                loanAgainstAccountNumbers;
         }
-        // throw new Error('lac deposit dues to give');
 
-        // let sumField: string;
-
-        // Check if scheme_type is 'FixedAndMis'
-        // if (previousData.fetchOptions.where['scheme_type'] === 'FixedAndMis') {
-        //     // Apply conditional sum for 'FixedAndMis'
-        //     sumField = `
-        //         SUM(
-        //             CurrentBalanceCr - CurrentBalanceDr +
-        //             CASE
-        //                 WHEN scheme_sub_type != 'MIS' THEN CurrentInterest
-        //                 ELSE 0
-        //             END
-        //         )`;
-        // } else {
-        //     // Default sum for other scheme_types
-        //     sumField =
-        //         'SUM(CurrentBalanceCr + CurrentInterest - CurrentBalanceDr)';
-        // }
-
-        // const options: FindOptions<Account> = {
-        //     attributes: [[this.sequelize.literal(sumField), 'total']],
-        //     where: previousData.fetchOptions.where,
-        // };
-
-        // const sum = (await this.accountModel.findOne(
-        //     this.qnatkService.sanitizeOptions(options),
-        // )) as Account & { total: string };
-
-        // previousData.sum = sum;
         return previousData;
     }
 }

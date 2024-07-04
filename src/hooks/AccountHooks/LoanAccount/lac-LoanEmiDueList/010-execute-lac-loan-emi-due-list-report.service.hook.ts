@@ -73,7 +73,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
             conditions.push(bikeAndLegalCondition);
             // Add conditions based on report_type
             switch (report_type) {
-                case 'null':
+                case null:
                     conditions.push(`
                         (
                             (SELECT COUNT(*) FROM premiums WHERE account_id = accounts.id AND PaidOn IS NULL) > 0
