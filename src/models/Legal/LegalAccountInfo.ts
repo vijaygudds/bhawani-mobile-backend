@@ -42,4 +42,14 @@ export class LegalAccountInfo extends Model {
     cheque_return_reason: string;
     @Column
     notice_receiving_date: string;
+    @Column
+    owner_bankOrBranch: string;
+    @Column
+    guarantor_bankOrBranch: string;
+    @Column
+    case_authorize_person: string;
+    @Column({
+        type: DataTypes.DATE,
+    })
+    cheque_bounce_notice_delivered_date: Date;
 }

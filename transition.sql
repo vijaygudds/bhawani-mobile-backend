@@ -1071,6 +1071,8 @@ CREATE TABLE account_legal_info (
     FOREIGN KEY (account_id) REFERENCES accounts (id) -- assuming 'accounts' is the referenced table
 );
 
+
+
 -- 17-06-2024
 ALTER TABLE members ADD COLUMN defaulter_status VARCHAR(255);
 
@@ -1109,3 +1111,9 @@ ALTER TABLE transaction_row
 CHANGE COLUMN voucher_no voucher_no DECIMAL(11, 3) NULL;
 
 CREATE INDEX idx_branch_date ON transactions (branch_id, created_at);
+
+ALTER TABLE account_legal_info
+ADD COLUMN `owner_bankOrBranch` TEXT NULL,
+ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
+ADD COLUMN `case_authorize_person` TEXT NULL,
+ADD COLUMN `cheque_bounce_notice_delivered_date` DATETIME NULL;
