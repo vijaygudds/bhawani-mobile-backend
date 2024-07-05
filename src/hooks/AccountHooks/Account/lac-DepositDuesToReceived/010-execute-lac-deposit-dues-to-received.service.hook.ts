@@ -106,9 +106,54 @@ export class LACDuesToReceivedList extends BaseHook {
             type: QueryTypes.SELECT,
         });
 
+        // Sum the total and premium_amount fields
+        const sumSql = `
+            SELECT 
+                SUM(total) AS total_sum,
+                SUM(premium_amount) AS premium_amount_sum
+            FROM (
+                SELECT
+                    (
+                        SELECT SUM(pr.Amount)
+                        FROM premiums pr
+                        WHERE pr.account_id = a.id
+                        AND pr.DueDate >= '${from_date}'
+                        AND pr.DueDate <= '${to_date}'
+                        AND (pr.PaidOn IS NULL OR pr.PaidOn > '${to_date}')
+                    ) AS total,
+                    (
+                        SELECT MAX(pr.Amount)
+                        FROM premiums pr
+                        WHERE pr.account_id = a.id
+                    ) AS premium_amount
+                FROM
+                    accounts AS a
+                WHERE
+                    ${accountConditions} AND a.DefaultAC = FALSE AND a.ActiveStatus = TRUE
+                    AND (
+                        SELECT COUNT(pr.id)
+                        FROM premiums pr
+                        WHERE pr.account_id = a.id
+                        AND pr.DueDate >= '${from_date}'
+                        AND pr.DueDate <= '${to_date}'
+                        AND (pr.PaidOn IS NULL OR pr.PaidOn > '${to_date}')
+                    ) > 0
+            ) AS subquery
+        `;
+
+        const sumData = await this.sequelize.query(sumSql, {
+            type: QueryTypes.SELECT,
+        });
+
         return {
             count: data.length,
             rows: data,
+            sumRows: sumData[0],
         };
+
+        // return {
+        //     count: data.length,
+        //     rows: data,
+        // };
     }
 }
