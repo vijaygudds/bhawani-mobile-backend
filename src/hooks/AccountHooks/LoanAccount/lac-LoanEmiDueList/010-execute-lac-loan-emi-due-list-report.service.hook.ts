@@ -13,8 +13,8 @@ import Document from 'src/models/Document';
 export class LACLoanEmiDueListReport extends BaseHook {
     constructor(
         @InjectModel(BhawaniConfig) private configModel: typeof BhawaniConfig,
-        @InjectModel(AccountDocuments)
-        private docModel: typeof AccountDocuments,
+        @InjectModel(Document)
+        private docModel: typeof Document,
         private sequelize: Sequelize,
     ) {
         super();
@@ -35,17 +35,12 @@ export class LACLoanEmiDueListReport extends BaseHook {
 
             const documents = await this.docModel.findAll({
                 where: {
-                    documents_id: { [Op.in]: documentIds },
+                    id: { [Op.in]: documentIds },
                 },
-                include: [
-                    {
-                        model: Document,
-                        as: 'document',
-                        attributes: ['id', 'name'],
-                    },
-                ],
+
                 transaction,
             });
+            console.log('document', documents);
 
             const loanAccountTypes = await this.configModel.findAll({
                 attributes: ['config_value'],
@@ -164,14 +159,13 @@ export class LACLoanEmiDueListReport extends BaseHook {
             // Generate SQL fields based on document names
             const documentFields = documents
                 .map((doc) => {
-                    const { id, name } = doc.document;
-                    return `(SELECT subdoc.description FROM documents_submitted AS subdoc 
-             LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
-             WHERE subdoc.accounts_id = a.id 
-             AND doc.name = '${name}') AS doc_${name}`;
+                    const { id, name } = doc;
+                    return `'(SELECT subdoc.Description FROM documents_submitted AS subdoc 
+                 LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                 WHERE subdoc.accounts_id = a.id 
+                 AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"`;
                 })
                 .join(',\n');
-
             const sql = `
                 SELECT 
                     a.AccountNumber,
@@ -190,35 +184,35 @@ export class LACLoanEmiDueListReport extends BaseHook {
                     m.district,
                     m.city,
                     m.pin_code,
-                    m.state,
-                    (SELECT name FROM dealers WHERE id = a.dealer_id) AS Dealer,
-                    (SELECT g.name FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_name,
-                    (SELECT g.PhoneNos FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_phno,
-                    (SELECT g.PermanentAddress FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_address,
-                    (SELECT g.FatherName FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_father,
-                    (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_count,
-                    (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_count,
-                    (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) AS last_premium,
-                    (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) AS emi_amount,
-                    ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') * (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1)) AS Emi_due_amount,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) AS due_penalty,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS received_penalty,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS remaining_penalty,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) AS other_charges,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) AS other_received,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
-                    (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) - 
-                    COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0)) AS remaining_other_amount,
-                    COALESCE((SELECT SUM(amountDr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_amount_dr,
-                    COALESCE((SELECT SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_amount_cr,
-                    COALESCE((SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_due,
+                    m.state
+                    -- (SELECT name FROM dealers WHERE id = a.dealer_id) AS Dealer,
+                    -- (SELECT g.name FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_name,
+                    -- (SELECT g.PhoneNos FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_phno,
+                    -- (SELECT g.PermanentAddress FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_address,
+                    -- (SELECT g.FatherName FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_father,
+                    -- (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_count,
+                    -- (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_count,
+                    -- (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) AS last_premium,
+                    -- (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) AS emi_amount,
+                    -- ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') * (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1)) AS Emi_due_amount,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) AS due_penalty,
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS received_penalty,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS remaining_penalty,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) AS other_charges,
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) AS other_received,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
+                    -- (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) - 
+                    -- COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0)) AS remaining_other_amount,
+                    -- COALESCE((SELECT SUM(amountDr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_amount_dr,
+                    -- COALESCE((SELECT SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_amount_cr,
+                    -- COALESCE((SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_due
 
 
-                   ROUND((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') * (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
-                    (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) - 
-                    COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0) + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) + COALESCE((SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0)),2) As total,
+                   -- ROUND((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') * (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
+                   --  (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) - 
+                   --  COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0) + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
+                   --  COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) + COALESCE((SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0)),2) As total
                 ${documentFields}
 
                      
@@ -229,10 +223,6 @@ export class LACLoanEmiDueListReport extends BaseHook {
                     accounts AS a
                 JOIN 
                     members AS m ON a.member_id = m.id
-                -- LEFT JOIN
-                --     documents_submitted AS subdoc ON a.id = subdoc.accounts_id
-                -- LEFT JOIN
-                --     documents AS doc ON subdoc.documents_id = doc.id
                 WHERE 
                     a.DefaultAC = false
                     ${
@@ -240,6 +230,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             ? 'AND ' + conditions.join(' AND ')
                             : ''
                     }
+                LIMIT 5    
             `;
 
             const data = await this.sequelize.query(sql, {
