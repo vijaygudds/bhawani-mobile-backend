@@ -5,6 +5,7 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         name: 'purchase',
         label: 'purchase',
         icon: 'add',
+        hideInAcl: true,
         description: 'Purchase Amount Deposit in Account',
         mode: 'SingleRecord',
         loadBy: 'id',
@@ -22,6 +23,7 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         name: 'salaryAllowance',
         label: 'salaryAllowance',
         icon: 'add',
+        hideInAcl: true,
         description: 'salaryAllowance Deposit in Account',
         mode: 'SingleRecord',
         loadBy: 'id',
@@ -41,6 +43,7 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         icon: 'add',
         description: 'Tds  Account',
         mode: 'SingleRecord',
+        hideInAcl: true,
         loadBy: 'id',
         ui: {
             mode: 'form',
@@ -75,6 +78,7 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         icon: 'add',
         description: 'Fuel Amount Deposit in Account',
         mode: 'SingleRecord',
+        hideInAcl: true,
         loadBy: 'id',
         ui: {
             mode: 'form',

@@ -8,6 +8,7 @@ export const LoanAccountExtraActions: ActionListDTO = {
         description: 'ForClose Amount Deposit in Account',
         mode: 'SingleRecord',
         loadBy: 'id',
+        hideInAcl: true,
         ui: {
             mode: 'form',
             title: 'forClose Amount',
@@ -22,6 +23,7 @@ export const LoanAccountExtraActions: ActionListDTO = {
         name: 'penalty',
         label: 'penalty',
         icon: 'add',
+        hideInAcl: true,
         description: 'Penalty Amount Deposit in Account',
         mode: 'SingleRecord',
         loadBy: 'id',

@@ -5,6 +5,7 @@ export const DepositAccountExtraActions: ActionListDTO = {
         name: 'premature',
         label: 'premature',
         icon: 'add',
+        hideInAcl: true,
         description: 'Premature Amount Deposit in Account',
         mode: 'SingleRecord',
         loadBy: 'id',
