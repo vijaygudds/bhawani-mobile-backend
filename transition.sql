@@ -763,6 +763,22 @@ VALUES (
         'MEMORANDUM_TRANSACTION',
         '[{"label": "NACH Registration Fees Charge Received", "value": "nach_registration_fees_charge_received"}, {"label": "NACH Transaction File Canceling Charge Received", "value": "nach_transaction_file_canceling_charge_received"}, {"label": "Society Notice Charge Received", "value": "society_notice_sent"}, {"label": "Visit Charge", "value": "visit_charge"}, {"label": "Legal Notice Charge Received", "value": "legal_notice_sent"}, {"label": "Vechicle Godown Rent Received", "value": "godowncharge_debited"}, {"label": "Legal Notice Sent For Bike Auction Charge Received", "value": "legal_notice_sent_for_bike_auction"}, {"label": "Final Recovery Notice Charge Received", "value": "final_recovery_notice_sent"}, {"label": "Cheque Return Charge Received", "value": "cheque_returned"}, {"label": "Cheque Return Notice Charge Received", "value": "notice_sent_after_cheque_returned"}, {"label": "LEGAL CASE CHARGE RECEIVED", "value": "legal_expenses_received"}, {"label": "NOC Handling Charge", "value": "noc_handling_charge_received"}, {"label": "Insurance Processing Fees", "value": "insurance_processing_fees"}, {"label": "File Cancel Charge Received", "value": "file_cancel_charge"}, {"label": "PRINTING & STATIONERY Charge Received", "value": "staff_stationary_charge_received"}, {"label": "GST OTHER CHARGE RECEIVED", "value": "gst_other_charge"}]'
     );
+INSERT INTO
+    config (config_key, config_value)
+VALUES (
+        'Default_Type',
+        '[
+        {"label": "P&L INCOME", "value": "P&L_INCOME"}, 
+        {"label": "P&L EXPENSES", "value": "P&L_EXPENSES"},
+        {"label": "Deposits-Liabilities", "value": "Deposits_Liabilities"}, 
+        {"label": "Capital Account", "value": "Capital_Account"}, 
+        {"label": "Suspense Account", "value": "Suspense_Account"}, 
+        {"label": "Current Liabilities", "value": "Current_Liabilities"}, 
+        {"label": "Current Assets", "value": "Current_Assets"}, 
+        {"label": "Fixed Assets", "value": "Fixed_Assets"}
+        ]'
+    );
+
 
 -- 3-4-2024
 -- UPDATE accounts a
@@ -1117,3 +1133,4 @@ ADD COLUMN `owner_bankOrBranch` TEXT NULL,
 ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
 ADD COLUMN `case_authorize_person` TEXT NULL,
 ADD COLUMN `cheque_bounce_notice_delivered_date` DATETIME NULL;
+
