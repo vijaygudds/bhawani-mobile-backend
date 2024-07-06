@@ -366,6 +366,14 @@ export class AccountForPrint extends BaseHook {
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
                 accJson.forCloseAmount =
                     accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
+                accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
+
+                accJson.forCloseAmountInWord =
+                    this.accountService.numberToWords(accJson.forCloseAmount);
+                accJson.forCloseDoubleAmountInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseDoubleAmount,
+                    );
             } else {
                 accJson.statementBalance =
                     accJson.CurrentBalanceDr +
@@ -387,15 +395,24 @@ export class AccountForPrint extends BaseHook {
                     accJson.charge,
                     typeof accJson.charge,
                 );
-                accJson.forCloseAmount = (
+                const forClose = (
                     forCloseAmountWithOutCharge + accJson.charge
                 ).toFixed(2);
                 accJson.statementBalance = accJson.statementBalance.toFixed(2);
                 accJson.forCloseCharge = accJson.forCloseCharge.toFixed(2);
                 accJson.charge = accJson.charge.toFixed(2);
+                accJson.forCloseAmount = forClose;
+                accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
+
+                accJson.forCloseAmountInWord =
+                    this.accountService.numberToWords(accJson.forCloseAmount);
+                accJson.forCloseDoubleAmountInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseDoubleAmount,
+                    );
             }
 
-            if (accJson.extra_info.co_applicant) {
+            if (accJson.extra_info && accJson.extra_info.co_applicant) {
                 accJson.coApplicant = await this.memberModel.findOne({
                     attributes: [
                         'id',
