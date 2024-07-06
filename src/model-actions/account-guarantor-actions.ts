@@ -46,7 +46,7 @@ export const AccountGuarantorActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete Account Guarantors',
             message: 'Delete Account Guarantors ?',
             cancelLabel: 'Cancel',

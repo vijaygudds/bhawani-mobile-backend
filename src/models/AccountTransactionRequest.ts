@@ -17,6 +17,7 @@ import Staff from './Staff';
 import TransactionType from './TransactionType';
 import { DataTypes } from 'sequelize';
 import { AccountTransactionRow } from './AccountTransactionRow';
+import { AccountTransaction } from './AccountTransaction';
 
 @Table({
     tableName: 'transaction_request',
@@ -29,18 +30,20 @@ export class AccountTransactionRequest extends Model<AccountTransactionRequest> 
     @Column
     id: number;
 
-    // @ForeignKey(() => Staff)
+    @ForeignKey(() => Staff)
     @Column
     staff_id: number;
+    @BelongsTo(() => Staff, 'staff_id')
+    requestStaff: Staff;
     @Column
     executed_by_id: number;
 
-    // @ForeignKey(() => AccountTransaction)
+    @ForeignKey(() => AccountTransaction)
     @Column
     transaction_id: number;
 
-    // @BelongsTo(() => AccountTransaction, 'transaction_id')
-    // transaction: AccountTransaction;
+    @BelongsTo(() => AccountTransaction, 'transaction_id')
+    relatedTransaction: AccountTransaction;
     @Column({ type: DataTypes.DECIMAL(11, 3) })
     voucher_no: number;
 
