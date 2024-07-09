@@ -470,8 +470,8 @@ export class AccountForPrint extends BaseHook {
             accJson.docNames = []; // Initialize accJson.docNames as an empty array
 
             for (const doc of allSubDoc) {
-                const propertyName = doc.document.name.replace(/\s+/g, '_'); // Replace spaces with underscores
-                accJson[propertyName] = doc.Description; // Dynamically create properties with modified names
+                const propertyName = doc.document?.name.replace(/\s+/g, '_'); // Replace spaces with underscores
+                accJson[propertyName] = doc?.Description; // Dynamically create properties with modified names
                 // accJson.docNames.push(propertyName); // Push modified document names into accJson.docNames array
             }
             accountsJson.push(accJson);
