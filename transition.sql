@@ -1132,9 +1132,10 @@ ALTER TABLE account_legal_info
 ADD COLUMN `owner_bankOrBranch` TEXT NULL,
 ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
 ADD COLUMN `case_authorize_person` TEXT NULL,
-ADD COLUMN `cheque_bounce_notice_delivered_date` DATETIME NULL;
+ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 
-
+ALTER TABLE account_legal_info
+CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
 -- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 -- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 
