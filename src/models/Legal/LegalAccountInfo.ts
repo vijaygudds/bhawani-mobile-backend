@@ -20,9 +20,9 @@ export class LegalAccountInfo extends Model {
     account: Account;
 
     @Column
-    count_name: string;
+    court_name: string;
     @Column
-    count_place: string;
+    court_place: string;
 
     @Column
     policeStation: string;

@@ -1073,8 +1073,8 @@ WHERE
 CREATE TABLE account_legal_info (
     id INT AUTO_INCREMENT PRIMARY KEY,
     account_id INT UNIQUE,
-    count_name VARCHAR(255),
-    count_place VARCHAR(255),
+    court_name VARCHAR(255),
+    court_place VARCHAR(255),
     policeStation VARCHAR(255),
     owner_bank_district VARCHAR(255),
     guarantor_bank_district VARCHAR(255),
@@ -1133,4 +1133,9 @@ ADD COLUMN `owner_bankOrBranch` TEXT NULL,
 ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
 ADD COLUMN `case_authorize_person` TEXT NULL,
 ADD COLUMN `cheque_bounce_notice_delivered_date` DATETIME NULL;
+
+
+-- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+-- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+
 
