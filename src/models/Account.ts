@@ -26,6 +26,7 @@ import NocLog from './NocLog';
 import JointMember from './JointMember';
 import AccountGuarantors from './AccountGuarantor';
 import AccountDocuments from './AccountDocuments';
+import { MemorandumTransactionRow } from './Memorandum/MemorandumTransactionRow';
 
 @Scopes(() => ({
     active: {
@@ -607,4 +608,6 @@ export default class Account extends Model {
     guarantors: AccountGuarantors[];
     @HasMany(() => AccountDocuments)
     submittedDoc: AccountDocuments[];
+    @HasMany(() => MemorandumTransactionRow)
+    memorandumRows: MemorandumTransactionRow[];
 }

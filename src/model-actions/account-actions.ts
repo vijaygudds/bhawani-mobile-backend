@@ -267,12 +267,31 @@ export const AccountActions: ActionListDTO = {
             okLabel: 'Renew Account',
         },
         abstract: true,
+
         returnModel: false,
         condition: {
             // ActiveStatus: false,
             // MarkMatured: true,
             // LockingStatus: false,
         },
+    },
+    prematureInfo: {
+        name: 'prematureInfo',
+        label: 'Premature Info',
+        icon: 'add',
+        hideInAcl: true,
+        description: 'Premature INfo Deposit in Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Premature Info',
+            message: 'Premature Info Deposit in Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Premature Info',
+        },
+        returnModel: false,
+        condition: {},
     },
 
     details: {
