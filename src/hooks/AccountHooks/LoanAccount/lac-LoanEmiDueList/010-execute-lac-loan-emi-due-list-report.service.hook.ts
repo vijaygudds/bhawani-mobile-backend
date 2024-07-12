@@ -133,14 +133,15 @@ export class LACLoanEmiDueListReport extends BaseHook {
                     break;
                 case 'duelist':
                     conditions.push(`
-                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') = 0
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
+                        AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 2
                         AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
                     `);
                     break;
                 case 'hardlist':
                     conditions.push(`
-                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
-                        AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 2
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 2
+                        AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 4
                         AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
                     `);
                     break;
