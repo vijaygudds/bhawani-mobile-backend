@@ -185,72 +185,125 @@ export class LACLoanEmiDueListReport extends BaseHook {
             }
 
             const sql = `
-                SELECT 
-                    a.AccountNumber,
-                    a.created_at,
-                    a.maturity_date,
-                    a.Amount AS loan_amount,
-                    JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
-                    a.CurrentBalanceDr - a.CurrentBalanceCr AS CurrentBalance,
-                    (SELECT MAX(amount) FROM account_legal_case WHERE account_id = a.id) AS legal_case_amount,
-                    m.name AS member_name,
-                    m.FatherName,
-                    m.PhoneNos,
-                    m.CurrentAddress,
-                    m.landmark,
-                    m.tehsil,
-                    m.district,
-                    m.city,
-                    m.pin_code,
-                    m.state,
-                    (SELECT name FROM dealers WHERE id = a.dealer_id) AS Dealer,
-                    (SELECT g.name FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_name,
-                    (SELECT g.PhoneNos FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_phno,
-                    (SELECT g.PermanentAddress FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_address,
-                    (SELECT g.FatherName FROM members g JOIN account_guarantors ag ON ag.member_id = g.id WHERE ag.account_id = a.id ORDER BY ag.id LIMIT 1) AS guarantor_father,
-                    (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_count,
-                    (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_count,
-                    (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) AS last_premium,
-                    (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) AS emi_amount,
-                    ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') * (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1)) AS Emi_due_amount,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) AS due_penalty,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS received_penalty,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS remaining_penalty,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) AS other_charges,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) AS other_received,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
-                    (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) - 
-                    COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0)) AS remaining_other_amount,
-                    COALESCE((SELECT SUM(amountDr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_amount_dr,
-                    COALESCE((SELECT SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_amount_cr,
-                    COALESCE((SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0) AS gst_due,
-
-
-                   ROUND((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') * (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
-                    (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})), 0) - 
-                    COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0) + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) + COALESCE((SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id), 0)),2) As total
-                    
-                ${documentFields}
-
-                     
- 
-
-        
-                FROM 
-                    accounts AS a
-                JOIN 
-                    members AS m ON a.member_id = m.id
-                WHERE 
-                    a.DefaultAC = false
-                    ${
-                        conditions.length > 0
-                            ? 'AND ' + conditions.join(' AND ')
-                            : ''
-                    }
-               -- LIMIT 20    
-            `;
+                        WITH premium_stats AS (
+                            SELECT 
+                                account_id,
+                                SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
+                                SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
+                                MAX(DueDate) AS last_premium,
+                                MAX(Amount) AS emi_amount
+                            FROM premiums
+                            GROUP BY account_id
+                        ),
+                        transaction_stats AS (
+                            SELECT 
+                                account_id,
+                                SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
+                                SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
+                                SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
+                                SUM(CASE WHEN transaction_type_id NOT IN (${otherReceived}) THEN amountCr ELSE 0 END) AS ort
+                            FROM transaction_row
+                            GROUP BY account_id
+                        ),
+                        memorandum_stats AS (
+                            SELECT 
+                                account_id,
+                                SUM(amountDr) AS gst_amount_dr,
+                                SUM(amountCr) AS gst_amount_cr
+                            FROM memorandum_transactionsrow
+                            GROUP BY account_id
+                        ),
+                        guarantor_info AS (
+                            SELECT 
+                                ag.account_id,
+                                m.name AS guarantor_name,
+                                m.PhoneNos AS guarantor_phno,
+                                m.PermanentAddress AS guarantor_address,
+                                m.FatherName AS guarantor_father
+                            FROM account_guarantors ag
+                            JOIN members m ON ag.member_id = m.id
+                            WHERE ag.id = (
+                                SELECT MIN(id) 
+                                FROM account_guarantors 
+                                WHERE account_id = ag.account_id
+                            )
+                        ),
+                        legal_case_amount AS (
+                            SELECT 
+                                account_id,
+                                MAX(amount) AS legal_case_amount
+                            FROM account_legal_case
+                            GROUP BY account_id
+                        )
+                        SELECT 
+                            a.AccountNumber,
+                            a.created_at,
+                            a.maturity_date,
+                            a.Amount AS loan_amount,
+                            JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
+                            a.CurrentBalanceDr - a.CurrentBalanceCr AS CurrentBalance,
+                            lca.legal_case_amount,
+                            m.name AS member_name,
+                            m.FatherName,
+                            m.PhoneNos,
+                            m.CurrentAddress,
+                            m.landmark,
+                            m.tehsil,
+                            m.district,
+                            m.city,
+                            m.pin_code,
+                            m.state,
+                            d.name AS Dealer,
+                            g.guarantor_name,
+                            g.guarantor_phno,
+                            g.guarantor_address,
+                            g.guarantor_father,
+                            ps.paid_premium_count,
+                            ps.due_premium_count,
+                            ps.last_premium,
+                            ps.emi_amount,
+                            ps.due_premium_count * ps.emi_amount AS Emi_due_amount,
+                            ts.due_penalty,
+                            ts.received_penalty,
+                            ts.due_penalty - ts.received_penalty AS remaining_penalty,
+                            ts.other_charges,
+                           -- ts.other_received_total AS other_received_total,
+                            ts.ort - (ps.paid_premium_count * ps.emi_amount) AS other_received,
+                            ts.other_charges - (ts.ort - (ps.paid_premium_count * ps.emi_amount)) AS remaining_other_amount,
+                            ms.gst_amount_dr,
+                            ms.gst_amount_cr,
+                            ms.gst_amount_dr - ms.gst_amount_cr AS gst_due,
+                            ROUND(
+                                (ps.due_premium_count * ps.emi_amount) + 
+                                (ts.due_penalty - ts.received_penalty) + 
+                                (ts.other_charges - (ts.ort - (ps.paid_premium_count * ps.emi_amount))) + 
+                                (ms.gst_amount_dr - ms.gst_amount_cr)
+                            , 2) AS total
+                            ${documentFields}
+                        FROM 
+                            accounts AS a
+                        JOIN 
+                            members AS m ON a.member_id = m.id
+                        LEFT JOIN
+                            dealers d ON a.dealer_id = d.id
+                        LEFT JOIN
+                            premium_stats ps ON a.id = ps.account_id
+                        LEFT JOIN
+                            transaction_stats ts ON a.id = ts.account_id
+                        LEFT JOIN
+                            memorandum_stats ms ON a.id = ms.account_id
+                        LEFT JOIN
+                            guarantor_info g ON a.id = g.account_id
+                        LEFT JOIN
+                            legal_case_amount lca ON a.id = lca.account_id
+                        WHERE 
+                            a.DefaultAC = false
+                            ${
+                                conditions.length > 0
+                                    ? 'AND ' + conditions.join(' AND ')
+                                    : ''
+                            }
+                    `;
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
