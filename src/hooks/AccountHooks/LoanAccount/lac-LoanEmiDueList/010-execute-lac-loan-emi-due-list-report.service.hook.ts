@@ -98,7 +98,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                     break;
                 case 'is_in_recovery':
                     conditions.push(
-                        `a.is_in_legal = true AND a.is_given_for_legal_process = false`,
+                        `a.is_in_legal = false AND a.is_given_for_legal_process = false`,
                     );
                     break;
                 case 'is_in_arbitration':
