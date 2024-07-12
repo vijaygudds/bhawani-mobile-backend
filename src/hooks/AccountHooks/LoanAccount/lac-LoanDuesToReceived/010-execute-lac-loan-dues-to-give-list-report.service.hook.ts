@@ -102,7 +102,7 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
                     m.PermanentAddress,
                     m.PhoneNos,
                     COALESCE((SELECT MAX(created_at) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 0) AS last_transaction_date,
-                    a.Amount,
+                    (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) AS emi_amount,
                     a.ActiveStatus,
                     p.DueDate,
                     (SELECT name FROM dealers WHERE id = a.dealer_id) AS Dealer,
