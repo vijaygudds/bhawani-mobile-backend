@@ -208,8 +208,8 @@ export class LACLoanEmiDueListReport extends BaseHook {
                         memorandum_stats AS (
                             SELECT 
                                 account_id,
-                                SUM(amountDr) AS gst_amount_dr,
-                                SUM(amountCr) AS gst_amount_cr
+                                COALESCE(SUM(amountDr), 0) AS gst_amount_dr,
+                                COALESCE(SUM(amountCr), 0) AS gst_amount_cr
                             FROM memorandum_transactionsrow
                             GROUP BY account_id
                         ),
@@ -258,26 +258,25 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             g.guarantor_phno,
                             g.guarantor_address,
                             g.guarantor_father,
-                            ps.paid_premium_count,
-                            ps.due_premium_count,
+                            COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
+                            COALESCE(ps.due_premium_count, 0) AS due_premium_count,
                             ps.last_premium,
-                            ps.emi_amount,
-                            ps.due_premium_count * ps.emi_amount AS Emi_due_amount,
-                            ts.due_penalty,
-                            ts.received_penalty,
-                            ts.due_penalty - ts.received_penalty AS remaining_penalty,
-                            ts.other_charges,
-                           -- ts.other_received_total AS other_received_total,
-                            ts.ort - (ps.paid_premium_count * ps.emi_amount) AS other_received,
-                            ts.other_charges - (ts.ort - (ps.paid_premium_count * ps.emi_amount)) AS remaining_other_amount,
-                            ms.gst_amount_dr,
-                            ms.gst_amount_cr,
-                            ms.gst_amount_dr - ms.gst_amount_cr AS gst_due,
+                            COALESCE(ps.emi_amount, 0) AS emi_amount,
+                            COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
+                            COALESCE(ts.due_penalty, 0) AS due_penalty,
+                            COALESCE(ts.received_penalty, 0) AS received_penalty,
+                            COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0) AS remaining_penalty,
+                            COALESCE(ts.other_charges, 0) AS other_charges,
+                            COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)) AS other_received,
+                            COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))) AS remaining_other_amount,
+                            COALESCE(ms.gst_amount_dr, 0) AS gst_amount_dr,
+                            COALESCE(ms.gst_amount_cr, 0) AS gst_amount_cr,
+                            COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0) AS gst_due,
                             ROUND(
-                                (ps.due_premium_count * ps.emi_amount) + 
-                                (ts.due_penalty - ts.received_penalty) + 
-                                (ts.other_charges - (ts.ort - (ps.paid_premium_count * ps.emi_amount))) + 
-                                (ms.gst_amount_dr - ms.gst_amount_cr)
+                                (COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) + 
+                                (COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) + 
+                                (COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)))) + 
+                                (COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0))
                             , 2) AS total
                             ${documentFields}
                         FROM 
