@@ -45,7 +45,7 @@ export class DoEntryInJoinMemerTableOnFDAccountCreate extends BaseHook {
                 const jointMembers = await this.jointMemberModel.create(
                     {
                         account_id: previousData.modelInstance.id,
-                        member_id: jointMember.id,
+                        member_id: jointMember.id ?? jointMember,
                     },
                     {
                         transaction,

@@ -96,7 +96,66 @@ export class LACBikeSRAList extends BaseHook {
                     COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS remaining_penalty,
                     COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 0) AS other_charges,
                     COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND created_at < :to_date), 0)) AS other_received,
-                  --  COALESCE(COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 0) - (COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND created_at < :to_date), 0))) AS other_charge_due,
+                    COALESCE(
+                                (
+                                    COALESCE(
+                                        (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 
+                                        0
+                                    ) 
+                                    - 
+                                    (
+                                        COALESCE(
+                                            (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 
+                                            0
+                                        ) 
+                                        - 
+                                        (
+                                            (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) 
+                                            * 
+                                            (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) 
+                                            + 
+                                            COALESCE(
+                                                (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND created_at < :to_date), 
+                                                0
+                                            )
+                                        )
+                                    )
+                                ), 
+                                0
+                            ) AS other_charge_due,  
+                        (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) AS due_premium_amount,
+        (
+            (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + 
+            (COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
+            COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) +
+            COALESCE(
+                        (
+                            COALESCE(
+                                (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 
+                                0
+                            ) 
+                            - 
+                            (
+                                COALESCE(
+                                    (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 
+                                    0
+                                ) 
+                                - 
+                                (
+                                    (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) 
+                                    * 
+                                    (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) 
+                                    + 
+                                    COALESCE(
+                                        (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND created_at < :to_date), 
+                                        0
+                                    )
+                                )
+                            )
+                        ), 
+                        0
+                    )
+                ) AS total_due,                     
                     a.created_at
                     ${documentFields}
                 FROM 

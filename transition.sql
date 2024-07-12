@@ -417,6 +417,13 @@ CREATE TABLE `q_roles` (
     PRIMARY KEY (`id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
+ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
+-- 07-6-24
+-- UPDATE q_roles
+-- SET permission = {"menus":[],"routes":[]},
+-- WHERE
+--     name = 'admin';
+
 CREATE TABLE `q_permissions` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `entity_action_id` bigint UNSIGNED NOT NULL, -- Corrected datatype
@@ -763,19 +770,203 @@ VALUES (
         'MEMORANDUM_TRANSACTION',
         '[{"label": "NACH Registration Fees Charge Received", "value": "nach_registration_fees_charge_received"}, {"label": "NACH Transaction File Canceling Charge Received", "value": "nach_transaction_file_canceling_charge_received"}, {"label": "Society Notice Charge Received", "value": "society_notice_sent"}, {"label": "Visit Charge", "value": "visit_charge"}, {"label": "Legal Notice Charge Received", "value": "legal_notice_sent"}, {"label": "Vechicle Godown Rent Received", "value": "godowncharge_debited"}, {"label": "Legal Notice Sent For Bike Auction Charge Received", "value": "legal_notice_sent_for_bike_auction"}, {"label": "Final Recovery Notice Charge Received", "value": "final_recovery_notice_sent"}, {"label": "Cheque Return Charge Received", "value": "cheque_returned"}, {"label": "Cheque Return Notice Charge Received", "value": "notice_sent_after_cheque_returned"}, {"label": "LEGAL CASE CHARGE RECEIVED", "value": "legal_expenses_received"}, {"label": "NOC Handling Charge", "value": "noc_handling_charge_received"}, {"label": "Insurance Processing Fees", "value": "insurance_processing_fees"}, {"label": "File Cancel Charge Received", "value": "file_cancel_charge"}, {"label": "PRINTING & STATIONERY Charge Received", "value": "staff_stationary_charge_received"}, {"label": "GST OTHER CHARGE RECEIVED", "value": "gst_other_charge"}]'
     );
+-- INSERT INTO
+--     config (config_key, config_value)
+-- VALUES (
+--         'Default_Type',
+--         '[
+--         {"label": "P&L INCOME", "value": "P&L_INCOME"}, 
+--         {"label": "P&L EXPENSES", "value": "P&L_EXPENSES"},
+--         {"label": "Deposits-Liabilities", "value": "Deposits_Liabilities"}, 
+--         {"label": "Capital Account", "value": "Capital_Account"}, 
+--         {"label": "Suspense Account", "value": "Suspense_Account"}, 
+--         {"label": "Current Liabilities", "value": "Current_Liabilities"}, 
+--         {"label": "Current Assets", "value": "Current_Assets"}, 
+--         {"label": "Fixed Assets", "value": "Fixed_Assets"}
+--         ]'
+--     );
 INSERT INTO
     config (config_key, config_value)
 VALUES (
-        'Default_Type',
+        'PAndLGroups',
         '[
-        {"label": "P&L INCOME", "value": "P&L_INCOME"}, 
-        {"label": "P&L EXPENSES", "value": "P&L_EXPENSES"},
-        {"label": "Deposits-Liabilities", "value": "Deposits_Liabilities"}, 
-        {"label": "Capital Account", "value": "Capital_Account"}, 
-        {"label": "Suspense Account", "value": "Suspense_Account"}, 
-        {"label": "Current Liabilities", "value": "Current_Liabilities"}, 
-        {"label": "Current Assets", "value": "Current_Assets"}, 
-        {"label": "Fixed Assets", "value": "Fixed_Assets"}
+        {"label": "Cash Account", "value": "Cash Account"},
+        {"label": "Interest Paid On Deposit", "value": "Interest Paid On Deposit"},
+        {"label": "DIRECT INCOME", "value": "DIRECT INCOME"},
+        {"label": "PRE MATURE INTEREST RECEIVED", "value": "PRE MATURE INTEREST RECEIVED"},
+        {"label": "SavingAndCurrent", "value": "SavingAndCurrent"},
+        {"label": "TDS", "value": "TDS"},
+        {"label": "DISCOUNT PAID", "value": "DISCOUNT PAID"},
+        {"label": "LEGAL EXPENSES", "value": "LEGAL EXPENSES"},
+        {"label": "Indirect Income", "value": "Indirect Income"},
+        {"label": "LEGAL EXPENSES RECEIVED", "value": "LEGAL EXPENSES RECEIVED"},
+        {"label": "VISIT CHARGES", "value": "VISIT CHARGES"},
+        {"label": "MISCELLANEOUS income", "value": "MISCELLANEOUS income"},
+        {"label": "CHEQUE BOOK CHARGE RECEIVED", "value": "CHEQUE BOOK CHARGE RECEIVED"},
+        {"label": "BANK INTEREST RECEIVED", "value": "BANK INTEREST RECEIVED"},
+        {"label": "Duties Taxes", "value": "Duties Taxes"},
+        {"label": "Loan", "value": "Loan"},
+        {"label": "Interest Received On Loan", "value": "Interest Received On Loan"},
+        {"label": "Processing Fee Received On Loan", "value": "Processing Fee Received On Loan"},
+        {"label": "Penalty Due To Late Payment On Loan", "value": "Penalty Due To Late Payment On Loan"},
+        {"label": "For Close Account On Loan", "value": "For Close Account On Loan"},
+        {"label": "Penal Interest Received On Loan", "value": "Penal Interest Received On Loan"},
+        {"label": "Bank Accounts", "value": "Bank Accounts"},
+        {"label": "P and M_Wrong", "value": "P and M_Wrong"},
+        {"label": "FixedAndMis", "value": "FixedAndMis"},
+        {"label": "DDS", "value": "DDS"},
+        {"label": "Commission Paid On Deposit", "value": "Commission Paid On Deposit"},
+        {"label": "Recurring", "value": "Recurring"},
+        {"label": "Interest Payable On Deposit", "value": "Interest Payable On Deposit"},
+        {"label": "CC", "value": "CC"},
+        {"label": "Interest Received on CC", "value": "Interest Received on CC"},
+        {"label": "Processing Fee Received On CC", "value": "Processing Fee Received On CC"},
+        {"label": "FORCLOSE CHARGE RECEIVED", "value": "FORCLOSE CHARGE RECEIVED"},
+        {"label": "Computer & Printer", "value": "Computer & Printer"},
+        {"label": "Furniture & Fix", "value": "Furniture & Fix"},
+        {"label": "Plant & Machionary", "value": "Plant & Machionary"},
+        {"label": "Branch & Divisions", "value": "Branch & Divisions"},
+        {"label": "PRINTING & STATIONARY CHARGE PAID", "value": "PRINTING & STATIONARY CHARGE PAID"},
+        {"label": "Deposit-Assest", "value": "Deposit-Assest"},
+        {"label": "CONVEYANCE EXPENSES", "value": "CONVEYANCE EXPENSES"},
+        {"label": "OFFICE EXP", "value": "OFFICE EXP"},
+        {"label": "DEPRECIATION EXP.", "value": "DEPRECIATION EXP."},
+        {"label": "TRANSPORTATION & FUEL EXPENSES", "value": "TRANSPORTATION & FUEL EXPENSES"},
+        {"label": "POSTAGE & TELEPHONE EXP", "value": "POSTAGE & TELEPHONE EXP"},
+        {"label": "Share Capital", "value": "Share Capital"},
+        {"label": "Sundry Debtor", "value": "Sundry Debtor"},
+        {"label": "Suspence Account", "value": "Suspence Account"},
+        {"label": "Secured(Loan)", "value": "Secured(Loan)"},
+        {"label": "Reserve Surpuls", "value": "Reserve Surpuls"},
+        {"label": "PRINTING & STATIONERY EXP", "value": "PRINTING & STATIONERY EXP"},
+        {"label": "REPAIR & MAINTENANCE", "value": "REPAIR & MAINTENANCE"},
+        {"label": "STAFF CHARGES", "value": "STAFF CHARGES"},
+        {"label": "BANK CHARGES EXP", "value": "BANK CHARGES EXP"},
+        {"label": "INTEREST PAID ON FD", "value": "INTEREST PAID ON FD"},
+        {"label": "SALARY & ALLOWANCES", "value": "SALARY & ALLOWANCES"},
+        {"label": "RENT", "value": "RENT"},
+        {"label": "LEGAL AND PROFESSION FEES", "value": "LEGAL AND PROFESSION FEES"},
+        {"label": "INSURANCE EXP", "value": "INSURANCE EXP"},
+        {"label": "RENT PAID", "value": "RENT PAID"},
+        {"label": "STATIONERY CHARGE RECEIVED", "value": "STATIONERY CHARGE RECEIVED"},
+        {"label": "ADVERTISEMENT EXPENSE PAID", "value": "ADVERTISEMENT EXPENSE PAID"},
+        {"label": "FUEL EXPENSES", "value": "FUEL EXPENSES"},
+        {"label": "INTEREST PAID ON LOAN", "value": "INTEREST PAID ON LOAN"},
+        {"label": "CHEQUE RETURN CHARGE RECEIVED", "value": "CHEQUE RETURN CHARGE RECEIVED"},
+        {"label": "STAFF WELFARE", "value": "STAFF WELFARE"},
+        {"label": "AUDIT FEES EXP", "value": "AUDIT FEES EXP"},
+        {"label": "INSURANCE EXP.", "value": "INSURANCE EXP."},
+        {"label": "ELECTRICITY & WATER EXPENSES", "value": "ELECTRICITY & WATER EXPENSES"},
+        {"label": "REPAIR & MAINTAINCE", "value": "REPAIR & MAINTAINCE"},
+        {"label": "SOFTWARE UPDATION & AMC", "value": "SOFTWARE UPDATION & AMC"},
+        {"label": "COMMISSION PAID ON FD", "value": "COMMISSION PAID ON FD"},
+        {"label": "Provision", "value": "Provision"},
+        {"label": "VEHICLE EXPENSES", "value": "VEHICLE EXPENSES"},
+        {"label": "GODOWN CHARGE RECEIVED", "value": "GODOWN CHARGE RECEIVED"},
+        {"label": "FILE CANCEL CHARGE", "value": "FILE CANCEL CHARGE"},
+        {"label": "CONVEYANCE CHARGE RECEIVED", "value": "CONVEYANCE CHARGE RECEIVED"},
+        {"label": "MEETING EXP", "value": "MEETING EXP"},
+        {"label": "Indirect Expenses", "value": "Indirect Expenses"},
+        {"label": "PF CONTRIBUTION", "value": "PF CONTRIBUTION"},
+        {"label": "CONSULTANCY EXPENSES", "value": "CONSULTANCY EXPENSES"},
+        {"label": "PF ADMINISTRATIVE CHARGES", "value": "PF ADMINISTRATIVE CHARGES"},
+        {"label": "Collection Charges Paid On Deposit", "value": "Collection Charges Paid On Deposit"},
+        {"label": "POSTAGE & TELEPHONE CHARGE RECEIVED", "value": "POSTAGE & TELEPHONE CHARGE RECEIVED"},
+        {"label": "PENAL INTEREST", "value": "PENAL INTEREST"},
+        {"label": "Commission Payable Paid On Deposit", "value": "Commission Payable Paid On Deposit"},
+        {"label": "INTEREST PAID FOR TDS", "value": "INTEREST PAID FOR TDS"},
+        {"label": "NOC HANDLING CHARGES", "value": "NOC HANDLING CHARGES"},
+        {"label": "INTEREST RECEIVED ON V.L", "value": "INTEREST RECEIVED ON V.L"},
+        {"label": "FILE CHARGE RECEIVED ON V.L", "value": "FILE CHARGE RECEIVED ON V.L"},
+        {"label": "FILE CHARGE RECEIVED ON SHRI SAI V.L", "value": "FILE CHARGE RECEIVED ON SHRI SAI V.L"},
+        {"label": "PENALTY RECEIVED ON V.L", "value": "PENALTY RECEIVED ON V.L"},
+        {"label": "FORCLOSED RECEIVED ON V.L", "value": "FORCLOSED RECEIVED ON V.L"},
+        {"label": "stock in hand", "value": "stock in hand"},
+        {"label": "Fixed Assets", "value": "Fixed Assets"},
+        {"label": "COMMISSION PAID ON SB", "value": "COMMISSION PAID ON SB"},
+        {"label": "Current Liabilities", "value": "Current Liabilities"},
+        {"label": "Pre Interest Received On Loan", "value": "Pre Interest Received On Loan"},
+        {"label": "TIME OVER INTEREST RECEIVED", "value": "TIME OVER INTEREST RECEIVED"},
+        {"label": "PRE INTEREST RECEIVED", "value": "PRE INTEREST RECEIVED"},
+        {"label": "F.D. Assets", "value": "F.D. Assets"},
+        {"label": "PENALTY RECEIVED ON V.L", "value": "PENALTY RECEIVED ON V.L"},
+        {"label": "Bank OD", "value": "Bank OD"},
+        {"label": "INTEREST PAID ON OD", "value": "INTEREST PAID ON OD"},
+        {"label": "MISCELLANEOUS EXPENSES", "value": "MISCELLANEOUS EXPENSES"},
+        {"label": "PENALTY RECEIVED ON CC", "value": "PENALTY RECEIVED ON CC"},
+        {"label": "FORCLOSED RECEIVED ON CC", "value": "FORCLOSED RECEIVED ON CC"},
+        {"label": "Default", "value": "Default"},
+        {"label": "GIFT & PROMOTIONS", "value": "GIFT & PROMOTIONS"},
+        {"label": "COMMISSION & BROKERAGE EXPENSES", "value": "COMMISSION & BROKERAGE EXPENSES"},
+        {"label": "TDS Refundable", "value": "TDS Refundable"},
+        {"label": "Time Over Charge On Loan", "value": "Time Over Charge On Loan"},
+        {"label": "Conveyence Charge Received On Loan", "value": "Conveyence Charge Received On Loan"},
+        {"label": "Rent Charge Received On Loan", "value": "Rent Charge Received On Loan"},
+        {"label": "Legal Charge Received On Loan", "value": "Legal Charge Received On Loan"},
+        {"label": "Renewal Charges Received On CC", "value": "Renewal Charges Received On CC"},
+        {"label": "CC Overdue Charges Received On CC", "value": "CC Overdue Charges Received On CC"},
+        {"label": "Minimum Balance Charge Received On Saving and Current", "value": "Minimum Balance Charge Received On Saving and Current"},
+        {"label": "ChequeBook Charge Received On Saving and Current", "value": "ChequeBook Charge Received On Saving and Current"},
+        {"label": "Statement Charge Received On Saving and Current", "value": "Statement Charge Received On Saving and Current"},
+        {"label": "PF EXPENSES", "value": "PF EXPENSES"},
+        {"label": "NPA PROVISION (BAD DEBTS)", "value": "NPA PROVISION (BAD DEBTS)"},
+        {"label": "Admission Fees Received", "value": "Admission Fees Received"},
+        {"label": "Direct Expenses", "value": "Direct Expenses"},
+        {"label": "Sundry Creditor", "value": "Sundry Creditor"},
+        {"label": "DEPOSIT(ASSEST)", "value": "DEPOSIT(ASSEST)"},
+        {"label": "LOSS ON FIXED ASSETS", "value": "LOSS ON FIXED ASSETS"},
+        {"label": "INTEREST RECEIVED ON INCOME TAX REFUND", "value": "INTEREST RECEIVED ON INCOME TAX REFUND"},
+        {"label": "NACH CHARGE RECEIVED", "value": "NACH CHARGE RECEIVED"},
+        {"label": "Loan Advance(Assets)", "value": "Loan Advance(Assets)"},
+        {"label": "VL FILE CHARGE RECEIVED", "value": "VL FILE CHARGE RECEIVED"},
+        {"label": "Loan(Liabilities)", "value": "Loan(Liabilities)"},
+        {"label": "INSURANCE PROCESSING FEES", "value": "INSURANCE PROCESSING FEES"},
+        {"label": "INTEREST ON SERVICES", "value": "INTEREST ON SERVICES"},
+        {"label": "Time Over Interest On Loan", "value": "Time Over Interest On Loan"},
+        {"label": "NPA RECOVERY", "value": "NPA RECOVERY"},
+        {"label": "CURRENT ASSETS", "value": "CURRENT ASSETS"},
+        {"label": "DUTIES & TAXES", "value": "DUTIES & TAXES"},
+        {"label": "DISALLOWED GST INPUT EXP.", "value": "DISALLOWED GST INPUT EXP."},
+        {"label": "OFFICE EQUIPMENT", "value": "OFFICE EQUIPMENT"},
+        {"label": "ESI CONTRIBUTION", "value": "ESI CONTRIBUTION"},
+        {"label": "PF", "value": "PF"},
+        {"label": "ESI", "value": "ESI"},
+        {"label": "INSURANCE", "value": "INSURANCE"},
+        {"label": "Computer & Printer", "value": "Computer & Printer"},
+        {"label": "Plant & Machionary", "value": "Plant & Machionary"},
+        {"label": "BAD DEBTS A/C", "value": "BAD DEBTS A/C"},
+        {"label": "ELECTION EXPENSES", "value": "ELECTION EXPENSES"},
+        {"label": "TDS EXPENSES", "value": "TDS EXPENSES"},
+        {"label": "SUNDRY CREDITOR", "value": "SUNDRY CREDITOR"},
+        {"label": "LOAN DISBURSEMENT", "value": "LOAN DISBURSEMENT"},
+        {"label": "VISIT EXPENSES", "value": "VISIT EXPENSES"},
+        {"label": "Loan Advance(Assets)", "value": "Loan Advance(Assets)"},
+        {"label": "DEALER PROVISION", "value": "DEALER PROVISION"},
+        {"label": "GRATUITY FUND", "value": "GRATUITY FUND"},
+        {"label": "Sundry Debtor", "value": "Sundry Debtor"},
+        {"label": "SOCIETY SHOP AND COMMERCIAL REGISTRATION", "value": "SOCIETY SHOP AND COMMERCIAL REGISTRATION"},
+        {"label": "VEHICLE REGISTRATION", "value": "VEHICLE REGISTRATION"},
+        {"label": "COMMERCIAL TAXES", "value": "COMMERCIAL TAXES"},
+        {"label": "EMPLOYEE SECURITY", "value": "EMPLOYEE SECURITY"},
+        {"label": "RC NON SUBMISSION CHARGES", "value": "RC NON SUBMISSION CHARGES"},
+        {"label": "REGISTRATION PROCESSING FEES", "value": "REGISTRATION PROCESSING FEES"},
+        {"label": "LEGAL BIKE AUCTION", "value": "LEGAL BIKE AUCTION"},
+        {"label": "OTHER LIABILITIES", "value": "OTHER LIABILITIES"},
+        {"label": "F.D. Assets", "value": "F.D. Assets"},
+        {"label": "GRATUITY ADMINISTRATIVE CHARGES", "value": "GRATUITY ADMINISTRATIVE CHARGES"},
+        {"label": "GRATUITY INTEREST RECEIVED", "value": "GRATUITY INTEREST RECEIVED"},
+        {"label": "OTHER CHARGES RECEIVED", "value": "OTHER CHARGES RECEIVED"},
+        {"label": "SCRAP & OTHER SALE", "value": "SCRAP & OTHER SALE"},
+        {"label": "COMMISSION PAID ON LOAN", "value": "COMMISSION PAID ON LOAN"},
+        {"label": "LOAN DISBURSEMENT", "value": "LOAN DISBURSEMENT"},
+        {"label": "BUSINESS PROMOTION EXPENSES", "value": "BUSINESS PROMOTION EXPENSES"},
+        {"label": "LOSS BY THEFT", "value": "LOSS BY THEFT"},
+        {"label": "Furniture & Fix", "value": "Furniture & Fix"},
+        {"label": "BUILDING", "value": "BUILDING"},
+        {"label": "DEALER PROVISION", "value": "DEALER PROVISION"},
+        {"label": "GRATUITY EXPENSES", "value": "GRATUITY EXPENSES"},
+        {"label": "RESERVE SURPLUS", "value": "RESERVE SURPLUS"},
+        {"label": "BAD DEBTS RECOVER", "value": "BAD DEBTS RECOVER"}
         ]'
     );
 
@@ -1055,12 +1246,7 @@ WHERE
     is_active = true;
 
 -- 04-6-24
-ALTER TABLE `q_roles` ADD COLUMN `permissions` JSON NULL;
--- 07-6-24
--- UPDATE q_roles
--- SET permission = {"menus":[],"routes":[]},
--- WHERE
---     name = 'admin';
+
 -- 13-06-24
 UPDATE members
 SET
@@ -1134,8 +1320,8 @@ ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
 ADD COLUMN `case_authorize_person` TEXT NULL,
 ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 
-ALTER TABLE account_legal_info
-CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
+-- ALTER TABLE account_legal_info
+-- CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
 -- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 -- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 
