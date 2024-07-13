@@ -39,7 +39,7 @@ export class ExecuteAccountDetailsHook extends BaseHook {
 
         return {
             Account: account.toJSON(),
-            lastTransaction: lastTransaction.toJSON(),
+            lastTransaction: lastTransaction ? lastTransaction.toJSON() : {},
         };
     }
 }

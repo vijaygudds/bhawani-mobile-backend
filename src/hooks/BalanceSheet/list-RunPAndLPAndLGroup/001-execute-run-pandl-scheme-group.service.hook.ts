@@ -20,7 +20,7 @@ export class ListRunProfitLossSchemeGroup extends BaseHook {
 
         const sqlForSchemeGroup: string = `
             SELECT
-                a.SchemeGroup,
+                a.PAndLGroup,
                 SUM(COALESCE(tr.totalDr, 0)) AS totalDr,
                 SUM(COALESCE(tr.totalCr, 0)) AS totalCr
             FROM
@@ -46,9 +46,9 @@ export class ListRunProfitLossSchemeGroup extends BaseHook {
                 AND a.scheme_json->>'$.balance_sheet_id' = ${balanceSheetId}
                 AND bs.is_pandl = 1
             GROUP BY
-                a.SchemeGroup
+                a.PAndLGroup
             ORDER BY
-                a.SchemeGroup;
+                a.PAndLGroup;
         `;
 
         const SchemeGroupResult = await this.sequelize.query(
