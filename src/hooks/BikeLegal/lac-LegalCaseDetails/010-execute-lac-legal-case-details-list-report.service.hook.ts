@@ -1,0 +1,267 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { Op, QueryTypes, Transaction } from 'sequelize';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import Document from 'src/models/Document';
+import { BhawaniConfig } from 'src/models/BhawaniConfig';
+
+@Injectable()
+export class LACLegalCaseDetailsReport extends BaseHook {
+    constructor(
+        @InjectModel(Document)
+        private docModel: typeof Document,
+        @InjectModel(BhawaniConfig) private configModel: typeof BhawaniConfig,
+        private sequelize: Sequelize,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: ILACExecute<UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
+        try {
+            const dealer_id = previousData.fetchOptions['dealer_id'];
+            const account_id = previousData.fetchOptions['account_id'];
+            const from_date = previousData.fetchOptions['from_date'];
+            const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
+            const legal_status = previousData.fetchOptions['legal_status'];
+            const account_type = previousData.fetchOptions['account_type'];
+            const lastHearingStage = previousData.fetchOptions['hearing_stage'];
+            const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
+            const documentIds = previousData.fetchOptions['documents'];
+
+            console.log('legal case details', previousData.fetchOptions);
+
+            const documents = await this.docModel.findAll({
+                where: {
+                    id: { [Op.in]: documentIds },
+                },
+                transaction,
+            });
+
+            const loanAccountTypes = await this.configModel.findAll({
+                attributes: ['config_value'],
+                where: { config_key: 'ACCOUNT_TYPE' },
+            });
+
+            let filedType = [];
+            if (account_type === 'All') {
+                filedType = loanAccountTypes.flatMap((config) => {
+                    if (Array.isArray(config.config_value)) {
+                        return config.config_value.map(
+                            (item: { value: string }) => item.value,
+                        );
+                    } else {
+                        console.error(
+                            'config_value is not an array:',
+                            config.config_value,
+                        );
+                        return [];
+                    }
+                });
+            } else if (typeof account_type === 'string') {
+                filedType = [account_type];
+            }
+            const conditions = [];
+            const filedTypeList = filedType
+                .map((type) => `'${type}'`)
+                .join(',');
+
+            if (dealer_id) {
+                conditions.push(`a.dealer_id = :dealer_id`);
+            }
+            if (ActiveStatus !== 'All') {
+                conditions.push(`a.is_legal_case_finalised = :ActiveStatus`);
+            }
+            // if (ActiveStatus !== 'All') {
+            //     conditions.push(`a.ActiveStatus = :ActiveStatus`);
+            // }
+            if (account_id) {
+                conditions.push(`a.id = :account_id`);
+            }
+            if (filedType && filedType.length > 0) {
+                conditions.push(`a.account_type IN (${filedTypeList})`);
+            }
+
+            if (lastHearingStage !== 'All') {
+                conditions.push(`lch.stage = :lastHearingStage`);
+            }
+            if (legal_status === 'All') {
+                conditions.push(
+                    `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)`,
+                );
+            } else {
+                switch (legal_status) {
+                    case 'is_in_legal':
+                        conditions.push(
+                            `a.is_in_legal = true 
+                             AND a.is_in_arbitration = true 
+                             AND a.legal_filing_date >= :from_date AND a.legal_filing_date < :to_date
+                             `,
+                        );
+                        break;
+                    case 'is_in_arbitration':
+                        conditions.push(
+                            `a.is_in_legal = false 
+                             AND a.is_in_arbitration = true 
+                             AND a.arbitration_on >= :from_date AND a.arbitration_on < :to_date`,
+                        );
+                        break;
+                    case 'is_in_arbitration_process':
+                        conditions.push(
+                            `a.is_given_for_legal_process = true 
+                             AND a.is_in_arbitration = false 
+                             AND a.is_in_legal = false 
+                             AND a.is_legal_case_finalised = false
+                             AND a.legal_case_not_submitted_reason IS NOT NULL
+                             AND a.legal_case_not_submitted_reason != ''
+                             AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
+                            `,
+                        );
+                        break;
+                    case 'is_in_legal_process':
+                        conditions.push(
+                            `a.is_in_legal = false  
+                             AND a.is_in_arbitration = false 
+                             AND a.is_given_for_legal_process = true
+                             AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
+                             AND (a.legal_case_not_submitted_reason IS NULL OR a.legal_case_not_submitted_reason = '') 
+                             `,
+                        );
+                        break;
+                }
+            }
+
+            // Generate SQL fields based on document names
+            let documentFields = '';
+            if (documents.length > 0) {
+                documentFields = documents
+                    .map((doc) => {
+                        const { id, name } = doc;
+                        return `,
+                        (SELECT subdoc.Description FROM documents_submitted AS subdoc 
+                         LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                         WHERE subdoc.accounts_id = a.id 
+                         AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"`;
+                    })
+                    .join('');
+            }
+
+            const sql = `
+                WITH premium_stats AS (
+                    SELECT 
+                        account_id,
+                        COUNT(*) AS no_of_emi,
+                        SUM(CASE WHEN PaidOn IS NOT NULL THEN 1 ELSE 0 END) AS paid_premium_count,
+                        SUM(CASE WHEN PaidOn IS NULL AND DueDate < :to_date THEN 1 ELSE 0 END) AS due_premium_count,
+                        MAX(DueDate) AS maturity_date,
+                        MAX(Amount) AS emi_amount,
+                        SUM(CASE WHEN PaidOn IS NOT NULL THEN Amount ELSE 0 END) AS paid_premium_amount
+                    FROM premiums
+                    GROUP BY account_id
+                ),
+                guarantor_info AS (
+                    SELECT 
+                        ag.account_id,
+                        m.name AS guarantor_name,
+                        m.PhoneNos AS guarantor_phno,
+                        m.PermanentAddress AS guarantor_address,
+                        m.FatherName AS guarantor_father
+                    FROM account_guarantors ag
+                    JOIN members m ON ag.member_id = m.id
+                    WHERE ag.id = (
+                        SELECT MIN(id) 
+                        FROM account_guarantors 
+                        WHERE account_id = ag.account_id
+                    )
+                )
+                
+                SELECT 
+                    a.AccountNumber,
+                    m.name AS member_name,
+                    m.cast,
+                    m.FatherName,
+                    m.CurrentAddress,
+                    m.pin_code,
+                    m.landmark,
+                    m.tehsil,
+                    m.district,
+                    m.PhoneNos,
+                    d.name AS Dealer,
+                    a.bike_surrendered_on,
+                    a.bike_auctioned_on,
+                    a.Amount AS loan_amount,
+                    g.guarantor_name,
+                    g.guarantor_phno,
+                    g.guarantor_address,
+                    g.guarantor_father,
+                    COALESCE(ps.no_of_emi, 0) AS no_of_emi,
+                    COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
+                    COALESCE(ps.due_premium_count, 0) AS due_premium_count,
+                    ps.maturity_date,
+                    COALESCE(ps.emi_amount, 0) AS emi_amount,
+                    COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
+                    COALESCE(ps.paid_premium_amount, 0) AS paid_premium_amount,
+                    (a.CurrentBalanceDr - a.CurrentBalanceCr) As current_balance,
+                    a.created_at,
+                    a.ActiveStatus,
+                   -- a.maturity_date,
+                    lch.stage As last_hearing_stage,
+                    a.cheque_presented_in_bank_on,
+                    a.cheque_returned_on,
+                    a.notice_sent_after_cheque_returned_on,
+                    lc.remarks AS legal_case_remark
+                    ${documentFields}
+                FROM 
+                    accounts AS a
+                JOIN 
+                    members AS m ON a.member_id = m.id
+                LEFT JOIN
+                    dealers AS d ON a.dealer_id = d.id
+                LEFT JOIN
+                    account_legal_case AS lc ON lc.account_id = a.id    
+                LEFT JOIN
+                    account_legal_case_hearing AS lch ON lch.legalcase_id = lc.id
+                LEFT JOIN
+                    premium_stats ps ON a.id = ps.account_id
+                LEFT JOIN
+                    guarantor_info g ON a.id = g.account_id
+                WHERE 
+                    a.DefaultAC = false 
+                    AND a.scheme_type = 'Loan' 
+                    ${
+                        conditions.length > 0
+                            ? 'AND ' + conditions.join(' AND ')
+                            : ''
+                    }
+                GROUP BY a.id 
+            `;
+
+            const data = await this.sequelize.query(sql, {
+                type: QueryTypes.SELECT,
+                replacements: {
+                    dealer_id,
+                    from_date,
+                    to_date,
+                    legal_status,
+                    ActiveStatus,
+                    account_type,
+                    account_id,
+                    lastHearingStage,
+                },
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+            };
+        } catch (error) {
+            console.error('Error executing report:', error.message);
+            throw error;
+        }
+    }
+}
