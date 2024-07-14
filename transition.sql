@@ -1357,3 +1357,26 @@ WHERE
 ALTER TABLE accounts
 MODIFY COLUMN CurrentBalanceCr DECIMAL(20, 3) NOT NULL DEFAULT 0,
 MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
+
+-- LOAD DATA INFILE '/var/lib/mysql-files/staffs.csv'
+-- INTO TABLE staffs
+-- FIELDS TERMINATED BY ',' 
+-- ENCLOSED BY '"'
+-- LINES TERMINATED BY '\n'
+-- IGNORE 1 ROWS
+-- (@dummy, @username, @branch_id, @dummy, @name, @father_name, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @password, @mother_name, @is_active, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @q_role_id, @dummy)
+-- SET 
+-- 	id = NULL,
+--     username = NULLIF(@username, ''),
+--     branch_id = NULLIF(@branch_id, ''),
+--     name = NULLIF(@name, ''),
+--     father_name = NULLIF(@father_name, ''),
+--     password = NULLIF(@password, ''),
+--     mother_name = NULLIF(@mother_name, ''),
+--     is_active = CASE 
+--                     WHEN @is_active = '1' THEN 1
+--                     WHEN @is_active = '0' THEN 0
+--                     ELSE NULL
+--                 END,
+--     q_role_id = NULLIF(@q_role_id, '');
+   
