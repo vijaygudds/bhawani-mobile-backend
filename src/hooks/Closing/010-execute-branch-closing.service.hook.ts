@@ -107,6 +107,21 @@ export class BranchClosingHook extends BaseHook {
                 ) AS t2 ON t.id = t2.id
                 SET t.voucher_no = @last_voucher_number + t2.new_voucher_number
                 WHERE t.branch_id = :branchId AND t.id > @last_transaction_id AND (t.voucher_no IS NULL OR t.voucher_no = 0);
+
+                -- Update accounts table from transaction_row table's account_id after the last transaction ID, to update accounts' CurrentBalanceCr and CurrentBalanceDr by transaction_row's amountCr and amountDr
+                    UPDATE accounts a
+                    JOIN (
+                        SELECT 
+                            account_id,
+                            SUM(amountCr) as totalCr,
+                            SUM(amountDr) as totalDr
+                        FROM transaction_row
+                        WHERE transaction_id > @last_transaction_id
+                        GROUP BY account_id
+                    ) tr ON a.id = tr.account_id
+                    SET 
+                        a.CurrentBalanceCr = a.CurrentBalanceCr + tr.totalCr,
+                        a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr;
                 `,
             {
                 replacements: { branchId: previousData.data.branch.id },
