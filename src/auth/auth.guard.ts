@@ -37,12 +37,13 @@ export class AuthGuard implements CanActivate {
                 this.authService.branchesAllowedLogin === false &&
                 user.qRole.name !== 'admin'
             ) {
-                throw new UnauthorizedException(
+                console.log(
                     'this.authService.branchesAllowedLogin=> ' +
                         this.authService.branchesAllowedLogin +
                         ' and user.qRole.name=> ' +
                         user.qRole.name,
                 );
+                throw new UnauthorizedException();
             }
 
             // user.workingDate = this.helperService.dateSystem(user.workingDate);
