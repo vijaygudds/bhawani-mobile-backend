@@ -1326,3 +1326,21 @@ ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 -- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 
 
+-- UPDATE `q_permissions` SET `role_id`='3' WHERE role_id = 21
+-- UPDATE `q_permissions` SET `role_id`='2' WHERE role_id = 20
+-- UPDATE `q_permissions` SET `role_id`='4' WHERE role_id = 22
+-- UPDATE `q_permissions` SET `role_id`='5' WHERE role_id = 23;
+-- UPDATE `q_permissions` SET `role_id`='6' WHERE role_id = 24;
+-- UPDATE `q_permissions` SET `role_id`='7' WHERE role_id = 25;
+-- UPDATE `q_permissions` SET `role_id`='8' WHERE role_id = 26;
+-- UPDATE `q_permissions` SET `role_id`='9' WHERE role_id = 27;
+-- UPDATE `q_permissions` SET `role_id`='10' WHERE role_id = 28;
+-- UPDATE `q_permissions` SET `role_id`='11' WHERE role_id = 29;
+-- UPDATE `q_permissions` SET `role_id`='12' WHERE role_id = 30;
+-- UPDATE `q_permissions` SET `role_id`='13' WHERE role_id = 31;
+-- UPDATE `q_permissions` SET `role_id`='14' WHERE role_id = 32;
+-- UPDATE `q_permissions` SET `role_id`='15' WHERE role_id = 33;
+-- UPDATE `q_permissions` SET `role_id`='16' WHERE role_id = 34;
+-- UPDATE `q_permissions` SET `role_id`='17' WHERE role_id = 35;
+-- UPDATE `q_permissions` SET `role_id`='18' WHERE role_id = 36;
+-- UPDATE `q_permissions` SET `role_id`='19' WHERE role_id = 37;
