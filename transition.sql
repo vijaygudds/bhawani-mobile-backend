@@ -775,13 +775,13 @@ VALUES (
 -- VALUES (
 --         'Default_Type',
 --         '[
---         {"label": "P&L INCOME", "value": "P&L_INCOME"}, 
+--         {"label": "P&L INCOME", "value": "P&L_INCOME"},
 --         {"label": "P&L EXPENSES", "value": "P&L_EXPENSES"},
---         {"label": "Deposits-Liabilities", "value": "Deposits_Liabilities"}, 
---         {"label": "Capital Account", "value": "Capital_Account"}, 
---         {"label": "Suspense Account", "value": "Suspense_Account"}, 
---         {"label": "Current Liabilities", "value": "Current_Liabilities"}, 
---         {"label": "Current Assets", "value": "Current_Assets"}, 
+--         {"label": "Deposits-Liabilities", "value": "Deposits_Liabilities"},
+--         {"label": "Capital Account", "value": "Capital_Account"},
+--         {"label": "Suspense Account", "value": "Suspense_Account"},
+--         {"label": "Current Liabilities", "value": "Current_Liabilities"},
+--         {"label": "Current Assets", "value": "Current_Assets"},
 --         {"label": "Fixed Assets", "value": "Fixed_Assets"}
 --         ]'
 --     );
@@ -969,7 +969,6 @@ VALUES (
         {"label": "BAD DEBTS RECOVER", "value": "BAD DEBTS RECOVER"}
         ]'
     );
-
 
 -- 3-4-2024
 -- UPDATE accounts a
@@ -1273,8 +1272,6 @@ CREATE TABLE account_legal_info (
     FOREIGN KEY (account_id) REFERENCES accounts (id) -- assuming 'accounts' is the referenced table
 );
 
-
-
 -- 17-06-2024
 ALTER TABLE members ADD COLUMN defaulter_status VARCHAR(255);
 
@@ -1325,7 +1322,6 @@ ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 -- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 -- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 
-
 -- UPDATE `q_permissions` SET `role_id`='3' WHERE role_id = 21
 -- UPDATE `q_permissions` SET `role_id`='2' WHERE role_id = 20
 -- UPDATE `q_permissions` SET `role_id`='4' WHERE role_id = 22
@@ -1344,3 +1340,20 @@ ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 -- UPDATE `q_permissions` SET `role_id`='17' WHERE role_id = 35;
 -- UPDATE `q_permissions` SET `role_id`='18' WHERE role_id = 36;
 -- UPDATE `q_permissions` SET `role_id`='19' WHERE role_id = 37;
+
+-- 14 July
+UPDATE accounts
+SET
+    CurrentBalanceCr = 0
+WHERE
+    CurrentBalanceCr IS NULL;
+
+UPDATE accounts
+SET
+    CurrentBalanceDr = 0
+WHERE
+    CurrentBalanceDr IS NULL;
+
+ALTER TABLE accounts
+MODIFY COLUMN CurrentBalanceCr DECIMAL(20, 3) NOT NULL DEFAULT 0,
+MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
