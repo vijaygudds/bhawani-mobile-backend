@@ -35,6 +35,7 @@ export class ValidateJVAccountTransactionData extends BaseHook {
         let totalCreditAmount = 0;
         // Iterate through each item in the 'items' array
         for (const item of previousData.data.items) {
+            console.log('totaldebitamount', totalDebitAmount);
             const debitAccount = item.debitAccount;
             const creditAccount = item.creditAccount;
             console.log(
@@ -60,8 +61,11 @@ export class ValidateJVAccountTransactionData extends BaseHook {
                 allCreditAccounts.push(creditAccount);
             }
         }
-        console.log('debit account  ', allDebitAccounts);
-        console.log('credit account  ', allCreditAccounts);
+        // Round the total amounts to two decimal places
+        totalDebitAmount = parseFloat(totalDebitAmount.toFixed(2));
+        totalCreditAmount = parseFloat(totalCreditAmount.toFixed(2));
+        // console.log('debit account  ', allDebitAccounts);
+        // console.log('credit account  ', allCreditAccounts);
         console.log('totalcredit  ', totalCreditAmount);
         console.log('total debit  ', totalDebitAmount);
 
