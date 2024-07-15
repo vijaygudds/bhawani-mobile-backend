@@ -50,7 +50,7 @@ export class AuthGuard implements CanActivate {
             // user.workingDate = this.helperService.dateSystem(user.workingDate);
 
             // Extract the working date-time from the custom header
-            const workingDateTime = request.headers['X-Working-DateTime'];
+            const workingDateTime = request.headers['x-working-datetime'];
             if (workingDateTime) {
                 user.workingDate =
                     this.helperService.dateSystem(workingDateTime);
