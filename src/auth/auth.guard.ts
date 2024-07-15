@@ -24,6 +24,7 @@ export class AuthGuard implements CanActivate {
         const request = context.switchToHttp().getRequest();
         const token = this.extractTokenFromHeader(request);
         if (!token) {
+            console.log('Token not found');
             throw new UnauthorizedException();
         }
         try {
@@ -63,6 +64,7 @@ export class AuthGuard implements CanActivate {
 
             this.cls.set('user', user);
         } catch {
+            console.log('some thing else ');
             throw new UnauthorizedException();
         }
         return true;

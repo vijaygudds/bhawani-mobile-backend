@@ -156,7 +156,7 @@ export const TRA_INTEREST_POSTING_IN_HID_ACCOUNT =
 export const TRA_INTEREST_POSTING_IN_CC_ACCOUNT =
     'InterestPostingsInCCAccounts';
 export const TRA_INTEREST_POSTING_IN_RECURRING =
-    'InterestPostingsInRecurringAccounts';
+    'InterestPostingsInREcurringAccounts';
 export const TRA_INTEREST_POSTING_IN_DDS = 'InterestPostingsInDDSAccounts';
 export const TRA_INTEREST_POSTING_IN_LOAN = 'InterestPostingsInLoanAccounts';
 export const TRA_INSURANCE_PROCESSING_FEES = 'INSURANCE PROCESSING FEES';

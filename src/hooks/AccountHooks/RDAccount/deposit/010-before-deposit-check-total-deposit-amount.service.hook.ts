@@ -48,7 +48,7 @@ export class CheckTotalDepositAmountForRD extends BaseHook {
         const total_interest_paid: number =
             await this.accountService.getTransactionSumBetweenDates(
                 previousData.modelInstance,
-                asOnDate.toString(),
+                '1970-01-01',
                 asOnDate.addDays(1).toString(),
                 'Cr',
                 [
@@ -69,7 +69,12 @@ export class CheckTotalDepositAmountForRD extends BaseHook {
         const totalAllowedAmount =
             NumberOfPremiums * previousData.modelInstance.Amount +
             total_interest_paid;
-
+        console.log('totalCrBalance', totalCrBalance);
+        console.log('previousData.data.Amount', previousData.data.Amount);
+        console.log('NumberOfPremiums', NumberOfPremiums);
+        console.log('total_interest_paid', total_interest_paid);
+        console.log('totalDepositAmount', totalDepositAmount);
+        console.log('totalAllowedAmount', totalAllowedAmount);
         if (totalDepositAmount > totalAllowedAmount) {
             throw new Error(
                 "Can't deposit more than allowed amount or " +

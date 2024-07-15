@@ -49,7 +49,7 @@ export class CheckTotalDepositAmountForDDS extends BaseHook {
         const total_interest_paid: number =
             await this.accountService.getTransactionSumBetweenDates(
                 previousData.modelInstance,
-                asOnDate.toString(),
+                '1970-01-01',
                 asOnDate.addDays(1).toString(),
                 'Cr',
                 [
