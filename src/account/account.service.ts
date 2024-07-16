@@ -729,6 +729,8 @@ export class AccountService {
                 account.amount,
                 sequelizeTransaction,
             );
+        } else {
+            throw new Error('ONly transaction DebitOnly');
         }
     }
 
@@ -782,6 +784,8 @@ export class AccountService {
                 account.amount,
                 sequelizeTransaction,
             );
+        } else {
+            throw new Error('ONly transaction CreditOnly');
         }
     }
 
