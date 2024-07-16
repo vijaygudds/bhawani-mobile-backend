@@ -463,6 +463,13 @@ export class BranchClosingHook extends BaseHook {
                 ) AS t2 ON t.id = t2.id
                 SET t.voucher_no = @last_voucher_number + t2.new_voucher_number
                 WHERE t.branch_id = ${branchId} AND t.id > @last_transaction_id AND (t.voucher_no IS NULL OR t.voucher_no = 0);
+
+
+                -- Update the next_voucher_number in the branch table
+                UPDATE branch
+                SET next_voucher_no = @last_voucher_number + @voucher_increment + 1
+                WHERE id = ${branchId};
+
                 `,
             { transaction },
         );
