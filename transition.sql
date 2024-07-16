@@ -358,47 +358,74 @@ CHANGE COLUMN employee_image_signature employee_image_signature VARCHAR(255) NUL
 UPDATE accounts a
 JOIN filestore_file f ON a.sig_image_id = f.id
 SET
-    a.sig_image = CONCAT('uploads/', f.filename);
+    a.sig_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE accounts a
 JOIN filestore_file f ON a.doc_image_id = f.id
 SET
-    a.doc_image = CONCAT('uploads/', f.filename);
+    a.doc_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE accounts_pending a
 JOIN filestore_file f ON a.sig_image_id = f.id
 SET
-    a.sig_image = CONCAT('uploads/', f.filename);
+    a.sig_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE accounts_pending a
 JOIN filestore_file f ON a.doc_image_id = f.id
 SET
-    a.doc_image = CONCAT('uploads/', f.filename);
+    a.doc_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE documents_submitted a
 JOIN filestore_file f ON a.doc_image_id = f.id
 SET
-    a.doc_image = CONCAT('uploads/', f.filename);
+    a.doc_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE members a
 JOIN filestore_file f ON a.doc_image_id = f.id
 SET
-    a.doc_image = CONCAT('uploads/', f.filename);
+    a.doc_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE member_documnets a
 JOIN filestore_file f ON a.doc_image_id = f.id
 SET
-    a.doc_image = CONCAT('uploads/', f.filename);
+    a.doc_image = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE xbank_employees a
 JOIN filestore_file f ON a.employee_image_photo_id = f.id
 SET
-    a.employee_image_photo = CONCAT('uploads/', f.filename);
+    a.employee_image_photo = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 UPDATE xbank_employees a
 JOIN filestore_file f ON a.employee_image_signature_id = f.id
 SET
-    a.employee_image_signature = CONCAT('uploads/', f.filename);
+    a.employee_image_signature = CONCAT(
+        'production/uploads/',
+        f.filename
+    );
 
 -- ACL
 
@@ -1360,12 +1387,12 @@ MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
 
 -- LOAD DATA INFILE '/var/lib/mysql-files/staffs.csv'
 -- INTO TABLE staffs
--- FIELDS TERMINATED BY ',' 
+-- FIELDS TERMINATED BY ','
 -- ENCLOSED BY '"'
 -- LINES TERMINATED BY '\n'
 -- IGNORE 1 ROWS
 -- (@dummy, @username, @branch_id, @dummy, @name, @father_name, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @password, @mother_name, @is_active, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @dummy, @q_role_id, @dummy)
--- SET 
+-- SET
 -- 	id = NULL,
 --     username = NULLIF(@username, ''),
 --     branch_id = NULLIF(@branch_id, ''),
@@ -1373,10 +1400,9 @@ MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
 --     father_name = NULLIF(@father_name, ''),
 --     password = NULLIF(@password, ''),
 --     mother_name = NULLIF(@mother_name, ''),
---     is_active = CASE 
+--     is_active = CASE
 --                     WHEN @is_active = '1' THEN 1
 --                     WHEN @is_active = '0' THEN 0
 --                     ELSE NULL
 --                 END,
 --     q_role_id = NULLIF(@q_role_id, '');
-   
