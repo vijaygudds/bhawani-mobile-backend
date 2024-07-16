@@ -99,7 +99,7 @@ export class CreateTransactionOnExecuteAction extends BaseHook {
             ) {
                 throw new ValidationException({
                     qty: [
-                        `Stock Unavailable to process, Available stock: ${fromStock.qty}, Requested Stock: ${previousData.data.qty}`,
+                        `Stock Unavailable to process, Available stock: ${fromStock?.qty}, Requested Stock: ${previousData.data.qty}`,
                     ],
                 });
             }

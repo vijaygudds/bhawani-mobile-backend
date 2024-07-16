@@ -112,10 +112,10 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 // const cgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
                 // const sgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
                 totalsgstAmount += parseFloat(
-                    (((totalTaxAmount / 2) * 100) / 100).toFixed(3),
+                    (((totalTaxAmount / 2) * 100) / 100).toFixed(2),
                 );
                 totalcgstAmount += parseFloat(
-                    (((totalTaxAmount / 2) * 100) / 100).toFixed(3),
+                    (((totalTaxAmount / 2) * 100) / 100).toFixed(2),
                 );
                 // console.log('GST taxAmount =>>>>', totalTaxAmount);
                 await itemTrans.addDebitAccount(
