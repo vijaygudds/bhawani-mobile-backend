@@ -466,7 +466,7 @@ export class BranchClosingHook extends BaseHook {
 
 
                 -- Update the next_voucher_number in the branch table
-                UPDATE branch
+                UPDATE branches
                 SET next_voucher_no = @last_voucher_number + @voucher_increment + 1
                 WHERE id = ${branchId};
 
