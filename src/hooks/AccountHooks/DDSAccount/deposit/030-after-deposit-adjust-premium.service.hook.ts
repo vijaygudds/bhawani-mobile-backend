@@ -113,7 +113,9 @@ export class AdjustPremiumAfterDepositTransaction extends BaseHook {
         // throw new Error('test');
         for (const emi of premiumsToAdjust) {
             console.log('In EMI loop ==> ', emi.id);
-            emi.PaidOn = previousData.user.workingDate.getDate();
+            emi.PaidOn = previousData.user.workingDate.toString(
+                false,
+            ) as unknown as any;
             await emi.save({
                 transaction,
             });

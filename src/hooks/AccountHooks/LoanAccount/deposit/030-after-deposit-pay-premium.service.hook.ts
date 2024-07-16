@@ -183,10 +183,19 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                 transaction,
             });
 
+            console.log(
+                'previousData.modelInstance',
+                previousData.modelInstance.created_at,
+            );
+
+            throw new Error('just stop'); // save file.. main save nahi kar pa raha
             for (const premium of premiumsToUpdate) {
-                premium.PaidOn = this.helperService
-                    .dateSystem(previousData.modelInstance.createdAt)
-                    .getDate();
+                premium.PaidOn = previousData.user.workingDate.toString(
+                    false,
+                ) as unknown as any;
+                // premium.PaidOn = this.helperService
+                //     .dateSystem(previousData.modelInstance.createdAt)
+                //     .getDate();
                 premium.Paid = 1;
                 await premium.save({
                     transaction,
