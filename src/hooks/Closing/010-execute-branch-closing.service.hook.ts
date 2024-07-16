@@ -24,6 +24,8 @@ export class BranchClosingHook extends BaseHook {
     public totalHalfYearsClosed = 0;
     public totalYearsClosed = 0;
 
+    public lastTransactionId = 0;
+
     constructor(
         private helperService: HelperService,
         private qnatkControllerService: BhawaniQnatkControllerService,
@@ -42,15 +44,13 @@ export class BranchClosingHook extends BaseHook {
     ): Promise<any> {
         const closingStart = new Date().getTime();
 
-        const currentFinancialStartDate = this.helperService
-            .dateSystem(previousData.user.workingDate.getDate())
-            .getFinancialYear('start');
-
         const lastTransactionId = (
             await this.accountTransactionModel.findOne({
                 order: [['id', 'DESC']],
             })
         ).id;
+
+        this.lastTransactionId = lastTransactionId;
 
         const where = {
             closing: { [Op.ne]: 'OFF' },
@@ -79,54 +79,21 @@ export class BranchClosingHook extends BaseHook {
 
         await this.sequelize.query(
             `
-                -- Get the last voucher number for the specified branch_id
-                SET @last_voucher_number = (
-                    SELECT COALESCE(MAX(voucher_no), 0)
-                    FROM transactions
-                    WHERE branch_id = :branchId AND created_at >= '${currentFinancialStartDate}'
-                );
-
-                -- Get the maximum ID for transactions that have a defined voucher number (not null or zero) for the specified branch_id
-                SET @last_transaction_id = (
-                    SELECT COALESCE(MAX(id), 0)
-                    FROM transactions
-                    WHERE branch_id = :branchId AND voucher_no IS NOT NULL AND voucher_no != 0
-                );
-
-                -- Initialize the session variable for the voucher increment
-                SET @voucher_increment = 0;
-
-                -- Update the transactions table for the specified branch_id and transactions with ID greater than the last transaction ID
-                UPDATE transactions t
+            UPDATE accounts a
                 JOIN (
-                    SELECT t1.id,
-                        @voucher_increment := @voucher_increment + 1 AS new_voucher_number
-                    FROM transactions t1
-                    WHERE t1.branch_id = :branchId AND t1.id > @last_transaction_id AND (t1.voucher_no IS NULL OR t1.voucher_no = 0)
-                    ORDER BY t1.id
-                ) AS t2 ON t.id = t2.id
-                SET t.voucher_no = @last_voucher_number + t2.new_voucher_number
-                WHERE t.branch_id = :branchId AND t.id > @last_transaction_id AND (t.voucher_no IS NULL OR t.voucher_no = 0);
-
-                -- Update accounts table from transaction_row table's account_id after the last transaction ID, to update accounts' CurrentBalanceCr and CurrentBalanceDr by transaction_row's amountCr and amountDr
-                    UPDATE accounts a
-                    JOIN (
-                        SELECT 
-                            account_id,
-                            SUM(amountCr) as totalCr,
-                            SUM(amountDr) as totalDr
-                        FROM transaction_row
-                        WHERE transaction_id > @last_transaction_id
-                        GROUP BY account_id
-                    ) tr ON a.id = tr.account_id
-                    SET 
-                        a.CurrentBalanceCr = a.CurrentBalanceCr + tr.totalCr,
-                        a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr;
-                `,
-            {
-                replacements: { branchId: previousData.data.branch.id },
-                transaction,
-            },
+                    SELECT 
+                        account_id,
+                        SUM(amountCr) as totalCr,
+                        SUM(amountDr) as totalDr
+                    FROM transaction_row
+                    WHERE transaction_id > @last_transaction_id
+                    GROUP BY account_id
+                ) tr ON a.id = tr.account_id
+                SET 
+                    a.CurrentBalanceCr = a.CurrentBalanceCr + tr.totalCr,
+                    a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr;
+            `,
+            { transaction },
         );
 
         if (previousData.data.dry_run) {
@@ -185,10 +152,10 @@ export class BranchClosingHook extends BaseHook {
                 LEFT JOIN accounts a ON t.reference_id = a.id
                 LEFT JOIN accounts ac ON tr.account_id = ac.id AND tr.amountCr > 0
                 LEFT JOIN accounts ad ON tr.account_id = ad.id AND tr.amountDr > 0
-                WHERE t.id > ?
+                WHERE t.id > ${lastTransactionId}
                 GROUP BY t.id
             `,
-                { replacements: [lastTransactionId], transaction },
+                { transaction },
             );
 
             await this.sequelize.query(
@@ -270,6 +237,10 @@ export class BranchClosingHook extends BaseHook {
         previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
         transaction: Transaction,
     ) {
+        const currentFinancialStartDate = this.helperService
+            .dateSystem(previousData.user.workingDate.getDate())
+            .getFinancialYear('start');
+
         const branchLastClosingDate = this.helperService.dateSystem(
             branchClosing.daily,
         );
@@ -279,6 +250,9 @@ export class BranchClosingHook extends BaseHook {
         const daysDiff = todayDate.daysDifference(
             branchLastClosingDate.getDate(),
         );
+
+        const lastTransactionId = this.lastTransactionId;
+
         this.eventsGateway.sendClosingEvent(
             `${branchClosing.branch.name} Starting ======================`,
         );
@@ -456,5 +430,41 @@ export class BranchClosingHook extends BaseHook {
                 await branchClosing.save({ transaction });
             }
         }
+
+        const branchId = branchClosing.branch.id;
+
+        await this.sequelize.query(
+            `
+                -- Get the last voucher number for the specified branch_id
+                SET @last_voucher_number = (
+                    SELECT COALESCE(MAX(voucher_no), 0)
+                    FROM transactions
+                    WHERE branch_id = ${branchId} AND created_at >= '${currentFinancialStartDate}'
+                );
+
+                -- Get the maximum ID for transactions that have a defined voucher number (not null or zero) for the specified branch_id
+                SET @last_transaction_id = (
+                    SELECT COALESCE(MAX(id), 0)
+                    FROM transactions
+                    WHERE branch_id = ${branchId} AND voucher_no IS NOT NULL AND voucher_no != 0
+                );
+
+                -- Initialize the session variable for the voucher increment
+                SET @voucher_increment = 0;
+
+                -- Update the transactions table for the specified branch_id and transactions with ID greater than the last transaction ID
+                UPDATE transactions t
+                JOIN (
+                    SELECT t1.id,
+                        @voucher_increment := @voucher_increment + 1 AS new_voucher_number
+                    FROM transactions t1
+                    WHERE t1.branch_id = ${branchId} AND t1.id > @last_transaction_id AND (t1.voucher_no IS NULL OR t1.voucher_no = 0)
+                    ORDER BY t1.id
+                ) AS t2 ON t.id = t2.id
+                SET t.voucher_no = @last_voucher_number + t2.new_voucher_number
+                WHERE t.branch_id = ${branchId} AND t.id > @last_transaction_id AND (t.voucher_no IS NULL OR t.voucher_no = 0);
+                `,
+            { transaction },
+        );
     }
 }
