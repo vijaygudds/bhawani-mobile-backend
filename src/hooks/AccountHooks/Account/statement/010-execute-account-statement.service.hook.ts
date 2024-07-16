@@ -75,7 +75,6 @@ export class ExecuteAccountStatementHook extends BaseHook {
         const from_date = previousData.data.from_date;
         const to_date = this.helperService
             .dateSystem(previousData.data.to_date)
-            .addDays(1)
             .toString();
 
         const openingTransactionCr = await this.accountTransactionRow.sum(
