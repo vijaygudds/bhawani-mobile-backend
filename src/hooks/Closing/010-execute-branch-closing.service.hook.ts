@@ -77,7 +77,15 @@ export class BranchClosingHook extends BaseHook {
             await this.doClosing(closing, previousData, transaction);
         }
 
-        await this.sequelize.query(
+        // First, let's get the value of @last_transaction_id
+        const [results] = await this.sequelize.query(
+            `SELECT @last_transaction_id AS last_transaction_id`,
+            { transaction },
+        );
+
+        console.log('Value of @last_transaction_id:', results[0]);
+
+        const [, metadata]: any = await this.sequelize.query(
             `
             UPDATE accounts a
                 JOIN (
@@ -86,7 +94,7 @@ export class BranchClosingHook extends BaseHook {
                         SUM(amountCr) as totalCr,
                         SUM(amountDr) as totalDr
                     FROM transaction_row
-                    WHERE transaction_id > @last_transaction_id
+                    WHERE transaction_id > ${this.lastTransactionId}
                     GROUP BY account_id
                 ) tr ON a.id = tr.account_id
                 SET 
@@ -95,6 +103,13 @@ export class BranchClosingHook extends BaseHook {
             `,
             { transaction },
         );
+
+        this.eventsGateway.sendClosingEvent(
+            'Number of affected rows for CurrentBalance update: ' +
+                metadata.affectedRows,
+        );
+
+        console.log('Number of affected rows:', metadata.affectedRows);
 
         if (previousData.data.dry_run) {
             this.eventsGateway.sendClosingEvent(
@@ -250,8 +265,6 @@ export class BranchClosingHook extends BaseHook {
         const daysDiff = todayDate.daysDifference(
             branchLastClosingDate.getDate(),
         );
-
-        const lastTransactionId = this.lastTransactionId;
 
         this.eventsGateway.sendClosingEvent(
             `${branchClosing.branch.name} Starting ======================`,
