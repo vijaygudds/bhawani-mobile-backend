@@ -1022,6 +1022,8 @@ UPDATE transaction_row tr
 JOIN transactions t ON tr.transaction_id = t.id
 SET
     tr.transaction_type_id = t.transaction_type_id;
+-- WHERE
+--     tr.transaction_type_id = 0;    
 
 -- 10 apil 2024
 CREATE INDEX `index_account_type` ON `accounts` (`account_type` ASC);
@@ -1333,57 +1335,57 @@ SET
             AND t.created_at >= '2024-04-01'
     );
 
-ALTER TABLE transaction_row
-CHANGE COLUMN voucher_no voucher_no DECIMAL(11, 3) NULL;
+    ALTER TABLE transaction_row
+    CHANGE COLUMN voucher_no voucher_no DECIMAL(11, 3) NULL;
 
-CREATE INDEX idx_branch_date ON transactions (branch_id, created_at);
+    CREATE INDEX idx_branch_date ON transactions (branch_id, created_at);
 
-ALTER TABLE account_legal_info
-ADD COLUMN `owner_bankOrBranch` TEXT NULL,
-ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
-ADD COLUMN `case_authorize_person` TEXT NULL,
-ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
+    ALTER TABLE account_legal_info
+    ADD COLUMN `owner_bankOrBranch` TEXT NULL,
+    ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
+    ADD COLUMN `case_authorize_person` TEXT NULL,
+    ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 
--- ALTER TABLE account_legal_info
--- CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
--- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
--- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+    -- ALTER TABLE account_legal_info
+    -- CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
+    -- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+    -- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
 
--- UPDATE `q_permissions` SET `role_id`='3' WHERE role_id = 21
--- UPDATE `q_permissions` SET `role_id`='2' WHERE role_id = 20
--- UPDATE `q_permissions` SET `role_id`='4' WHERE role_id = 22
--- UPDATE `q_permissions` SET `role_id`='5' WHERE role_id = 23;
--- UPDATE `q_permissions` SET `role_id`='6' WHERE role_id = 24;
--- UPDATE `q_permissions` SET `role_id`='7' WHERE role_id = 25;
--- UPDATE `q_permissions` SET `role_id`='8' WHERE role_id = 26;
--- UPDATE `q_permissions` SET `role_id`='9' WHERE role_id = 27;
--- UPDATE `q_permissions` SET `role_id`='10' WHERE role_id = 28;
--- UPDATE `q_permissions` SET `role_id`='11' WHERE role_id = 29;
--- UPDATE `q_permissions` SET `role_id`='12' WHERE role_id = 30;
--- UPDATE `q_permissions` SET `role_id`='13' WHERE role_id = 31;
--- UPDATE `q_permissions` SET `role_id`='14' WHERE role_id = 32;
--- UPDATE `q_permissions` SET `role_id`='15' WHERE role_id = 33;
--- UPDATE `q_permissions` SET `role_id`='16' WHERE role_id = 34;
--- UPDATE `q_permissions` SET `role_id`='17' WHERE role_id = 35;
--- UPDATE `q_permissions` SET `role_id`='18' WHERE role_id = 36;
--- UPDATE `q_permissions` SET `role_id`='19' WHERE role_id = 37;
+    -- UPDATE `q_permissions` SET `role_id`='3' WHERE role_id = 21
+    -- UPDATE `q_permissions` SET `role_id`='2' WHERE role_id = 20
+    -- UPDATE `q_permissions` SET `role_id`='4' WHERE role_id = 22
+    -- UPDATE `q_permissions` SET `role_id`='5' WHERE role_id = 23;
+    -- UPDATE `q_permissions` SET `role_id`='6' WHERE role_id = 24;
+    -- UPDATE `q_permissions` SET `role_id`='7' WHERE role_id = 25;
+    -- UPDATE `q_permissions` SET `role_id`='8' WHERE role_id = 26;
+    -- UPDATE `q_permissions` SET `role_id`='9' WHERE role_id = 27;
+    -- UPDATE `q_permissions` SET `role_id`='10' WHERE role_id = 28;
+    -- UPDATE `q_permissions` SET `role_id`='11' WHERE role_id = 29;
+    -- UPDATE `q_permissions` SET `role_id`='12' WHERE role_id = 30;
+    -- UPDATE `q_permissions` SET `role_id`='13' WHERE role_id = 31;
+    -- UPDATE `q_permissions` SET `role_id`='14' WHERE role_id = 32;
+    -- UPDATE `q_permissions` SET `role_id`='15' WHERE role_id = 33;
+    -- UPDATE `q_permissions` SET `role_id`='16' WHERE role_id = 34;
+    -- UPDATE `q_permissions` SET `role_id`='17' WHERE role_id = 35;
+    -- UPDATE `q_permissions` SET `role_id`='18' WHERE role_id = 36;
+    -- UPDATE `q_permissions` SET `role_id`='19' WHERE role_id = 37;
 
--- 14 July
-UPDATE accounts
-SET
-    CurrentBalanceCr = 0
-WHERE
-    CurrentBalanceCr IS NULL;
+    -- 14 July
+    UPDATE accounts
+    SET
+        CurrentBalanceCr = 0
+    WHERE
+        CurrentBalanceCr IS NULL;
 
-UPDATE accounts
-SET
-    CurrentBalanceDr = 0
-WHERE
-    CurrentBalanceDr IS NULL;
+    UPDATE accounts
+    SET
+        CurrentBalanceDr = 0
+    WHERE
+        CurrentBalanceDr IS NULL;
 
-ALTER TABLE accounts
-MODIFY COLUMN CurrentBalanceCr DECIMAL(20, 3) NOT NULL DEFAULT 0,
-MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
+    ALTER TABLE accounts
+    MODIFY COLUMN CurrentBalanceCr DECIMAL(20, 3) NOT NULL DEFAULT 0,
+    MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
 
 -- LOAD DATA INFILE '/var/lib/mysql-files/staffs.csv'
 -- INTO TABLE staffs
@@ -1406,3 +1408,13 @@ MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
 --                     ELSE NULL
 --                 END,
 --     q_role_id = NULLIF(@q_role_id, '');
+
+
+UPDATE `balance_sheet`
+SET `show_sub`='PAndLGroup'
+WHERE (`balance_sheet`.`id` = 4)
+;
+UPDATE `balance_sheet`
+SET `show_sub`='PAndLGroup'
+WHERE (`balance_sheet`.`id` = 5)
+;
