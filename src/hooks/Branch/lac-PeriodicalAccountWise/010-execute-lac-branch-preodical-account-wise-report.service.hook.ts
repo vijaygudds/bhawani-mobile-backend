@@ -55,7 +55,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         if (new_renew !== null) {
             conditions.push(`a.new_or_renew = '${new_renew}'`);
         }
-        if (ActiveStatus) {
+        if (ActiveStatus !== 'All') {
             conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         }
         if (branch_id) {
