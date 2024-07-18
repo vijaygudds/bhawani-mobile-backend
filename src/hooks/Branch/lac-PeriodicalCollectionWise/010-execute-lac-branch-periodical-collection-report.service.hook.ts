@@ -140,6 +140,8 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
 
         const sql = `
             SELECT 
+                b.id As branch_id,
+                a.member_id As member_id,
                 b.name,
                 ${fields},
                 ${dynamicFields}
