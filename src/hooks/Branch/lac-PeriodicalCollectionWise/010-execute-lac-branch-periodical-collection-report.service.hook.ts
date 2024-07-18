@@ -18,6 +18,7 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         console.log('previousData', previousData.fetchOptions);
+
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'];
         const accountType = previousData.fetchOptions['account_type'];
@@ -62,10 +63,10 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
         // };
         const conditions = [];
 
-        if (new_renew) {
+        if (new_renew !== 'All') {
             conditions.push(`a.new_or_renew = ${new_renew}`);
         }
-        if (ActiveStatus) {
+        if (ActiveStatus !== 'All') {
             conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         }
         if (branch_id) {
