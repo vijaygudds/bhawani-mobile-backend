@@ -17,7 +17,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
-        console.log('previousData', previousData.fetchOptions);
+        console.log('previousData Fetch', previousData.fetchOptions);
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'];
         const accountType = previousData.fetchOptions['account_type'];
@@ -52,7 +52,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         }
         const conditions = [];
 
-        if (new_renew !== null) {
+        if (new_renew !== 'All') {
             conditions.push(`a.new_or_renew = '${new_renew}'`);
         }
         if (ActiveStatus !== 'All') {
@@ -76,7 +76,26 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         let dynamicFields = filedType
             .map((type) => {
                 if (type === 'FD' || type === 'MIS') {
-                    if (new_renew !== null) {
+                    if (new_renew === 'All') {
+                        return `
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'New' THEN a.Amount ELSE 0 END) AS ${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_New_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'New' THEN a.id ELSE NULL END) AS ${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_New_account_count,
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.Amount ELSE 0 END) AS ${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_ReNew_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.id ELSE NULL END) AS ${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_ReNew_account_count
+                        `;
+                    } else {
                         return `
                             SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = '${new_renew}' THEN a.Amount ELSE 0 END) AS ${type.replace(
                                 /\s+/g,
@@ -85,26 +104,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
                             COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = '${new_renew}' THEN a.id ELSE NULL END) AS ${type.replace(
                                 /\s+/g,
                                 '_',
-                            )}_${new_renew}_accounts_count
-                        `;
-                    } else {
-                        return `
-                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'new' THEN a.Amount ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_new_amount,
-                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'new' THEN a.id ELSE NULL END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_new_accounts_count,
-                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'renew' THEN a.Amount ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_renew_amount,
-                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'renew' THEN a.id ELSE NULL END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_renew_accounts_count
+                            )}_${new_renew}_account_count
                         `;
                     }
                 } else {
@@ -116,7 +116,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
                         COUNT(DISTINCT CASE WHEN a.account_type = '${type}' THEN a.id ELSE NULL END) AS ${type.replace(
                             /\s+/g,
                             '_',
-                        )}_accounts_count
+                        )}_account_count
                     `;
                 }
             })
@@ -125,22 +125,22 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         const havingConditions = filedType
             .map((type) => {
                 if (type === 'FD' || type === 'MIS') {
-                    if (new_renew !== null) {
+                    if (new_renew === 'All') {
                         return `${type.replace(
                             /\s+/g,
                             '_',
-                        )}_${new_renew}_accounts_count > 0`;
+                        )}_New_account_count > 0 OR ${type.replace(
+                            /\s+/g,
+                            '_',
+                        )}_ReNew_account_count > 0`;
                     } else {
                         return `${type.replace(
                             /\s+/g,
                             '_',
-                        )}_new_accounts_count > 0 OR ${type.replace(
-                            /\s+/g,
-                            '_',
-                        )}_renew_accounts_count > 0`;
+                        )}_${new_renew}_account_count > 0`;
                     }
                 } else {
-                    return `${type.replace(/\s+/g, '_')}_accounts_count > 0`;
+                    return `${type.replace(/\s+/g, '_')}_account_count > 0`;
                 }
             })
             .join(' OR ');
