@@ -14,18 +14,18 @@ export class LACAgentComparativeReport extends BaseHook {
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         console.log('previousData', previousData.fetchOptions);
         const from_date = previousData.fetchOptions['from_date'];
-        const to_date = previousData.fetchOptions['to_date'];
+        const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
         const report_type = previousData.fetchOptions['report_type'];
         const account_type = previousData.fetchOptions['account_type'];
         const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
         const branch_id = previousData.fetchOptions['branch_id'];
         const agent_id = previousData.fetchOptions['agent_id'];
-        console.log('Agent', account_type);
+        console.log('Agent collection', previousData.fetchOptions);
         // throw new Error('aegnt collection not found');
         if (report_type === 'collection') {
             let accountTransactionType: { [key: string]: number };
 
-            if (!account_type) {
+            if (account_type === 'All') {
                 accountTransactionType = {
                     Recurring: 10,
                     DDS: 20,
@@ -43,7 +43,11 @@ export class LACAgentComparativeReport extends BaseHook {
             const accountConditions = `
                 ${agent_id ? `AND a.agent_id = ${agent_id}` : ''}
                 ${ActiveStatus ? `AND a.ActiveStatus = '${ActiveStatus}'` : ''}
-                ${account_type ? `AND a.account_type = '${account_type}'` : ''}
+                ${
+                    account_type !== 'All'
+                        ? `AND a.account_type = '${account_type}'`
+                        : ''
+                }
             `;
 
             // const sql = `
@@ -70,8 +74,8 @@ export class LACAgentComparativeReport extends BaseHook {
             const fields = Object.entries(accountTransactionType)
                 .map(
                     ([key, tr_type]) => `
-                    SUM(CASE WHEN tr.transaction_type_id = ${tr_type} THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
-                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} THEN a.id ELSE NULL END) AS ${key}_accounts_count
+                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.account_id = a.id THEN a.id ELSE NULL END) AS ${key}_accounts_count,
+                    SUM(CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.account_id = a.id THEN tr.amountCr ELSE 0 END) AS ${key}_amount
                 `,
                 )
                 .join(', ');
@@ -82,6 +86,7 @@ export class LACAgentComparativeReport extends BaseHook {
 
             const sql = `
                 SELECT 
+                    ag.id,
                     ag.code_no,
                     ag.AccountNumber,
                     m.name AS member_name,

@@ -22,7 +22,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         let account_type = previousData.fetchOptions['account_type']; // Ensure this parameter is passed
         const agent_id = previousData.fetchOptions['agent_id'];
         const branch_id = previousData.fetchOptions['branch_id'];
-
+        console.log('agent account wise', previousData.fetchOptions);
         // Define default account types
         const defaultAccountTypes = ['Recurring', 'DDS', 'FD', 'MIS'];
 
@@ -48,7 +48,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
 
         // Handle account_type logic
         if (
-            !account_type ||
+            account_type === 'All' ||
             (Array.isArray(account_type) && account_type.length === 0)
         ) {
             // Merge defaultAccountTypes with loanAccountTypes
@@ -104,7 +104,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
                             END AS ${item.value.replace(
                                 /\s+/g,
                                 '_',
-                            )}_accounts_count,
+                            )}_account_count,
                         CASE WHEN SUM(CASE WHEN a.account_type = '${
                             item.value
                         }' THEN a.Amount ELSE 0 END) > 0 THEN
@@ -121,7 +121,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
                     return `
                     CASE WHEN COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END) > 0 THEN
                     COUNT(DISTINCT CASE WHEN a.account_type = '${acc_type}' THEN a.id ELSE NULL END)
-                    END AS ${acc_type.replace(/\s+/g, '_')}_accounts_count,
+                    END AS ${acc_type.replace(/\s+/g, '_')}_account_count,
                     CASE WHEN SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END) > 0 THEN
                         SUM(CASE WHEN a.account_type = '${acc_type}' THEN a.Amount ELSE 0 END)
                     END AS ${acc_type.replace(/\s+/g, '_')}_amount
@@ -139,20 +139,18 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
                                 `${item.value.replace(
                                     /\s+/g,
                                     '_',
-                                )}_accounts_count > 0`,
+                                )}_account_count > 0`,
                         )
                         .join(' OR ');
                 } else {
-                    return `${acc_type.replace(
-                        /\s+/g,
-                        '_',
-                    )}_accounts_count > 0`;
+                    return `${acc_type.replace(/\s+/g, '_')}_account_count > 0`;
                 }
             })
             .join(' OR ');
 
         const sql = `
             SELECT
+                ag.id,
                 ag.code_no,
                 ag.AccountNumber,
                 m.name AS member_name,
@@ -175,33 +173,33 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             type: QueryTypes.SELECT,
         });
         // Filter out null or zero values from the result set
-        const filteredData = data.map((row: any) => {
-            const filteredRow: any = {
-                code_no: row.code_no,
-                AccountNumber: row.AccountNumber,
-                member_name: row.member_name,
-                phone_no: row.phone_no,
-            };
+        // const filteredData = data.map((row: any) => {
+        //     const filteredRow: any = {
+        //         code_no: row.code_no,
+        //         AccountNumber: row.AccountNumber,
+        //         member_name: row.member_name,
+        //         phone_no: row.phone_no,
+        //     };
 
-            account_type.forEach((acc_type) => {
-                const fieldName = acc_type.replace(/\s+/g, '_');
-                if (
-                    row[`${fieldName}_amount`] !== null &&
-                    row[`${fieldName}_amount`] !== 0
-                ) {
-                    filteredRow[`${fieldName}_amount`] =
-                        row[`${fieldName}_amount`];
-                    filteredRow[`${fieldName}_accounts_count`] =
-                        row[`${fieldName}_accounts_count`];
-                }
-            });
+        //     account_type.forEach((acc_type) => {
+        //         const fieldName = acc_type.replace(/\s+/g, '_');
+        //         if (
+        //             row[`${fieldName}_amount`] !== null &&
+        //             row[`${fieldName}_amount`] !== 0
+        //         ) {
+        //             filteredRow[`${fieldName}_amount`] =
+        //                 row[`${fieldName}_amount`];
+        //             filteredRow[`${fieldName}_account_count`] =
+        //                 row[`${fieldName}_account_count`];
+        //         }
+        //     });
 
-            return filteredRow;
-        });
+        //     return filteredRow;
+        // });
         return {
             count: data.length,
-            // rows: data,
-            rows: filteredData,
+            rows: data,
+            // rows: filteredData,
         };
     }
 }

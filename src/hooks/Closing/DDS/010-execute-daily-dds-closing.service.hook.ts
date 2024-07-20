@@ -89,14 +89,25 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
             AND a.DefaultAC = 0
             AND a.created_at < '${onDate}'
            -- AND DATE(a.maturity_date) = DATE('${onDate}')
-           AND (
-            DATE(a.maturity_date) = DATE('${onDate}') OR
-            (
-                MONTH(DATE(a.created_at)) = MONTH(DATE('${onDate}')) AND
-                DAY(DATE(a.created_at)) = DAY(DATE('${onDate}')) AND
-                TIMESTAMPDIFF(YEAR, DATE(a.created_at), DATE('${onDate}')) > 0
+        --    AND (
+        --     DATE(a.maturity_date) = DATE('${onDate}') OR
+        --     (
+        --         MONTH(DATE(a.created_at)) = MONTH(DATE('${onDate}')) AND
+        --         DAY(DATE(a.created_at)) = DAY(DATE('${onDate}')) AND
+        --         TIMESTAMPDIFF(YEAR, DATE(a.created_at), DATE('${onDate}')) > 0
+        --     )
+        -- )
+        AND (
+                DATEDIFF(DATE(a.maturity_date), DATE_ADD('${onDate}', INTERVAL 1 DAY)) = 0
+                OR
+                    (
+                        MONTH(a.created_at) = MONTH(DATE_ADD('${onDate}', INTERVAL 1 DAY))
+                        AND
+                        DAY(a.created_at) = DAY(DATE_ADD('${onDate}', INTERVAL 1 DAY))
+                        AND
+                        TIMESTAMPDIFF(YEAR, a.created_at, DATE_ADD('${onDate}', INTERVAL 1 DAY)) >= 1
+                    )
             )
-        )
 
         ORDER BY p.id ASC
         ;

@@ -1279,8 +1279,8 @@ WHERE
 UPDATE members
 SET
     CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
-WHERE
-    CurrentAddress_Json IS NULL;
+-- WHERE
+--     CurrentAddress_Json IS NULL;
 
 -- 14-06-24
 

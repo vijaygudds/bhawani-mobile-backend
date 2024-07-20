@@ -20,9 +20,12 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                 ' 23:59:59';
             const agent_id = previousData.fetchOptions['agent_id'];
             const report_type = previousData.fetchOptions['report_type'];
-
+            // const account_type = previousData.fetchOptions['account_type'];
+            // console.log('Account', account_type);
             const conditions = [];
             if (agent_id) conditions.push(`a.agent_id = ${agent_id}`);
+            // if (account_type)
+            //     conditions.push(`a.account_type = ${account_type}`);
 
             let reportCondition = '';
             switch (report_type) {
@@ -39,10 +42,11 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
             conditions.push('a.DefaultAC = FALSE');
             conditions.push('a.MaturedStatus = FALSE');
             conditions.push('a.ActiveStatus = TRUE');
+            conditions.push('a.account_type = "DDS"');
 
             const accountConditions =
                 conditions.length > 0 ? conditions.join(' AND ') : '1=1';
-            const transactionType = 10;
+            const transactionType = 20;
             const sql = `
                 SELECT
                    -- a.id,
