@@ -50,6 +50,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
             });
 
             let filedType = [];
+
             if (account_type === 'All') {
                 filedType = loanAccountTypes.flatMap((config) => {
                     if (Array.isArray(config.config_value)) {
@@ -67,6 +68,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
             } else if (typeof account_type === 'string') {
                 filedType = [account_type];
             }
+
             const conditions = [];
             const filedTypeList = filedType
                 .map((type) => `'${type}'`)
@@ -78,19 +80,23 @@ export class LACLoanEmiDueListReport extends BaseHook {
             if (account_id) {
                 conditions.push(`a.id = :account_id`);
             }
+            // let bikeAndLegalCondition =
+            //     '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
             if (bike_surrendered === 'exclude') {
-                conditions.push(`a.bike_surrendered = false`);
+                conditions.push(
+                    '(a.is_bike_returned = true OR a.bike_surrendered = false)',
+                );
             }
-            const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
-            conditions.push(bikeAndLegalCondition);
+            // conditions.push(bikeAndLegalCondition);
+            conditions.push(
+                `(a.is_in_legal = false OR a.is_given_for_legal_process = false OR a.is_in_arbitration = false)`,
+            );
+            // const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
+            // conditions.push(bikeAndLegalCondition);
 
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
-
-            // const bikeAndLegalCondition =
-            //     '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
-            // conditions.push(bikeAndLegalCondition);
 
             const otherChanges =
                 '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
