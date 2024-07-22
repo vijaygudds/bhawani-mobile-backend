@@ -32,7 +32,9 @@ export class LACLoanEmiDueListReport extends BaseHook {
             const dealer_id = previousData.fetchOptions['dealer_id'];
             const to_date = `${previousData.user.workingDate} 23:59:59`;
             const documentIds = previousData.fetchOptions['documents'];
-
+            const bike_surrendered =
+                previousData.fetchOptions['bike_surrendered'];
+            console.log('data', previousData.fetchOptions);
             const documents = await this.docModel.findAll({
                 where: {
                     id: { [Op.in]: documentIds },
@@ -76,35 +78,41 @@ export class LACLoanEmiDueListReport extends BaseHook {
             if (account_id) {
                 conditions.push(`a.id = :account_id`);
             }
+            if (bike_surrendered === 'exclude') {
+                conditions.push(`a.bike_surrendered = false`);
+            }
+            const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
+            conditions.push(bikeAndLegalCondition);
+
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
 
-            const bikeAndLegalCondition =
-                '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
-            conditions.push(bikeAndLegalCondition);
+            // const bikeAndLegalCondition =
+            //     '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
+            // conditions.push(bikeAndLegalCondition);
 
             const otherChanges =
                 '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
             const otherReceived =
                 '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
 
-            switch (recovery_type) {
-                case 'is_given_for_legal_process':
-                    conditions.push(`a.is_given_for_legal_process = true`);
-                    break;
-                case 'is_in_legal':
-                    conditions.push(`a.is_in_legal = true`);
-                    break;
-                case 'is_in_recovery':
-                    conditions.push(
-                        `a.is_in_legal = false AND a.is_given_for_legal_process = false`,
-                    );
-                    break;
-                case 'is_in_arbitration':
-                    conditions.push(`a.is_in_arbitration = true`);
-                    break;
-            }
+            // switch (recovery_type) {
+            //     case 'is_given_for_legal_process':
+            //         conditions.push(`a.is_given_for_legal_process = true`);
+            //         break;
+            //     case 'is_in_legal':
+            //         conditions.push(`a.is_in_legal = true`);
+            //         break;
+            //     case 'is_in_recovery':
+            //         conditions.push(
+            //             `a.is_in_legal = false AND a.is_given_for_legal_process = false`,
+            //         );
+            //         break;
+            //     case 'is_in_arbitration':
+            //         conditions.push(`a.is_in_arbitration = true`);
+            //         break;
+            // }
 
             switch (report_type) {
                 case 'All':
@@ -296,12 +304,12 @@ export class LACLoanEmiDueListReport extends BaseHook {
                         LEFT JOIN
                             legal_case_amount lca ON a.id = lca.account_id
                         WHERE 
-                            a.DefaultAC = false
-                            ${
-                                conditions.length > 0
-                                    ? 'AND ' + conditions.join(' AND ')
-                                    : ''
-                            }
+                        a.DefaultAC = false
+                        ${
+                            conditions.length > 0
+                                ? 'AND ' + conditions.join(' AND ')
+                                : ''
+                        }
                     `;
 
             const data = await this.sequelize.query(sql, {

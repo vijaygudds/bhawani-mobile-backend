@@ -22,7 +22,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         const to_date = previousData.fetchOptions['to_date'];
         const accountType = previousData.fetchOptions['account_type'];
         const new_renew = previousData.fetchOptions['new_renew'];
-        const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
+        const ActiveStatus = previousData.fetchOptions['ActiveStatus'].value;
         const branch_id = previousData.fetchOptions['branch_id'];
         const member_id = previousData.fetchOptions['member_id'];
         const loanAccountTypes = await this.configModel.findAll({
@@ -55,7 +55,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         if (new_renew !== 'All') {
             conditions.push(`a.new_or_renew = '${new_renew}'`);
         }
-        if (ActiveStatus !== 'All') {
+        if (ActiveStatus !== undefined && ActiveStatus !== null) {
             conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         }
         if (branch_id) {

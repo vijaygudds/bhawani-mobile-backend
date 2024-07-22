@@ -123,6 +123,7 @@ export class LACDealerComparativeAccountWiseReport extends BaseHook {
 
         const sumSql = `
                 SELECT
+                count(a.id) AS accountTotalCount, 
                 SUM(a.Amount) AS SumTotalAmount 
                 FROM
                 dealers AS d

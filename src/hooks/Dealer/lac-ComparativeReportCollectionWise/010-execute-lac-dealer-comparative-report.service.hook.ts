@@ -153,6 +153,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             });
             const sumSql = `
                 SELECT 
+                    count(a.id) AS accountTotalCount, 
                     SUM(CASE WHEN tr.transaction_type_id = ${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumEmiAmount,
                     SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumPenaltyAmount,
                     SUM(CASE WHEN tr.transaction_type_id IN (${gstTransactiontype.join(
