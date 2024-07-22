@@ -26,18 +26,18 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
     ): Promise<any> {
         try {
             const from_date = previousData.fetchOptions['from_date'];
-            const to_date = previousData.fetchOptions['to_date'];
+            const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
             const account_type = previousData.fetchOptions['account_type'];
             // const account_type = previousData.fetchOptions['account_type'];
             const repayment_mode = previousData.fetchOptions['repayment_mode'];
-            const status = previousData.fetchOptions['status'];
+            const status = previousData.fetchOptions['status'].value;
             const dealer_id = previousData.fetchOptions['dealer_id'];
-            console.log('account_type', account_type);
+            console.log('account_type', status);
             const loanAccountTypes = await this.configModel.findAll({
                 attributes: ['config_value'],
                 where: { config_key: 'ACCOUNT_TYPE' },
             });
-
+            console.log('status', previousData.fetchOptions);
             let filedType = [];
             if (account_type === 'All') {
                 filedType = loanAccountTypes.flatMap((config) => {
@@ -66,8 +66,8 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
             if (dealer_id) {
                 conditions.push(`a.dealer_id = :dealer_id`);
             }
-            if (status !== 'All') {
-                conditions.push(`a.Active = :status`);
+            if (status !== undefined && status !== 'All') {
+                conditions.push(`a.ActiveStatus = :status`);
             }
             if (repayment_mode !== 'All') {
                 conditions.push(`a.repayment_mode = :repayment_mode`);
@@ -75,6 +75,9 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
+            conditions.push(
+                `a.is_in_legal = false AND a.is_given_for_legal_process = false`,
+            );
 
             // if (legal_status) {
             //     switch (legal_status) {
@@ -108,12 +111,12 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
                     (SELECT name FROM dealers WHERE id = a.dealer_id) AS Dealer,
                     (SELECT ag_m.name FROM members ag_m JOIN agents ag ON ag.member_id = ag_m.id WHERE ag.id = a.agent_id) AS agent_name,
                     a.repayment_mode,
-                    a.account_type,
-                    a.is_in_legal,
-                    a.is_in_legal,
-                    a.is_given_for_legal_process,
-                    a.legal_process_given_date,
-                    a.legal_filing_date
+                    a.account_type
+                    -- a.is_in_legal,
+                    -- a.is_in_legal,
+                    -- a.is_given_for_legal_process,
+                    -- a.legal_process_given_date,
+                    -- a.legal_filing_date
 
                 FROM 
                     accounts AS a

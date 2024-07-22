@@ -32,8 +32,6 @@ export class LACLegalEmiDueListReport extends BaseHook {
             const dealer_id = previousData.fetchOptions['dealer_id'];
             const to_date = `${previousData.user.workingDate} 23:59:59`;
             const documentIds = previousData.fetchOptions['documents'];
-            const bike_surrendered =
-                previousData.fetchOptions['bike_surrendered'];
             console.log('data', previousData.fetchOptions);
             const documents = await this.docModel.findAll({
                 where: {
@@ -78,9 +76,9 @@ export class LACLegalEmiDueListReport extends BaseHook {
             if (account_id) {
                 conditions.push(`a.id = :account_id`);
             }
-            if (bike_surrendered === 'exclude') {
-                conditions.push(`a.bike_surrendered = false`);
-            }
+            // if (bike_surrendered === 'exclude') {
+            //     conditions.push(`a.bike_surrendered = false`);
+            // }
             const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
             conditions.push(bikeAndLegalCondition);
 
@@ -97,22 +95,17 @@ export class LACLegalEmiDueListReport extends BaseHook {
             const otherReceived =
                 '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
 
-            // switch (recovery_type) {
-            //     case 'is_given_for_legal_process':
-            //         conditions.push(`a.is_given_for_legal_process = true`);
-            //         break;
-            //     case 'is_in_legal':
-            //         conditions.push(`a.is_in_legal = true`);
-            //         break;
-            //     case 'is_in_recovery':
-            //         conditions.push(
-            //             `a.is_in_legal = false AND a.is_given_for_legal_process = false`,
-            //         );
-            //         break;
-            //     case 'is_in_arbitration':
-            //         conditions.push(`a.is_in_arbitration = true`);
-            //         break;
-            // }
+            switch (recovery_type) {
+                case 'is_given_for_legal_process':
+                    conditions.push(`a.is_given_for_legal_process = true`);
+                    break;
+                case 'is_in_legal':
+                    conditions.push(`a.is_in_legal = true`);
+                    break;
+                case 'is_in_arbitration':
+                    conditions.push(`a.is_in_arbitration = true`);
+                    break;
+            }
 
             switch (report_type) {
                 case 'All':
