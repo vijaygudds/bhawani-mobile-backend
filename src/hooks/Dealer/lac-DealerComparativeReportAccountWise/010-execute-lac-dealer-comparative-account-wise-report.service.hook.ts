@@ -32,7 +32,7 @@ export class LACDealerComparativeAccountWiseReport extends BaseHook {
         console.log('loan type', account_type);
 
         let filedType = [];
-        if (account_type === null) {
+        if (account_type === 'All') {
             filedType = loanAccountTypes.flatMap((config) => {
                 if (Array.isArray(config.config_value)) {
                     return config.config_value.map(
@@ -105,6 +105,7 @@ export class LACDealerComparativeAccountWiseReport extends BaseHook {
         // `;
         const sql = `
             SELECT
+                d.id,
                 d.name AS Dealer,
                 COUNT(DISTINCT a.id) AS accounts_count,
                 SUM(a.Amount) AS total_amount
@@ -120,9 +121,23 @@ export class LACDealerComparativeAccountWiseReport extends BaseHook {
             type: QueryTypes.SELECT,
         });
 
+        const sumSql = `
+                SELECT
+                SUM(a.Amount) AS SumTotalAmount 
+                FROM
+                dealers AS d
+            LEFT JOIN accounts AS a ON d.id = a.dealer_id
+            ${accountConditions}
+                `;
+
+        const sumData = await this.sequelize.query(sumSql, {
+            type: QueryTypes.SELECT,
+        });
+
         return {
             count: data.length,
             rows: data,
+            sumRows: sumData[0],
         };
     }
 }

@@ -24,6 +24,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             const from_date = previousData.fetchOptions['from_date'];
             const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
             let accountType = previousData.fetchOptions['account_type'];
+            const recovery_type = previousData.fetchOptions['recovery_type'];
             const dealer_id = previousData.fetchOptions['dealer_id'];
             const loanAccountTypes = await this.configModel.findAll({
                 attributes: ['config_value'],
@@ -34,7 +35,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             console.log('accountType', accountType);
 
             // If productType is 'All', replace it with the respective account types
-            if (accountType === null) {
+            if (accountType === 'All') {
                 accountType = loanAccountTypes.flatMap((config) => {
                     if (Array.isArray(config.config_value)) {
                         return config.config_value.map(
@@ -59,6 +60,10 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             const gstTransactiontype = [
                 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,
             ];
+            const AllTransactionTypes = [
+                18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,
+                86, 87,
+            ];
             console.log('accountTypes', accountType);
 
             // Create conditions for SQL query
@@ -78,9 +83,26 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                 productTypeCondition = `a.account_type = '${accountType}'`;
             }
 
-            // if (dealer_id) {
-            //     conditions.push(`a.dealer_id = ${dealer_id}`);
-            // }
+            if (dealer_id) {
+                conditions.push(`a.dealer_id = ${dealer_id}`);
+            }
+            if (recovery_type !== 'All') {
+                switch (recovery_type) {
+                    case 'is_in_legal':
+                        conditions.push(`a.is_in_legal = true`);
+                        break;
+                    case 'is_given_for_legal_process':
+                        conditions.push(
+                            `a.is_in_legal = false AND a.is_given_for_legal_process = true`,
+                        );
+                        break;
+                    case 'is_in_recovery':
+                        conditions.push(
+                            `a.is_in_legal = false AND a.is_given_for_legal_process = false`,
+                        );
+                        break;
+                }
+            }
             const accountConditions =
                 conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
@@ -90,36 +112,75 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             // COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN a.id ELSE NULL END) AS PenaltyAccountCount,
             // COUNT(DISTINCT CASE WHEN tr.transaction_type_id IN (${gstTransactiontype}) THEN a.id ELSE NULL END) AS GSTAccountCount,
             const sql = `
-            SELECT 
-                d.name AS Dealer,
-                COUNT(DISTINCT a.id) AS accountCount,
-                SUM(CASE WHEN tr.transaction_type_id =${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS EmiAmount,
-                SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS PenaltyAmount,
-                SUM(CASE WHEN tr.transaction_type_id IN (${gstTransactiontype}) THEN tr.amountCr ELSE 0 END) AS GSTAmount,
-                SUM(CASE WHEN tr.transaction_type_id IN (${[
-                    emiTransactiontype,
-                    penaltyTransactiontype,
-                    ...gstTransactiontype,
-                ]}) THEN tr.amountCr ELSE 0 END) AS total_amount
-            FROM 
-                dealers AS d
-            LEFT JOIN accounts a ON d.id = a.dealer_id
-            LEFT JOIN transactions t ON a.id = t.reference_id
-            LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
-            WHERE 
-                tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                ${accountConditions} AND ${productTypeCondition}
-            GROUP BY 
-                d.id
-            `;
+                SELECT 
+                    d.id,
+                    d.name AS Dealer,
+                    COALESCE(tr.accountCount, 0) AS accountCount,
+                    COALESCE(tr.EmiAmount, 0) AS EmiAmount,
+                    COALESCE(tr.PenaltyAmount, 0) AS PenaltyAmount,
+                    COALESCE(tr.GSTAmount, 0) AS GSTAmount,
+                    COALESCE(tr.EmiAmount, 0) + COALESCE(tr.PenaltyAmount, 0) + COALESCE(tr.GSTAmount, 0) AS total_amount
+                FROM 
+                    dealers AS d
+                LEFT JOIN (
+                    SELECT 
+                        a.dealer_id,
+                        COUNT(DISTINCT a.id) AS accountCount,
+                        SUM(CASE WHEN tr.transaction_type_id = ${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS EmiAmount,
+                        SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS PenaltyAmount,
+                        SUM(CASE WHEN tr.transaction_type_id IN (${gstTransactiontype.join(
+                            ',',
+                        )}) THEN tr.amountCr ELSE 0 END) AS GSTAmount
+                    FROM 
+                        accounts a
+                    JOIN transaction_row tr ON a.id = tr.account_id
+                    WHERE 
+                        tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        AND
+                        tr.transaction_type_id IN (${AllTransactionTypes.join(
+                            ',',
+                        )})
+                        AND ${productTypeCondition}
+                        ${accountConditions}
+                    GROUP BY 
+                        a.dealer_id
+                ) AS tr ON d.id = tr.dealer_id
+                 HAVING accountCount > 0
+                `;
 
             const data = await this.sequelize.query(sql, {
+                type: QueryTypes.SELECT,
+            });
+            const sumSql = `
+                SELECT 
+                    SUM(CASE WHEN tr.transaction_type_id = ${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumEmiAmount,
+                    SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumPenaltyAmount,
+                    SUM(CASE WHEN tr.transaction_type_id IN (${gstTransactiontype.join(
+                        ',',
+                    )}) THEN tr.amountCr ELSE 0 END) AS SumGSTAmount,
+                    SUM(CASE WHEN tr.transaction_type_id IN (${AllTransactionTypes.join(
+                        ',',
+                    )}) THEN tr.amountCr ELSE 0 END) AS SumTotalAmount
+                FROM 
+                    accounts a
+                JOIN transaction_row tr ON a.id = tr.account_id
+                WHERE 
+                    tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.transaction_type_id IN (${AllTransactionTypes.join(
+                        ',',
+                    )})
+                    AND ${productTypeCondition}
+                    ${accountConditions}
+                `;
+
+            const sumData = await this.sequelize.query(sumSql, {
                 type: QueryTypes.SELECT,
             });
 
             return {
                 count: data.length,
                 rows: data,
+                sumRows: sumData[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);
