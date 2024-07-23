@@ -12,6 +12,7 @@ import { SPACE } from 'src/dto/constants';
 import { MemorandumTransaction } from 'src/models/Memorandum/MemorandumTransaction';
 import { MemorandumTransactionRow } from 'src/models/Memorandum/MemorandumTransactionRow';
 import { MemorandumTransactionRowDataDTO } from './transaction-row-create.dto';
+import { BhawaniConfig } from 'src/models/BhawaniConfig';
 
 @Injectable()
 export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
@@ -27,6 +28,8 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
         private transactionModel: typeof MemorandumTransaction,
         @InjectModel(MemorandumTransactionRow)
         private rowModel: typeof MemorandumTransactionRow,
+        @InjectModel(BhawaniConfig)
+        private configModel: typeof BhawaniConfig,
     ) {
         super();
     }
@@ -117,21 +120,44 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                     created_at: previousData.user.workingDate,
                     tax_excluded_amount: taxExcludedAmount,
                 });
+                const getRowTrType = await this.configModel.findOne({
+                    where: { config_key: 'MEMORANDUM_TRANSACTION_ROWS' },
+                    transaction,
+                });
+                console.log('getRowTrType', getRowTrType.config_value);
+                const filteredConfigValues = getRowTrType.config_value
+                    .filter((config) =>
+                        previousData.data.memorandum_type.includes(
+                            config.value,
+                        ),
+                    )
+                    .map((config) => config.label);
+
+                console.log('Filtered Config Labels:', filteredConfigValues);
                 if (taxExcludedAmount) {
                     const crAccount = await this.accountModel.findOne({
                         where: {
                             AccountNumber:
-                                branch.Code +
-                                SPACE +
-                                previousData.data.transaction_type,
+                                branch.Code + SPACE + filteredConfigValues,
                         },
                         transaction,
                     });
+                    if (!crAccount)
+                        throw new Error(
+                            `No account found:- ${
+                                branch.Code + SPACE + filteredConfigValues
+                            }`,
+                        );
                     console.log(
                         ' previousData.modelInstance.id',
                         previousData.modelInstance,
                     );
                     console.log(' crAccount', crAccount);
+                    console.log(
+                        ' previousData.data.transaction_type',
+                        previousData.data.transaction_type,
+                    );
+                    console.log(' branch.Code', branch.Code);
                     await this.rowModel.create({
                         account_id: crAccount.id,
                         memorandum_transaction_id: memorandum_transaction.id,
