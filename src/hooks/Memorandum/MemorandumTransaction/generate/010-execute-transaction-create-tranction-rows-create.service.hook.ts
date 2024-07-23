@@ -48,26 +48,22 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
         const amount = previousData.data.amount;
         try {
             for (const item of previousData.data.items) {
-                if (previousData.data.narration)
-                    previousData.data.narration =
-                        previousData.data.narration +
-                        SPACE +
-                        item.item.AccountNumber;
-                if (!previousData.data.narration)
-                    previousData.data.narration = `Being ${previousData.data.transaction_type} Debited in ${item.item.AccountNumber}`;
-                // const narration =
-                //     previousData.data.narration +
-                //     SPACE +
-                //     item.item.AccountNumber;
+                // Generate narration for each item individually
+                let itemNarration = previousData.data.narration || '';
+                if (itemNarration) {
+                    itemNarration += SPACE + item.item.AccountNumber;
+                } else {
+                    itemNarration = `Being ${previousData.data.transaction_type} Debited in ${item.item.AccountNumber}`;
+                }
+
                 const memorandum_transaction =
                     await this.transactionModel.create(
                         {
                             name: 0,
                             branch_id: branch.id,
                             memorandum_type: previousData.data.memorandum_type,
-                            narration: previousData.data.narration,
+                            narration: itemNarration,
                             staff_id: previousData.user.id,
-                            // created_at: previousData.user.workingDate,
                         },
                         {
                             transaction,

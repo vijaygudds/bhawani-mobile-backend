@@ -29,7 +29,7 @@ import { MyDate } from 'src/helper/my-date';
 import Closing from 'src/models/Closing';
 import { promises } from 'dns';
 import Agent from 'src/models/Agent';
-import { of } from 'rxjs';
+import { first, of } from 'rxjs';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -382,8 +382,10 @@ export class AccountForPrint extends BaseHook {
                 const forCloseAmountWithOutCharge =
                     accJson.statementBalance +
                     accJson.gst_due +
-                    accJson.time_over_interest +
-                    accJson.forCloseCharge;
+                    accJson.time_over_interest; /* +
+                    accJson.forCloseCharge */
+                accJson.forCloseDoubleAmountWithOutCharge =
+                    forCloseAmountWithOutCharge;
                 console.log(
                     'forCloseAmountWithOutCharge',
                     forCloseAmountWithOutCharge,
@@ -484,6 +486,9 @@ export class AccountForPrint extends BaseHook {
         account: any,
         today: MyDate,
     ): Promise<number> {
+        const duePremiumsCount = account.dueEmiCount;
+        const overduePremiumCount = account.overdue_premium_count;
+        const premiumCount = duePremiumsCount - overduePremiumCount;
         const firstPremiumDate = new MyDate(account.first_premium_date);
         const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
 
@@ -492,14 +497,13 @@ export class AccountForPrint extends BaseHook {
         const effectiveToday = dateDiff > 0 ? lastPremiumDate : today;
 
         console.log('date Diff  ', dateDiff);
-        console.log('firstPremiumDate ', firstPremiumDate);
-        console.log('lastPremiumDate ', lastPremiumDate);
-        console.log('today', today);
-        console.log('effectiveToday ', effectiveToday);
+        console.log('firstPremiumDate ', firstPremiumDate.getDate());
+        console.log('lastPremiumDate ', lastPremiumDate.getDate());
+        console.log('today', today.getDate());
+        console.log('effectiveToday ', effectiveToday.getDate());
 
         const months =
-            firstPremiumDate.monthsDifference(effectiveToday.getDate()) + 1;
-        console.log('months ', months);
+            effectiveToday.monthsDifference(firstPremiumDate.getDate()) + 1;
 
         const monthlyInterest = Math.round(
             (((account.Amount * (account.scheme_json.Interest / 100)) / 12) *
@@ -508,106 +512,172 @@ export class AccountForPrint extends BaseHook {
         );
 
         let forCloseCharges = 0;
+        console.log('account.totalEmiCount', account.totalEmiCount);
+        console.log('months ', months);
+        console.log('monthlyInterest ', monthlyInterest);
+        console.log('forclose cal ', account.totalEmiCount - months);
 
-        if (account.scheme_json.ReducingOrFlatRate === 'flat') {
+        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
             forCloseCharges = Math.round(
-                (account.totalEmiCount - months) *
-                    ((monthlyInterest * 40) / 100.0),
+                premiumCount * ((monthlyInterest * 40) / 100.0),
             );
         } else {
-            const interest = account.scheme_json.Interest / 1200;
-            const months = account.totalEmiCount;
             const amount =
-                (interest * -account.Amount * Math.pow(1 + interest, months)) /
-                (1 - Math.pow(1 + interest, months));
-
-            let bb = account.Amount;
-
-            const previous_premiums = await this.premiumModel.findAll({
-                where: {
-                    account_id: account.id,
-                    DueDate: {
-                        [Op.lt]: today.lastDateOfMonth().addDays(1).toString(),
-                    },
-                },
-            });
-
-            let int_dd = 0;
-
-            for (const p of previous_premiums) {
-                console.log('int_dd ' + 1, int_dd);
-                int_dd = bb * (account.scheme_json.Interest / 100 / 12);
-                const pre_dd = amount - int_dd;
-                const end_dd = bb - pre_dd;
-                bb = bb - pre_dd;
-            }
-
-            forCloseCharges = Math.round(int_dd);
-            console.log('previous_premiums.length', previous_premiums.length);
+                account.CurrentBalanceDr +
+                account.OpeningBalanceDr -
+                (account.CurrentBalanceCr + account.OpeningBalanceCr);
+            const forCloseAmountWithOutCharge =
+                amount + account.gst_due + account.time_over_interest;
             console.log(
-                'today.addDays(1).toString()',
-                today.addDays(1).toString(),
+                'forCloseAmountWithOutCharge',
+                forCloseAmountWithOutCharge,
             );
+            forCloseCharges = forCloseAmountWithOutCharge * 0.05;
+            // // const scheme = account.scheme_json;
+            // // const interestCalculateOn = scheme.ReducingPreClosureInterestCal;
+            // // const interest = scheme.ReducingPreClosureInterestPercentage;
+            // // if(interestCalculateOn === 'Account Standing Amount'){
+
+            // // }
+
+            // const interest = account.scheme_json.Interest / 1200;
+            // const months = account.totalEmiCount;
+            // const amount =
+            //     (interest * -account.Amount * Math.pow(1 + interest, months)) /
+            //     (1 - Math.pow(1 + interest, months));
+
+            // let bb = account.Amount;
+
+            // const previous_premiums = await this.premiumModel.findAll({
+            //     where: {
+            //         account_id: account.id,
+            //         DueDate: {
+            //             [Op.lt]: today.lastDateOfMonth().addDays(1).toString(),
+            //         },
+            //     },
+            // });
+
+            // let int_dd = 0;
+
+            // for (const p of previous_premiums) {
+            //     console.log('int_dd ' + 1, int_dd);
+            //     int_dd = bb * (account.scheme_json.Interest / 100 / 12);
+            //     const pre_dd = amount - int_dd;
+            //     const end_dd = bb - pre_dd;
+            //     bb = bb - pre_dd;
+            // }
+
+            // // forCloseCharges = Math.round(int_dd);
+            // // console.log('previous_premiums.length', previous_premiums.length);
+            // console.log(
+            //     'today.addDays(1).toString()',
+            //     today.addDays(1).toString(),
+            // );
+            // console.log(
+            //     'today.firstDateOfMonth().toString()',
+            //     today.firstDateOfMonth().toString(),
+            // );
+            // }
+            // const existInterestEntry = await this.rowModel.findOne({
+            //     where: {
+            //         account_id: account.id,
+            //         transaction_type_id:
+            //             await this.transactionService.getTransactionTypeId(
+            //                 TRA_INTEREST_POSTING_IN_LOAN,
+            //             ),
+            //         created_at: {
+            //             [Op.gte]: today.firstDateOfMonth().toString(),
+            //             [Op.lte]: today.addDays(1).toString(),
+            //         },
+            //     },
+            // });
+
+            // if (existInterestEntry) {
+            //     console.log(
+            //         'existInterestEntry',
+            //         existInterestEntry.amountDr,
+            //         typeof existInterestEntry.amountDr,
+            //     );
+            //     console.log('before IN Exist forCloseCharges', forCloseCharges);
+            //     forCloseCharges = existInterestEntry.amountDr - forCloseCharges;
+            //     return forCloseCharges;
         }
-        const existInterestEntry = await this.rowModel.findOne({
-            where: {
-                account_id: account.id,
-                transaction_type_id:
-                    await this.transactionService.getTransactionTypeId(
-                        TRA_INTEREST_POSTING_IN_LOAN,
-                    ),
-                created_at: {
-                    [Op.gte]: today.firstDateOfMonth().toString(),
-                    [Op.lte]: today.addDays(1).toString(),
-                },
-            },
-        });
-
-        if (existInterestEntry) {
-            console.log(
-                'existInterestEntry',
-                existInterestEntry.amountDr,
-                typeof existInterestEntry.amountDr,
-            );
-            console.log('IN Exist');
-            forCloseCharges = existInterestEntry.amountDr - forCloseCharges;
-            console.log(
-                'forCloseCharges',
-                forCloseCharges,
-                typeof forCloseCharges,
-            );
-            return forCloseCharges;
-        }
+        console.log('forCloseCharges', forCloseCharges, typeof forCloseCharges);
         return forCloseCharges;
     }
     public async calculatePreCloserDiscount(
         account: any,
         today: MyDate,
     ): Promise<number> {
+        let forCloseCharge = 0;
         const firstPremiumDate = new MyDate(account.first_premium_date);
         const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
+        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+            console.log('pre Closer');
 
-        const effectiveToday =
-            today < lastPremiumDate ? today : lastPremiumDate;
+            const effectiveToday =
+                today < lastPremiumDate ? today : lastPremiumDate;
 
-        const interval = {
-            years:
-                effectiveToday.getFullYear() - firstPremiumDate.getFullYear(),
-            months: effectiveToday.getMonth() - firstPremiumDate.getMonth(),
-        };
-        const months = interval.months + interval.years * 12 + 1;
+            const interval = {
+                years:
+                    effectiveToday.getFullYear() -
+                    firstPremiumDate.getFullYear(),
+                months: effectiveToday.getMonth() - firstPremiumDate.getMonth(),
+            };
+            const months = interval.months + interval.years * 12 + 1;
 
-        const monthlyInterest = Math.round(
-            (((account.Amount * (account.scheme_json.Interest / 100)) / 12) *
-                (account.totalEmiCount + 1)) /
-                account.totalEmiCount,
-        );
+            const monthlyInterest = Math.round(
+                (((account.Amount * (account.scheme_json.Interest / 100)) /
+                    12) *
+                    (account.totalEmiCount + 1)) /
+                    account.totalEmiCount,
+            );
 
-        const forCloseCharge = Math.round(
-            (account.totalEmiCount - months) * ((monthlyInterest * 60) / 100.0),
-        );
+            forCloseCharge = Math.round(
+                (account.totalEmiCount - months) *
+                    ((monthlyInterest * 60) / 100.0),
+            );
+        }
+        // else {
+        //     const scheme = account.scheme_json;
+        //     const interestCalculateOn = scheme.ReducingPreClosureInterestCal;
+        //     const interest = scheme.ReducingPreClosureInterestPercentage;
+        //     if (interestCalculateOn === 'Account Standing Amount') {
+        //         const balanceDr =
+        //             await this.accountService.getAccountBalanceAsOfDate(
+        //                 account,
+        //                 today.toString(),
+        //                 'Dr',
+        //             );
+        //         const balanceCr =
+        //             await this.accountService.getAccountBalanceAsOfDate(
+        //                 account,
+        //                 today.toString(),
+        //                 'Cr',
+        //             );
+        //         const balance = balanceDr - balanceCr;
+        //         console.log('balance', balance);
 
-        return forCloseCharge;
+        //         forCloseCharge = Math.round(balance * (interest / 100));
+        //     } else {
+        //         console.log('pre Closer interest on last due date');
+        //         const premium = await this.premiumModel.findOne({
+        //             where: {
+        //                 account_id: account.id,
+        //                 DueDate: lastPremiumDate.toString(),
+        //             },
+        //         });
+        //         console.log('amount', premium);
+
+        //         if (premium) {
+        //             forCloseCharge = Math.round(
+        //                 premium.Amount * (interest / 100),
+        //             );
+        //         }
+        //     }
+        // }
+
+        return -forCloseCharge;
     }
     public async timeOverInterest(
         account: any,
@@ -650,5 +720,39 @@ export class AccountForPrint extends BaseHook {
         );
 
         return timeOverCharge;
+    }
+    public calculateLastNEMIsInterest(
+        principal,
+        annualInterestRate,
+        totalEMIs,
+        lastNEMIs,
+    ) {
+        // Convert annual interest rate to per-EMI rate
+        const ratePerEMI = annualInterestRate / 12 / 100;
+
+        // Calculate EMI amount
+        const emi =
+            (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+            (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+
+        let remainingBalance = principal;
+        let totalInterest = 0;
+
+        // Calculate balance at the start of the period we're interested in
+        for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+            const principalForThisEMI = emi - interestForThisEMI;
+            remainingBalance -= principalForThisEMI;
+        }
+
+        // Calculate interest for the last N EMIs
+        for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+            totalInterest += interestForThisEMI;
+            const principalForThisEMI = emi - interestForThisEMI;
+            remainingBalance -= principalForThisEMI;
+        }
+
+        return totalInterest;
     }
 }
