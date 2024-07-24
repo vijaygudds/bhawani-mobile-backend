@@ -204,7 +204,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                                 account_id,
                                 SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
                                 SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
-                                MAX(DueDate) AS last_premium,
+                                DAY(MAX(DueDate)) AS due_emi_date,
                                 MAX(Amount) AS emi_amount
                             FROM premiums
                             GROUP BY account_id
@@ -212,6 +212,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                         transaction_stats AS (
                             SELECT 
                                 account_id,
+                                MAX(created_at) AS last_transaction_date,
                                 SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
                                 SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
                                 SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
@@ -241,22 +242,24 @@ export class LACLoanEmiDueListReport extends BaseHook {
                                 FROM account_guarantors 
                                 WHERE account_id = ag.account_id
                             )
-                        ),
-                        legal_case_amount AS (
-                            SELECT 
-                                account_id,
-                                MAX(amount) AS legal_case_amount
-                            FROM account_legal_case
-                            GROUP BY account_id
                         )
+                        -- ,
+                        -- legal_case_amount AS (
+                        --     SELECT 
+                        --         account_id,
+                        --         MAX(amount) AS legal_case_amount
+                        --     FROM account_legal_case
+                        --     GROUP BY account_id
+                        -- )
                         SELECT 
                             a.AccountNumber,
+                            ro.name as ro_name,
                             a.created_at,
-                            a.maturity_date,
+                           -- a.maturity_date,
                             a.Amount AS loan_amount,
                             JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
                             a.CurrentBalanceDr - a.CurrentBalanceCr AS CurrentBalance,
-                            lca.legal_case_amount,
+                           -- lca.legal_case_amount,
                             m.name AS member_name,
                             m.FatherName,
                             m.PhoneNos,
@@ -274,7 +277,8 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             g.guarantor_father,
                             COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
                             COALESCE(ps.due_premium_count, 0) AS due_premium_count,
-                            ps.last_premium,
+                            ps.due_emi_date,
+                            ts.last_transaction_date,
                             COALESCE(ps.emi_amount, 0) AS emi_amount,
                             COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
                             COALESCE(ts.due_penalty, 0) AS due_penalty,
@@ -307,8 +311,10 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             memorandum_stats ms ON a.id = ms.account_id
                         LEFT JOIN
                             guarantor_info g ON a.id = g.account_id
-                        LEFT JOIN
-                            legal_case_amount lca ON a.id = lca.account_id
+                        LEFT JOIN 
+                            mos AS ro ON a.mo_id = ro.id
+                        -- LEFT JOIN
+                        --     legal_case_amount lca ON a.id = lca.account_id
                         WHERE 
                         a.DefaultAC = false
                         ${
