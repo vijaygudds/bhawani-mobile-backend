@@ -66,7 +66,7 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
         if (new_renew !== 'All') {
             conditions.push(`a.new_or_renew = ${new_renew}`);
         }
-        if (ActiveStatus !== null) {
+        if (ActiveStatus !== 'All') {
             conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         }
         if (branch_id) {
@@ -103,20 +103,32 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
         //         RD_accounts_count > 0 OR DDS_accounts_count > 0
         // `;
         // Dynamically generate SQL fields and having conditions based on accountTypes
-        const dynamicFields = accountTypes
-            .map(
-                (type) => `
-                    SUM(CASE WHEN a.account_type = '${type}' THEN tr.amountDr ELSE 0 END) AS ${type.replace(
-                        /\s+/g,
-                        '_',
-                    )}_amount,
-                    COUNT(DISTINCT CASE WHEN a.account_type = '${type}' THEN a.id ELSE NULL END) AS ${type.replace(
-                        /\s+/g,
-                        '_',
-                    )}_accounts_count
-                `,
-            )
-            .join(', ');
+        let fields = '';
+        if (accountType === 'Loan') {
+            fields = accountTypes
+                .map(
+                    (type) => `
+                        SUM(CASE WHEN a.account_type = '${type}' THEN tr.amountDr ELSE 0 END) AS ${type.replace(
+                            /\s+/g,
+                            '_',
+                        )}_amount,
+                        COUNT(DISTINCT CASE WHEN a.account_type = '${type}' THEN a.id ELSE NULL END) AS ${type.replace(
+                            /\s+/g,
+                            '_',
+                        )}_accounts_count
+                    `,
+                )
+                .join(', ');
+        } else {
+            fields = Object.entries(accountTransactionType)
+                .map(
+                    ([key, tr_type]) => `
+                SUM(CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
+                COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN a.id ELSE NULL END) AS ${key}_accounts_count
+            `,
+                )
+                .join(', ');
+        }
 
         // const fields = Object.entries(accountTransactionType)
         //     .map(
@@ -126,17 +138,15 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
         //         `,
         //     )
         //     .join(', ');
-        const fields = Object.entries(accountTransactionType)
-            .map(
-                ([key, tr_type]) => `
-            SUM(CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
-            COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN a.id ELSE NULL END) AS ${key}_accounts_count
-        `,
-            )
-            .join(', ');
 
         // const havingConditions = Object.keys(accountTransactionType)
         //     .map((key) => `${key}_accounts_count > 0`)
+        //     .join(' OR ');
+
+        // const havingConditions = accountType
+        //     .map((type) => {
+        //         return `${type.replace(/\s+/g, '_')}_accounts_count > 0`;
+        //     })
         //     .join(' OR ');
 
         const sql = `
@@ -144,8 +154,7 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
                 b.id As branch_id,
                 a.member_id As member_id,
                 b.name,
-                ${fields},
-                ${dynamicFields}
+                ${fields}
             FROM 
                 branches AS b
             LEFT JOIN accounts a ON b.id = a.branch_id
@@ -163,6 +172,45 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+
+        // Aggregate totals for each account_type across all rows
+        let totalSumRows;
+        if (accountType === 'Loan') {
+            totalSumRows = accountTypes.reduce((totals, type) => {
+                const typeKey = type.replace(/\s+/g, '_');
+                totals[`${typeKey}_total_amount`] = data.reduce(
+                    (sum, row) => sum + (row[`${typeKey}_amount`] || 0),
+                    0,
+                );
+                totals[`${typeKey}_total_count`] = data.reduce(
+                    (sum, row) => sum + (row[`${typeKey}_accounts_count`] || 0),
+                    0,
+                );
+                return totals;
+            }, {});
+        } else {
+            // Aggregate totals for each accountTransactionType
+            totalSumRows = Object.entries(accountTransactionType).reduce(
+                (totals, [key, tr_type]) => {
+                    totals[`${key}_total_amount`] = data.reduce(
+                        (sum, row) => sum + (row[`${key}_amount`] || 0),
+                        0,
+                    );
+                    totals[`${key}_total_count`] = data.reduce(
+                        (sum, row) => sum + (row[`${key}_accounts_count`] || 0),
+                        0,
+                    );
+                    return totals;
+                },
+                {},
+            );
+        }
+
+        return {
+            count: data.length,
+            rows: data,
+            totalSumRows,
+        };
 
         return {
             count: data.length,
