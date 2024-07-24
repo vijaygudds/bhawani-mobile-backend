@@ -68,8 +68,7 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                          AND a.is_cheque_presented_in_bank = false 
                          AND a.is_legal_case_finalised = false
                          AND (
-                             a.legal_case_not_submitted_reason = ''
-                             OR a.legal_case_not_submitted_reason = false
+                             a.legal_case_not_submitted_reason = '' 
                              OR a.legal_case_not_submitted_reason IS NULL
                          )`,
                     );
@@ -83,7 +82,6 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                          AND a.is_legal_case_finalised = false
                          AND (
                              a.legal_case_not_submitted_reason = ''
-                             OR a.legal_case_not_submitted_reason = false
                              OR a.legal_case_not_submitted_reason IS NULL
                          )`,
                     );
@@ -94,6 +92,7 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                          AND a.is_final_recovery_notice_sent = true 
                          AND a.is_cheque_presented_in_bank = true 
                          AND a.is_cheque_returned = true 
+                         AND a.is_notice_sent_after_cheque_returned = false 
                          AND a.is_in_legal = false
                          AND a.is_legal_case_finalised = false
                          `,

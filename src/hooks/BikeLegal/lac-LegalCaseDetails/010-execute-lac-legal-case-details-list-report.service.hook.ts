@@ -99,7 +99,6 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     case 'is_in_legal':
                         conditions.push(
                             `a.is_in_legal = true 
-                             AND a.is_in_arbitration = true 
                              AND a.legal_filing_date >= :from_date AND a.legal_filing_date < :to_date
                              `,
                         );
