@@ -178,7 +178,6 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
             previousData.modelInstance.CurrentBalanceCr,
         );
         console.log('amount forPremiums ===> ', amountForPremiums);
-        throw new Error('prem stop');
 
         if (premiumsSubmitted > 0) {
             const premiumsToUpdate = await this.premiumModel.findAll({
