@@ -44,6 +44,20 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         console.log('previous Transaction Data => ', previousData);
         // throw new Error('Charges Apply');
+        const newOldRelatedTrantype = {
+            godowncharge_debited: 'godowncharge_debited',
+            legal_notice_sent_for_bike_auction:
+                'legal_notice_sent_for_bike_auction',
+            final_recovery_notice_sent: 'final_recovery_notice_sent',
+            cheque_returned: 'cheque_returned',
+            notice_sent_after_cheque_returned:
+                'notice_sent_after_cheque_returned',
+            society_notice_sent: 'society_notice_sent',
+            noc_handling_charge_received: 'noc_handling_charge_received',
+            legal_notice_sent: 'legal_notice_sent',
+            visit_charge: 'visit_done',
+            legal_expenses_received: 'in_legal',
+        };
         const branch = await this.branchModel.findOne({
             where: { id: previousData.user.branch_id },
             transaction,
@@ -77,6 +91,21 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                     transaction,
                 });
                 if (!accountDr) throw new Error('Dr Account not Found');
+
+                const type =
+                    newOldRelatedTrantype[previousData.data.memorandum_type];
+                console.log('account field type: ', type);
+                accountDr[`is_${type}`] = true;
+
+                if (type === 'in_legal') {
+                    accountDr.legal_filing_date =
+                        previousData.user.workingDate.toString();
+                } else {
+                    accountDr[`${type}_on`] = previousData.user.workingDate;
+                }
+
+                await accountDr.save({ transaction });
+
                 let totalCrAmount = 0;
                 let totalDrAmount = amount;
                 const taxPercent = 18; //in percent like 18%

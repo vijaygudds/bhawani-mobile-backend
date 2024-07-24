@@ -362,7 +362,7 @@ export default class Account extends Model {
     @Column({
         allowNull: true,
     })
-    legal_filing_date: Date;
+    legal_filing_date: string;
     @Column({
         allowNull: true,
     })
