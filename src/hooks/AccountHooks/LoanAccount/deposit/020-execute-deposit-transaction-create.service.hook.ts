@@ -76,6 +76,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
 
             await trans.execute();
         }
+        await previousData.modelInstance.reload({ transaction });
         return previousData;
     }
 }

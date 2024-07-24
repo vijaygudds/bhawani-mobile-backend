@@ -30,7 +30,7 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
             const account_type = previousData.fetchOptions['account_type'];
             // const account_type = previousData.fetchOptions['account_type'];
             const repayment_mode = previousData.fetchOptions['repayment_mode'];
-            const status = previousData.fetchOptions['status'].value;
+            const status = previousData.fetchOptions['ActiveStatus'];
             const dealer_id = previousData.fetchOptions['dealer_id'];
             console.log('account_type', status);
             const loanAccountTypes = await this.configModel.findAll({
@@ -66,7 +66,7 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
             if (dealer_id) {
                 conditions.push(`a.dealer_id = :dealer_id`);
             }
-            if (status !== undefined && status !== 'All') {
+            if (status !== 'All') {
                 conditions.push(`a.ActiveStatus = :status`);
             }
             if (repayment_mode !== 'All') {

@@ -22,7 +22,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         const to_date = previousData.fetchOptions['to_date'];
         const accountType = previousData.fetchOptions['account_type'];
         const new_renew = previousData.fetchOptions['new_renew'];
-        const ActiveStatus = previousData.fetchOptions['ActiveStatus'].value;
+        const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
         const branch_id = previousData.fetchOptions['branch_id'];
         const member_id = previousData.fetchOptions['member_id'];
         const loanAccountTypes = await this.configModel.findAll({
@@ -55,7 +55,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         if (new_renew !== 'All') {
             conditions.push(`a.new_or_renew = '${new_renew}'`);
         }
-        if (ActiveStatus !== undefined && ActiveStatus !== null) {
+        if (ActiveStatus !== 'All') {
             conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         }
         if (branch_id) {
@@ -167,10 +167,57 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+        // Calculate total account count and amount sum for all rows
+        const individualTypeSums = filedType.reduce((acc, type) => {
+            if (type === 'FD' || type === 'MIS') {
+                acc[`${type}_New_amount_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum + row[`${type.replace(/\s+/g, '_')}_New_amount`],
+                    0,
+                );
+                acc[`${type}_New_account_count_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum +
+                        row[`${type.replace(/\s+/g, '_')}_New_account_count`],
+                    0,
+                );
+                acc[`${type}_ReNew_amount_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum + row[`${type.replace(/\s+/g, '_')}_ReNew_amount`],
+                    0,
+                );
+                acc[`${type}_ReNew_account_count_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum +
+                        row[`${type.replace(/\s+/g, '_')}_ReNew_account_count`],
+                    0,
+                );
+            } else {
+                acc[`${type.replace(/\s+/g, '_')}_amount_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum + row[`${type.replace(/\s+/g, '_')}_amount`],
+                    0,
+                );
+                acc[`${type.replace(/\s+/g, '_')}_account_count_sum`] =
+                    data.reduce(
+                        (sum, row) =>
+                            sum +
+                            row[`${type.replace(/\s+/g, '_')}_account_count`],
+                        0,
+                    );
+            }
+            return acc;
+        }, {});
 
         return {
             count: data.length,
             rows: data,
+            ...individualTypeSums,
         };
+
+        // return {
+        //     count: data.length,
+        //     rows: data,
+        // };
     }
 }

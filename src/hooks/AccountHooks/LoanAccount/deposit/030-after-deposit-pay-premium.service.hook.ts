@@ -155,10 +155,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                 NumberOfPremiums,
         );
         console.log('NumberOfPremiums ===> ', NumberOfPremiums);
-        console.log(
-            'previousData.model.Amount ===> ',
-            previousData.modelInstance.Amount,
-        );
+        console.log('previousData.model ===> ', previousData.modelInstance);
         console.log('Interest ===> ', interest);
         const premiumAmountAdjusted = paidEMI * emi.Amount;
         console.log('PaidEMI ===> ', paidEMI);
@@ -172,6 +169,17 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
         console.log('amountForPremiums ===> ', amountForPremiums);
         const premiumsSubmitted = Math.floor(amountForPremiums / emi.Amount);
         console.log('premiumsSubmitted ===> ', premiumsSubmitted);
+        console.log(
+            'tranPenaltyAndOtherAmtReceived.dataValues.crSum ===> ',
+            tranPenaltyAndOtherAmtReceived.dataValues.crSum,
+        );
+        console.log(
+            'previousData.modelInstance.CurrentBalanceCr ===> ',
+            previousData.modelInstance.CurrentBalanceCr,
+        );
+        console.log('amount forPremiums ===> ', amountForPremiums);
+        throw new Error('prem stop');
+
         if (premiumsSubmitted > 0) {
             const premiumsToUpdate = await this.premiumModel.findAll({
                 where: {
