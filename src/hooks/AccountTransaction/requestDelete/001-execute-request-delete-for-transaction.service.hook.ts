@@ -45,6 +45,7 @@ export class ExecuteRemoveRequestRelatedTransactionDataHook extends BaseHook {
             reason: previousData.data.comment,
             request_type: 'Remove',
             uuid: previousData.data.uuid,
+            related_request: 'Transaction Request',
         });
 
         return previousData;

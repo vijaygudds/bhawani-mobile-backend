@@ -62,4 +62,7 @@ export class AccountTransactionRequest extends Model<AccountTransactionRequest> 
 
     @UpdatedAt
     updated_at: Date;
+
+    @Column
+    related_request: string;
 }

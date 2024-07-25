@@ -45,6 +45,7 @@ export class ExecuteEditRequestRelatedTransactionDataHook extends BaseHook {
             reason: previousData.data.comment,
             request_type: 'Edit',
             uuid: previousData.data.uuid,
+            related_request: 'Transaction Request',
         });
 
         return previousData;

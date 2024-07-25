@@ -1424,3 +1424,5 @@ UPDATE `balance_sheet`
 SET `show_sub`='PAndLGroup'
 WHERE (`balance_sheet`.`id` = 5)
 ;
+
+ALTER TABLE transaction_request ADD COLUMN related_request VARCHAR(255);
