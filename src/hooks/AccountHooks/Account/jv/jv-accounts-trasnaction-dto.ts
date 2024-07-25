@@ -86,8 +86,8 @@ export class JVAccountTransactionDataDTO {
 
     @IsString()
     narration: string;
-    @IsNumber()
-    transaction_type_id: number;
+    // @IsNumber()
+    // transaction_type_id: number;
 
     // @IsString()
     // transaction_reference: string;

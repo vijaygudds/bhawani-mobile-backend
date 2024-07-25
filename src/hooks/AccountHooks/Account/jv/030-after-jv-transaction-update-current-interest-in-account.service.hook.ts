@@ -52,29 +52,29 @@ export class AfterJVTransactionUpdateManuallyPostInterestInRelatedAccount extend
                 allCreditAccounts.push(creditAccount);
             }
         }
-        if (
-            transactionTypeInterestArray.includes(
-                previousData.data.transaction_type_id,
-            )
-        ) {
-            for (const crAccount of allCreditAccounts) {
-                try {
-                    const account = await this.accountModel.findOne({
-                        where: { id: crAccount.id },
-                        transaction,
-                    });
+        // if (
+        //     transactionTypeInterestArray.includes(
+        //         previousData.data.transaction_type_id,
+        //     )
+        // ) {
+        // for (const crAccount of allCreditAccounts) {
+        //     try {
+        //         const account = await this.accountModel.findOne({
+        //             where: { id: crAccount.id },
+        //             transaction,
+        //         });
 
-                    if (account) {
-                        account.CurrentInterest += crAccount.credit_amount;
-                        await account.save({ transaction });
-                    }
-                } catch (error) {
-                    console.error('Error updating account interest:', error);
-                    throw new Error('Error updating account interest');
-                }
-                console.log('crAccount', crAccount);
-            }
-        }
+        //         if (account) {
+        //             account.CurrentInterest += crAccount.credit_amount;
+        //             await account.save({ transaction });
+        //         }
+        //     } catch (error) {
+        //         console.error('Error updating account interest:', error);
+        //         throw new Error('Error updating account interest');
+        //     }
+        //     console.log('crAccount', crAccount);
+        // }
+        // }
         // throw new Error('vdlkjfldsf');
 
         return previousData;
