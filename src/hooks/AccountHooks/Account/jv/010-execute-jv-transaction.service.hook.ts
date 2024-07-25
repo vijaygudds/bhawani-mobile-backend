@@ -44,7 +44,8 @@ export class ExecuteJVTransitionForAccountHook extends BaseHook {
         }
 
         const trans = this.transactionService.createNewTransaction(
-            previousData.data.transaction_type_id,
+            // previousData.data.transaction_type_id,
+            13,
             previousData.user.branch_id,
             previousData.data.narration,
             previousData.user.workingDate.toString(false),
