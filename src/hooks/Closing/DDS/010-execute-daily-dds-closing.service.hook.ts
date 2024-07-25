@@ -330,11 +330,14 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
             `
             UPDATE TempDDSDailyClosing trc SET trc.interest = ROUND( trc.interest, 0 ) WHERE trc.on_date = '${onDate}' AND trc.matured_status = TRUE;
             
-           -- UPDATE TempDDSDailyClosing trc SET trc.interest_due = trc.interest - trc.previously_paid_interest WHERE trc.on_date = '${onDate}';
-
             UPDATE TempDDSDailyClosing trc
             SET trc.interest_due = trc.interest - trc.previously_paid_interest
             WHERE trc.on_date = '${onDate}';
+
+            -- Adjust interest_due to ensure exact sum
+            UPDATE TempDDSDailyClosing
+            SET interest_due = interest_due + (interest - (previously_paid_interest + interest_due))
+            WHERE on_date = '${onDate}' AND matured_status = TRUE;
 
             UPDATE TempDDSDailyClosing trc
             SET 
