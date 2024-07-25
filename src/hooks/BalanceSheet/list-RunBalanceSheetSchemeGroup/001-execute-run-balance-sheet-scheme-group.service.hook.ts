@@ -18,6 +18,14 @@ export class ListRunBalanceSheetSchemeGroup extends BaseHook {
         // const fromDate = (previousData.fetchOptions.where as any).from_date;
         const toDate = (previousData.fetchOptions.where as any).to_date;
 
+        const a_branchCondition = branch_id
+            ? `a.branch_id = ${branch_id} AND `
+            : '';
+
+        const tr_branchCondition = branch_id
+            ? `AND tr.branch_id = ${branch_id} `
+            : '';
+
         const sqlForSchemeGroup: string = `
                         SELECT
                             a.SchemeGroup,
@@ -38,15 +46,15 @@ export class ListRunBalanceSheetSchemeGroup extends BaseHook {
                                 transaction_row tr
                             WHERE
                                 tr.created_at <= '${toDate} 23:59:59'
-                                AND tr.branch_id = ${branch_id}
+                                ${tr_branchCondition}
                                 AND tr.balance_sheet_id = ${balanceSheetId}
                             GROUP BY
                                 tr.account_id
                         ) tr ON a.id = tr.account_id
                         JOIN balance_sheet bs ON JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.balance_sheet_id')) = bs.id
                         WHERE
-                            a.branch_id = ${branch_id}
-                            AND a.scheme_json->>'$.balance_sheet_id' = ${balanceSheetId}
+                            ${a_branchCondition}
+                            a.scheme_json->>'$.balance_sheet_id' = ${balanceSheetId}
                             AND bs.is_pandl = 0
                         GROUP BY
                             a.SchemeGroup
