@@ -295,14 +295,7 @@ export const AccountActions: ActionListDTO = {
     },
     swapdirty: {
         name: 'swapdirty',
-        label: {
-            MarkDirty: {
-                is_dirty: false,
-            },
-            RemoveDirty: {
-                is_dirty: true,
-            },
-        },
+        label: 'Swap Dirty',
         icon: {
             unpublished: {
                 is_dirty: false,
