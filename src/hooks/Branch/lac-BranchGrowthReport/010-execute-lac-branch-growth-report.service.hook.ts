@@ -25,12 +25,16 @@ export class LACBranchGrowthReport extends BaseHook {
             const financialYear = new MyDate(tillDate).getFinancialYear('both');
             const financialYearStartDate = financialYear.startDate;
             const financialYearEndDate = financialYear.endDate;
-
+            console.log('financialYearStartDate', financialYearStartDate);
+            console.log('financialYearEndDate', financialYearEndDate);
             const previousFinancialYearEndDate =
                 new MyDate(financialYearStartDate).addDays(-1).toString() +
                 ' 23:59:59';
-
-            const productType = previousData.fetchOptions['product'];
+            console.log(
+                'previousFinancialYearEndDate',
+                previousFinancialYearEndDate,
+            );
+            let productType = previousData.fetchOptions['product'];
             const accountType = previousData.fetchOptions['account_type'];
 
             const depositType = [
@@ -39,6 +43,7 @@ export class LACBranchGrowthReport extends BaseHook {
                 'FixedAndMis',
                 'SavingAndCurrent',
             ];
+
             const loanAccountTypes = await this.configModel.findAll({
                 attributes: ['config_value'],
                 where: { config_key: 'ACCOUNT_TYPE' },
@@ -58,30 +63,25 @@ export class LACBranchGrowthReport extends BaseHook {
                 }
             });
 
+            if (accountType === 'Deposit' && productType.length == 0) {
+                productType = depositType;
+            }
+            if (accountType === 'Loan' && productType.length == 0) {
+                productType = loanType;
+            }
             const conditions = [];
-            let filedType = [];
             if (accountType === 'Loan') {
-                if (productType === 'All') {
-                    filedType = loanType;
-                } else if (typeof productType === 'string') {
-                    filedType = [productType];
-                }
-                const filedTypeList = filedType
+                const filedTypeList = productType
                     .map((type) => `'${type}'`)
                     .join(',');
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             } else if (accountType === 'Deposit') {
-                if (productType === 'All') {
-                    filedType = depositType;
-                } else if (typeof productType === 'string') {
-                    filedType = [productType];
-                }
-                const filedTypeList = filedType
+                const filedTypeList = productType
                     .map((type) => `'${type}'`)
                     .join(',');
                 conditions.push(`a.SchemeGroup IN (${filedTypeList})`);
             } else if (accountType === null) {
-                filedType = [...depositType, ...loanType];
+                const filedType = [...depositType, ...loanType];
                 console.log('filedType', filedType);
                 const filedTypeList = filedType
                     .map((type) => `'${type}'`)
