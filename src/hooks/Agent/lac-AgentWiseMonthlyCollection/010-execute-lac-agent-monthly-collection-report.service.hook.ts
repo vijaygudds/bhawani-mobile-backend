@@ -29,14 +29,15 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
                     .lastDateOfMonth()
                     .toString() + ' 23:59:59';
             const account_type = previousData.fetchOptions['account_type'];
-            const productType = previousData.fetchOptions['product'];
+            let productType = previousData.fetchOptions['product'];
             const agent_id = previousData.fetchOptions['agent_id'];
-            console.log('account_type', account_type);
+
+            // Retrieve loan account types from the configuration
             const loanAccountTypes = await this.configModel.findAll({
                 attributes: ['config_value'],
                 where: { config_key: 'ACCOUNT_TYPE' },
             });
-            let accountTransactionType: { [key: string]: number };
+
             let filedType = [];
             if (account_type === 'Loan') {
                 if (productType === 'All') {
@@ -61,36 +62,29 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
             } else {
                 if (account_type === 'Deposit' && productType === 'All') {
                     console.log('Deposit', productType);
-                    accountTransactionType = { RD: 10, DDS: 20 };
-                } else if (productType === 'Recurring') {
-                    accountTransactionType = { RD: 10 };
-                } else if (productType === 'DDS') {
-                    accountTransactionType = { DDS: 20 };
-                } else {
-                    throw new Error(`Invalid product type: ${productType}`);
+                    productType = ['Recurring', 'DDS'];
+                } else if (typeof productType === 'string') {
+                    productType = [productType];
                 }
             }
 
-            // Set transaction types based on product type
-
             console.log('filedType', filedType);
-            console.log('prodcut', productType);
+            console.log('productType', productType);
 
             const conditions = [];
 
+            if (agent_id) {
+                conditions.push(`a.agent_id = ${agent_id}`);
+            }
+
             if (filedType && filedType.length > 0) {
                 conditions.push(
-                    `AND a.account_type IN ('${filedType.join("','")}')`,
+                    `a.account_type IN ('${filedType.join("','")}')`,
                 );
             }
 
             const accountConditions =
-                conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
-
-            // const trTypes = Object.values(accountTransactionType).join(',');
-            // Generate SQL fields dynamically for each transaction type
-            // if (account_type === 'Deposit') {
-            // }
+                conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
             const emiTransactiontype = 18;
             const penaltyTransactiontype = 52;
@@ -142,92 +136,91 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
                 });
                 startDate.setMonth(startDate.getMonth() + 1);
             }
-            let havingConditions = '';
+
             let monthFields = '';
+            let havingConditions = '';
             if (account_type === 'Loan') {
                 monthFields = months
                     .map(({ month, year, formatted }) =>
                         filedType
                             .map(
                                 (type) => `
-                           -- COUNT(DISTINCT a.id) AS accountCount,
-                           COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN a.id ELSE NULL END) AS ${type.replace(
-                               /\s+/g,
-                               '_',
-                           )}_AccountCount_${formatted},            
-                            SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id = ${emiTransactiontype} AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_EmiAmount_${formatted},
-                            SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id = ${penaltyTransactiontype} AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_PenaltyAmount_${formatted},
-                            SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${gstTransactiontype}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_GSTAmount_${formatted},
-                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${[
-                    emiTransactiontype,
-                    penaltyTransactiontype,
-                    ...gstTransactiontype,
-                ].join(
-                    ',',
-                )}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                    /\s+/g,
-                    '_',
-                )}_total_amount_${formatted}
+                                COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN a.id ELSE NULL END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_AccountCount_${formatted},
+                                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id = ${emiTransactiontype} AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_EmiAmount_${formatted},
+                                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id = ${penaltyTransactiontype} AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_PenaltyAmount_${formatted},
+                                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${gstTransactiontype}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_GSTAmount_${formatted},
+                                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${[
+                                    emiTransactiontype,
+                                    penaltyTransactiontype,
+                                    ...gstTransactiontype,
+                                ].join(
+                                    ',',
+                                )}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_total_amount_${formatted}
                 `,
                             )
                             .join(', '),
                     )
                     .join(', ');
+
                 havingConditions = months
                     .map(({ month, year, formatted }) =>
                         filedType
                             .map(
                                 (type) => `
-                            ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_EmiAmount_${formatted} > 0 OR
-                            ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_PenaltyAmount_${formatted} > 0 OR
-                            ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_GSTAmount_${formatted} > 0 OR
-                            ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_total_amount_${formatted} > 0
+                                ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_EmiAmount_${formatted} > 0 OR
+                                ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_PenaltyAmount_${formatted} > 0 OR
+                                ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_GSTAmount_${formatted} > 0 OR
+                                ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_total_amount_${formatted} > 0
                 `,
                             )
                             .join(' OR '),
                     )
                     .join(' OR ');
-            }
-            let depositFields = '';
-            if (account_type === 'Deposit') {
-                depositFields = months
+            } else if (account_type === 'Deposit') {
+                monthFields = months
                     .map(({ month, year, formatted }) =>
-                        Object.keys(accountTransactionType)
+                        productType
                             .map(
                                 (type) => `
-                COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${
-                    accountTransactionType[type]
-                } AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN a.id ELSE NULL END) AS ${type.replace(
-                    /\s+/g,
-                    '_',
-                )}_Accounts_${formatted},
-                SUM(CASE WHEN tr.transaction_type_id = ${
-                    accountTransactionType[type]
-                } AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                    /\s+/g,
-                    '_',
-                )}_Amount_${formatted}
+                                COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${
+                                    type === 'Recurring' ? 10 : 20
+                                } AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN a.id ELSE NULL END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_Accounts_${formatted},
+                                SUM(CASE WHEN tr.transaction_type_id = ${
+                                    type === 'Recurring' ? 10 : 20
+                                } AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_Amount_${formatted}
             `,
                             )
                             .join(', '),
@@ -236,14 +229,17 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
 
                 havingConditions = months
                     .map(({ month, year, formatted }) =>
-                        Object.keys(accountTransactionType)
+                        productType
                             .map(
                                 (type) => `
-                            ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_Accounts_${formatted} > 0 OR
-                            ${type.replace(/\s+/g, '_')}_Amount_${formatted} > 0
+                                ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_Accounts_${formatted} > 0 OR
+                                ${type.replace(
+                                    /\s+/g,
+                                    '_',
+                                )}_Amount_${formatted} > 0
                 `,
                             )
                             .join(' OR '),
@@ -254,10 +250,8 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
             const sql = `
             SELECT 
                 MAX(b.name) AS branch,
-                CONCAT('BCCS-', ag.code_no, ' : ', m.name, ' [ ', m.FatherName, ' ]') AS member
-                
-                ${monthFields ? ', ' + monthFields : ''}
-                ${depositFields ? ', ' + depositFields : ''}
+                CONCAT('BCCS-', ag.code_no, ' : ', m.name, ' [ ', m.FatherName, ' ]') AS member,
+                ${monthFields}
             FROM 
                 agents AS ag
             LEFT JOIN 
@@ -276,7 +270,7 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
             GROUP BY 
                 ag.id
             HAVING
-                    ${havingConditions}    
+                ${havingConditions}
             `;
 
             const data = await this.sequelize.query(sql, {

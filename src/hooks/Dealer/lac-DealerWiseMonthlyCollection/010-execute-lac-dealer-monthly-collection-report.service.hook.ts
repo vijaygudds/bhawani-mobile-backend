@@ -76,7 +76,7 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
         }
         console.log('filedType ', filedType);
         console.log('filedTypeList ', filedTypeList);
-        const emiTransactiontype = 18;
+        const emiTransactiontype = [18, 55];
         const penaltyTransactiontype = 52;
         const gstTransactiontype = [
             66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,
@@ -135,7 +135,9 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
                 filedType
                     .map(
                         (type) => `
-                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id = ${emiTransactiontype} AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${emiTransactiontype.join(
+                    ',',
+                )}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
                     /\s+/g,
                     '_',
                 )}_EmiAmount_${formatted},
@@ -166,15 +168,15 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
         const sql = `
             SELECT 
                 b.name,
+                d.id,
                 d.name AS Dealer,
                 COUNT(DISTINCT CASE WHEN a.account_type IN (${filedTypeList}) THEN a.id ELSE NULL END) AS AccountCount
                 ${monthFields ? ', ' + monthFields : ''}
             FROM 
                 dealers AS d
-            LEFT JOIN accounts a ON d.id = a.dealer_id
-            LEFT JOIN branches b ON b.id = a.branch_id
-            LEFT JOIN transactions t ON a.id = t.reference_id
-            LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
+            JOIN accounts a ON d.id = a.dealer_id
+             JOIN branches b ON b.id = a.branch_id
+            JOIN transaction_row tr ON a.id = tr.account_id
             WHERE 
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                 ${accountConditions} 
