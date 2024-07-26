@@ -1426,3 +1426,4 @@ WHERE (`balance_sheet`.`id` = 5)
 ;
 
 ALTER TABLE transaction_request ADD COLUMN related_request VARCHAR(255);
+ALTER TABLE `agent_tds` CHANGE COLUMN `remark` `remark` TEXT(1000) NULL;

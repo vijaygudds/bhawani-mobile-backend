@@ -293,6 +293,49 @@ export const AccountActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    swapdirty: {
+        name: 'swapdirty',
+        label: {
+            MarkDirty: {
+                is_dirty: false,
+            },
+            RemoveDirty: {
+                is_dirty: true,
+            },
+        },
+        icon: {
+            unpublished: {
+                is_dirty: false,
+            },
+            publish: {
+                is_dirty: true,
+            },
+        },
+        iconColor: {
+            red: {
+                is_dirty: true,
+            },
+            green: {
+                is_dirty: false,
+            },
+        },
+        description: 'Dirty Action Perform on Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Dirty Account?',
+            message: 'Are you sure you want to Perform this Action Account?',
+            okLabel: 'Submit',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            // is_active: true,
+        },
+        abstract: true,
+        returnModel: false,
+    },
 
     details: {
         name: 'detail',
