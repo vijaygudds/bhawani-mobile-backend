@@ -123,7 +123,7 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
                 productType
                     .map(
                         (type) => `
-                    SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountDr ELSE 0 END) AS ${type.replace(
+                    SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
                         /\s+/g,
                         '_',
                     )}_amount_${formatted}
@@ -136,18 +136,21 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
 
         const sql = `
             SELECT 
-                b.name,
+                b.id AS branch_id,
+                b.name AS branch_name,
                 ${monthFields}
             FROM 
                 branches AS b
-            LEFT JOIN accounts a ON b.id = a.branch_id
-            LEFT JOIN transactions t ON a.id = t.reference_id
-            LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
+            JOIN accounts a ON b.id = a.branch_id
+            JOIN transaction_row tr ON a.id = tr.account_id
             WHERE 
-            tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                 ${accountConditions}
+                AND tr.transaction_type_id IN (10, 20, 18, 52,55, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87)
             GROUP BY 
-                b.id
+                b.id, b.name
+            ORDER BY 
+                b.id;
         `;
 
         const data = await this.sequelize.query(sql, {
