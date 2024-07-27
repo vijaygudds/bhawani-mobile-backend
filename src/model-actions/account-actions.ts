@@ -329,6 +329,26 @@ export const AccountActions: ActionListDTO = {
         abstract: true,
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Remove this Account ?',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        baseModel: 'Account',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Account?',
+            message:
+                'Are You sure do you want to remove  this Account ?...Before delete check existing entries related to this Account',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 
     details: {
         name: 'detail',

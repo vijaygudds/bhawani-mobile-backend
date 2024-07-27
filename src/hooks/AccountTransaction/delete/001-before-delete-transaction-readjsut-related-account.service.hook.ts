@@ -31,7 +31,7 @@ export class ReAdjustRelatedAccountBalanceOfTransactionRemove extends BaseHook {
             'before transaction remove adjust account balance',
             previousData.data,
         );
-
+        // throw new Error('before transaction remove adjust account balance');
         const deletedRowsData = previousData.data.deletedRowsData;
 
         if (deletedRowsData && deletedRowsData.length > 0) {
