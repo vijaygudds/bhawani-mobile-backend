@@ -155,4 +155,22 @@ export const AgentActions: ActionListDTO = {
 
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Delete Agent',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Agent',
+            message: 'Delete Agent ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 };
