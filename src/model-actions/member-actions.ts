@@ -46,7 +46,7 @@ export const MemberActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete Member',
             message: 'Delete Member ?',
             cancelLabel: 'Cancel',

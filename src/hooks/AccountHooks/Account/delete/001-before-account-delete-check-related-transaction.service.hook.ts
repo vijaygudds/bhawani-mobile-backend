@@ -13,6 +13,7 @@ import Premium from 'src/models/Premium';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 import { FilesService } from 'src/files/files.service';
+import AccountGuarantors from 'src/models/AccountGuarantor';
 
 @Injectable()
 export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
@@ -25,6 +26,8 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
         private rowModel: typeof AccountTransactionRow,
         @InjectModel(Account)
         private accountModel: typeof Account,
+        @InjectModel(AccountGuarantors)
+        private guarantorModel: typeof AccountGuarantors,
         @InjectModel(AccountDocuments)
         private docModel: typeof AccountDocuments,
         @InjectModel(Premium)
@@ -75,6 +78,10 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
         }
 
         await this.premiumModel.destroy({
+            where: { account_id: previousData.data.id },
+            transaction,
+        });
+        await this.guarantorModel.destroy({
             where: { account_id: previousData.data.id },
             transaction,
         });
