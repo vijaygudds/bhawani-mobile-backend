@@ -107,4 +107,11 @@ export class SavingAccountCreateDataDTO {
     transaction_reference: string;
     @IsString()
     transaction_reference_type: 'cash' | 'online' | 'cheque';
+
+    @IsNumber()
+    @IsNotEmpty()
+    @Transform(({ value }) =>
+        value && !isNaN(Number(value)) ? Number(value) : value,
+    )
+    debit_account_id: number;
 }

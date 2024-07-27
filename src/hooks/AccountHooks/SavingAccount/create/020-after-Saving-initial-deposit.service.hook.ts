@@ -39,22 +39,22 @@ export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
     > {
         await this.validateData(previousData.data, SavingAccountCreateDataDTO);
 
-        // const debitAccount = await this.accountService.getAccountById(
-        //     previousData.data.debit_account_id,
-        //     transaction,
-        // );
-        const branchCode = (await previousData.modelInstance.$get('branch'))
-            .Code;
-        const debitAccount =
-            await this.accountService.getAccountByAccountNumber(
-                branchCode + SPACE + CASH_ACCOUNT,
-                transaction,
-            );
+        const debitAccount = await this.accountService.getAccountById(
+            previousData.data.debit_account_id,
+            transaction,
+        );
+        // const branchCode = (await previousData.modelInstance.$get('branch'))
+        //     .Code;
+        // const debitAccount =
+        //     await this.accountService.getAccountByAccountNumber(
+        //         branchCode + SPACE + CASH_ACCOUNT,
+        //         transaction,
+        //     );
         const deposit_record = {
             id: previousData.modelInstance.id,
             Amount: previousData.data.Amount,
             debit_account: {
-                id: debitAccount.id,
+                id: previousData.data.debit_account_id,
                 AccountNumber: debitAccount.AccountNumber,
             },
             narration: TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
