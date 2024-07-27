@@ -74,21 +74,10 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
             );
         }
 
-        const premiums = await this.premiumModel.findAll({
+        await this.premiumModel.destroy({
             where: { account_id: previousData.data.id },
             transaction,
         });
-
-        for (const premium of premiums) {
-            await this.qnatkControllerService.executeAction<UserDTO>(
-                'Premium',
-                'delete',
-                { id: premium.id },
-                previousData.user,
-                false,
-                transaction,
-            );
-        }
 
         if (previousData.data.doc_image) {
             await this.fileService.deleteFile(previousData.data.doc_image);
