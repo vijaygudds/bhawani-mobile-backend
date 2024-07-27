@@ -84,19 +84,10 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
         WHERE a.branch_id = @branch_id
             AND a.account_type = 'DDS' 
             AND a.MaturedStatus = FALSE 
-            AND a.branch_id = @branch_id 
             AND a.ActiveStatus = 1 
             AND a.DefaultAC = 0
             AND a.created_at < '${onDate}'
-           -- AND DATE(a.maturity_date) = DATE('${onDate}')
-        --    AND (
-        --     DATE(a.maturity_date) = DATE('${onDate}') OR
-        --     (
-        --         MONTH(DATE(a.created_at)) = MONTH(DATE('${onDate}')) AND
-        --         DAY(DATE(a.created_at)) = DAY(DATE('${onDate}')) AND
-        --         TIMESTAMPDIFF(YEAR, DATE(a.created_at), DATE('${onDate}')) > 0
-        --     )
-        -- )
+           
         AND (
                 DATEDIFF(DATE(a.maturity_date), DATE_ADD('${onDate}', INTERVAL 1 DAY)) = 0
                 OR
@@ -175,17 +166,18 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
             MAX(da.scheme_sub_type) as dr_scheme_sub_type,
             MAX(da.scheme_json->>'$.balance_sheet_id') as dr_balance_sheet_id,
 
-           (SELECT MAX(Paid)
+           IFNULL((SELECT MAX(Paid)
            FROM TEMP_DDS_PREMIUMS mp
            WHERE mp.account_id = a.id
            AND mp.DueDate <= '${onDate}'
-           AND mp.on_date = '${onDate}') * MAX(p.Amount) AS total_paid_premiums_amount, 
+           AND mp.on_date = '${onDate}') * MAX(p.Amount),0) AS total_paid_premiums_amount, 
            0 as interest_due,
             CASE 
                 WHEN a.scheme_json->>'$.PremiumMode' = 'null' THEN NULL
                 ELSE a.scheme_json->>'$.PremiumMode'
             END AS premium_mode,
-            DATE_ADD(DATE(a.created_at), INTERVAL a.scheme_json->>'$.MaturityPeriod' MONTH)  <= '${onDate}' AS matured_status,
+            DATEDIFF(DATE(a.maturity_date), DATE_ADD('${onDate}', INTERVAL 1 DAY)) = 0 AS matured_status,
+            
             0 as previously_paid_interest,
             a.Amount as Amount,
             a.maturity_date as maturity_date,
@@ -196,14 +188,14 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
                 AND tpc.DueDate <= '${onDate}'
                 AND tpc.on_date = '${onDate}'
             ) AS total_premiums_count,
-            (
+            IFNULL((
                 SELECT MAX(Paid)
                 FROM TEMP_DDS_PREMIUMS mp
                 WHERE mp.account_id = a.id
                 AND mp.DueDate <= '${onDate}'
                 AND mp.PaidOn <= '${onDate}'
                 AND mp.on_date = '${onDate}'
-            ) AS MaxPaid,
+            ),0) AS MaxPaid,
             a.scheme_json->>'$.Interest' as applicable_percentage,
             0 as DDSAccountAmountDeposit,
             -- TIMESTAMPDIFF(MONTH, a.created_at, '${onDate}') + 1
@@ -230,15 +222,20 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
             AND a.ActiveStatus = 1 
             AND a.DefaultAC = 0
             AND a.created_at <= '${onDate}'
-            -- AND DATE(a.maturity_date) = DATE('${onDate}')
+
+
             AND (
-                DATE(a.maturity_date) = DATE('${onDate}') OR
-                (
-                    MONTH(DATE(a.created_at)) = MONTH(DATE('${onDate}')) AND
-                    DAY(DATE(a.created_at)) = DAY(DATE('${onDate}')) AND
-                    TIMESTAMPDIFF(YEAR, DATE(a.created_at), DATE('${onDate}')) > 0
-                )
+                DATEDIFF(DATE(a.maturity_date), DATE_ADD('${onDate}', INTERVAL 1 DAY)) = 0
+                OR
+                    (
+                        MONTH(a.created_at) = MONTH(DATE_ADD('${onDate}', INTERVAL 1 DAY))
+                        AND
+                        DAY(a.created_at) = DAY(DATE_ADD('${onDate}', INTERVAL 1 DAY))
+                        AND
+                        TIMESTAMPDIFF(YEAR, a.created_at, DATE_ADD('${onDate}', INTERVAL 1 DAY)) >= 1
+                    )
             )
+
             GROUP BY a.id;
 
        
@@ -291,7 +288,7 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
         INNER JOIN accounts a ON trc.cr_account_id = a.id
         SET applicable_percentage = a.scheme_json->>'$.mature_interests_for_uncomplete_product'
         WHERE
-            DATE(a.maturity_date) = DATE('${onDate}')
+            DATE(a.maturity_date) = DATE(DATE_ADD('${onDate}', INTERVAL 1 DAY))
             AND trc.total_premiums_count <> trc.MaxPaid
             AND trc.on_date = '${onDate}';
         
