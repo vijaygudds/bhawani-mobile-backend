@@ -12,7 +12,6 @@ import { ValidationException } from '../qnatk/src/Exceptions/ValidationException
 import { HooksService } from '../qnatk/src';
 import { DebitCreditWithTransactionDto } from '../hooks/AccountHooks/Account/debitcredit-dto';
 import { MyDate } from 'src/helper/my-date';
-import { ValidationExceptionFilter } from 'src/qnatk/src/Exceptions/ValidationExceptionFilter';
 
 export class DebitOrCreditInfo {
     accountId: number;
@@ -112,11 +111,9 @@ export class TransactionContext {
             transaction: this.sequelizeTransaction,
         });
         if (!account)
-            throw new ValidationExceptionFilter({
-                Error: [
-                    `Account with account number ${AccountNumber} not found.`,
-                ],
-            });
+            throw new Error(
+                `Account with account number ${AccountNumber} not found.`,
+            );
 
         return {
             accountId: account.id,
