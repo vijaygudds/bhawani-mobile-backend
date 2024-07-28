@@ -10,6 +10,7 @@ import { StockPurchaseTransaction } from './stock-item-transaction-purchase-crea
 import { BhawaniQnatkControllerService } from '../../../../bhawani-qnatk-controller.service';
 import { InjectModel } from '@nestjs/sequelize';
 import { ItemStock } from 'src/models/Stock/ItemStock';
+import { TRA_PURCHASE_ENTRY_ID } from 'src/dto/constants';
 
 @Injectable()
 export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
@@ -34,7 +35,10 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
-        if (previousData.data.transaction_template_type_id === 2) {
+        if (
+            previousData.data.transaction_template_type_id ===
+            TRA_PURCHASE_ENTRY_ID
+        ) {
             console.log('Prucase Data Debug ===>>>>> ', previousData.data);
             console.log(
                 'Prucase Data Items ===>>>>> ',

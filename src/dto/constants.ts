@@ -109,6 +109,7 @@ export const TRA_BANK_DEPOSIT = 'BANK DEPOSIT';
 export const TRA_BANK_WITHDRAWAL = 'BANK WITHDRAWL';
 export const TRA_EXCESS_AMOUNT_REVERT = 'EXCESS AMOUNT REVERT';
 export const TRA_PURCHASE_ENTRY = 'PURCHASE ENTRY';
+export const TRA_PURCHASE_ENTRY_ID = 2;
 export const TRA_GENERAL_GST = 'General GST';
 export const TRA_SALARY_AND_ALLOWENCES = 'Salary and Allowances Transaction';
 export const TRA_TDS_REVERT = 'TDS REVERT TRANSACTION';

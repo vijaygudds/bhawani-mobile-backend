@@ -12,6 +12,7 @@ import { StockTransactionCreateDTO } from './stock-item-transactions-create.dto'
 import { InjectModel } from '@nestjs/sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import { ItemStock } from 'src/models/Stock/ItemStock';
+import { TRA_PURCHASE_ENTRY_ID } from 'src/dto/constants';
 
 @Injectable()
 export class CreateTransactionOnExecuteAction extends BaseHook {
@@ -32,7 +33,10 @@ export class CreateTransactionOnExecuteAction extends BaseHook {
         previousData: AfterHookParams<StockTransaction, any, UserDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
-        if (previousData.data.transaction_template_type_id !== 2) {
+        if (
+            previousData.data.transaction_template_type_id !==
+            TRA_PURCHASE_ENTRY_ID
+        ) {
             console.log('Prucase Data 008 ===>>>>> ', previousData.data);
             // throw new Error('Prucase Data Debug ');
             await this.stockTransaction.create(
