@@ -653,41 +653,66 @@ export class AccountForPrint extends BaseHook {
         account: any,
         today: MyDate, // Assuming MyDate is a class representing dates
     ): Promise<number> {
+        let timeOverCharge = 0;
         const lastPremiumDate = new MyDate(
             account.lastPremiumDueDate,
         ).addMonths(1);
-        console.log('time over today', today);
-        console.log('time over lastPremiumDate', lastPremiumDate);
-        if (lastPremiumDate > today) {
-            return 0;
-        }
-        const accModel = await this.accountModel.findOne({
-            where: { id: account.id },
-        });
-        const balanceDr = await this.accountService.getAccountBalanceAsOfDate(
-            accModel,
-            lastPremiumDate.toString(),
-            'Dr',
-        );
-        const balanceCr = await this.accountService.getAccountBalanceAsOfDate(
-            accModel,
-            lastPremiumDate.toString(),
-            'Cr',
-        );
-        console.log('balanceDr', balanceDr);
-        console.log('balanceCr', balanceCr);
-
-        const balance = balanceDr - balanceCr;
+        const amount =
+            account.CurrentBalanceDr +
+            account.OpeningBalanceDr -
+            (account.CurrentBalanceCr + account.OpeningBalanceCr);
+        const balance = amount + account.gst_due;
         console.log('balance', balance);
+        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+            console.log('time over today', today);
+            console.log('time over lastPremiumDate', lastPremiumDate);
+            if (lastPremiumDate > today) {
+                return 0;
+            }
 
-        // // Calculate days difference
-        const daysDiff = today.daysDifference(lastPremiumDate.getDate());
-        console.log('time over daysDiff', daysDiff);
+            // // Calculate days difference
+            const daysDiff = today.daysDifference(lastPremiumDate.getDate());
+            console.log('time over daysDiff', daysDiff);
 
-        // // Calculate time over charge
-        const timeOverCharge = Math.round(
-            ((balance * (18 / 100)) / 365) * daysDiff,
-        );
+            // // Calculate time over charge
+            timeOverCharge = Math.round(
+                ((balance * (18 / 100)) / 365) * daysDiff,
+            );
+        } else {
+            let interest = 0;
+            console.log('time Over balance', amount);
+            // const reducingBalance = balance + account.gst_due;
+            console.log('time Over reducingBalance', balance);
+            if (parseFloat(account.scheme_json.Interest) < 18) {
+                interest = parseFloat(account.scheme_json.Interest);
+                console.log('IF time Over Interest', interest);
+            } else {
+                interest = parseFloat(account.scheme_json.Interest) + 2;
+                console.log('else time Over Interest', interest);
+                console.log('else time Over gst', account.gst_due);
+            }
+            const lastReducingPremiumDate = new MyDate(
+                account.lastPremiumDueDate,
+            );
+            const daysDiff = today.daysDifference(
+                lastReducingPremiumDate.getDate(),
+            );
+            // console.log('time over Reducing daysDiff', daysDiff);
+            // Calculate 20% annual interest
+            const annualInterestRate = interest; // For example, if you want 20% annual interest
+            // const days = 108;
+
+            // Convert the annual interest rate to a daily rate
+            const dailyInterestRate = annualInterestRate / 365;
+            // console.log('daily interest rate', dailyInterestRate);
+            // Calculate the interest for the given number of days
+            const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
+            // console.log('totalInterestRate', totalInterestRate);
+
+            // Calculate the time over charge
+            timeOverCharge = Math.round(balance * totalInterestRate);
+            // console.log('time Over charges', timeOverCharge);
+        }
 
         return timeOverCharge ? timeOverCharge : 0;
     }
