@@ -53,14 +53,14 @@ export class CheckActiveAccountInShareAccountData extends BaseHook {
             transaction,
         });
         console.log('activeAccountCount ===> ', activeAccountCount);
-        if (activeAccountCount > 0) {
-            throw new ValidationException({
-                debit_account: [
-                    `Cannot transfer all shares. You have ${activeAccountCount} active account(s).`,
-                    `Please ensure that all shares are transferred from inactive accounts.`,
-                ],
-            });
-        }
+        // if (activeAccountCount > 0 && activeAccountCount) {
+        //     throw new ValidationException({
+        //         debit_account: [
+        //             `Cannot transfer all shares. You have ${activeAccountCount} active account(s).`,
+        //             `Please ensure that all shares are transferred from inactive accounts.`,
+        //         ],
+        //     });
+        // }
         console.log('Check Active Account Ok ');
         // throw new Error(`Cannot transfer all shares`);
         return previousData;

@@ -7,7 +7,7 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { SMAccountDataDTO } from './sm-account-create.dto';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
-import { TRA_SM_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
+import { SPACE, TRA_SM_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { BhawaniQnatkControllerService } from '../../../../bhawani-qnatk-controller.service';
 
@@ -41,7 +41,7 @@ export class DepositInitialAmountInSMAccountOnCreate extends BaseHook {
                 id: debitAccount.id,
                 AccountNumber: debitAccount.AccountNumber,
             },
-            narration: TRA_SM_ACCOUNT_DEPOSIT_ENTRY,
+            narration: `${TRA_SM_ACCOUNT_DEPOSIT_ENTRY} In ${previousData.modelInstance.AccountNumber}`,
             transaction_reference_type: 'cash',
             transaction_reference: ' ',
         };

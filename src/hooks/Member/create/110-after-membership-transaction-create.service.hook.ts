@@ -28,10 +28,14 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
         await this.validateData(previousData.data, CreateMemberDTO);
 
         console.log('creating member transaction');
+        const narration =
+            'Member Registration Fees For ' +
+            SPACE +
+            previousData.modelInstance.member_no;
         const trans = this.transactionService.createNewTransaction(
             3,
             previousData.data.branch_id,
-            'NewMemberRegistrationAmount',
+            narration,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,

@@ -14,6 +14,7 @@ export class ExecuteMemberMarkDefaulterOrNormalHook extends BaseHook {
     ) {
         super();
     }
+
     async execute(
         previousData: ActionExecuteParams<Member>,
         transaction: Transaction,
@@ -24,6 +25,7 @@ export class ExecuteMemberMarkDefaulterOrNormalHook extends BaseHook {
             'previousData.data.defaulter_status',
             previousData.data.defaulter_status,
         );
+
         if (!previousData.data.defaulter_status) {
             previousData.data.defaulter_status = '';
         } else {
@@ -32,33 +34,75 @@ export class ExecuteMemberMarkDefaulterOrNormalHook extends BaseHook {
         }
         await previousData.modelInstance.save({ transaction });
 
-        await this.docModel.update(
-            {
-                Description: previousData.data.defaulter_status,
-                submitted_on: previousData.user.workingDate,
+        const MemberDefaultStatus = await this.docModel.findOne({
+            where: {
+                member_id: previousData.modelInstance.id,
+                documents_id: 21,
             },
-            {
-                where: {
-                    member_id: previousData.modelInstance.id,
-                    documents_id: 21,
-                },
-                transaction,
-            },
-        );
+            order: [['id', 'DESC']],
+            limit: 1,
+            transaction,
+        });
 
-        await this.docModel.update(
-            {
-                Description: previousData.data.description,
-                submitted_on: previousData.user.workingDate,
+        if (MemberDefaultStatus) {
+            if (previousData.data.defaulter_status !== '') {
+                await MemberDefaultStatus.update(
+                    {
+                        Description: previousData.data.defaulter_status,
+                        submitted_on: previousData.user.workingDate,
+                    },
+                    { transaction },
+                );
+            }
+        } else {
+            await this.docModel.create(
+                {
+                    Description: previousData.data.defaulter_status,
+                    submitted_on: previousData.user.workingDate,
+                    documents_id: 21,
+                    member_id: previousData.modelInstance.id,
+                },
+                { transaction },
+            );
+        }
+        console.log('defaultStatus', MemberDefaultStatus);
+
+        const defaultInAccount = await this.docModel.findOne({
+            where: {
+                member_id: previousData.modelInstance.id,
+                documents_id: 15,
             },
-            {
-                where: {
+            order: [['id', 'DESC']],
+            limit: 1,
+            transaction,
+        });
+        console.log(
+            'previousData.data.description',
+            previousData.data.description,
+        );
+        if (defaultInAccount) {
+            if (previousData.data.description !== '') {
+                await defaultInAccount.update(
+                    {
+                        Description: previousData.data.description,
+                        submitted_on: previousData.user.workingDate,
+                    },
+                    { transaction },
+                );
+            }
+        } else {
+            await this.docModel.create(
+                {
+                    Description: previousData.data.description,
+                    submitted_on: previousData.user.workingDate,
                     member_id: previousData.modelInstance.id,
                     documents_id: 15,
                 },
-                transaction,
-            },
-        );
+                { transaction },
+            );
+        }
+
+        console.log('defaultInAccount', defaultInAccount);
         return previousData;
     }
 }
