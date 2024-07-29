@@ -275,7 +275,11 @@ export class AccountForPrint extends BaseHook {
             // accJson.AmountCreditedEMI = accJson.totalDueAmount =
             //     accJson.emi_amount *
             //     ;
-
+            accJson.total_overdue_amount =
+                accJson.OverDuePremiumsAmount +
+                accJson.due_panelty +
+                accJson.gst_due +
+                accJson.remaining_other_amount;
             accJson.dealer = await this.dealerModel.findOne({
                 attributes: ['id', 'name', 'loan_panelty_per_day'],
                 where: { id: accJson.dealer_id },
