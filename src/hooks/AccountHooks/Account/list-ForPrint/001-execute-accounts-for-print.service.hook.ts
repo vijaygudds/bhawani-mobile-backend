@@ -292,10 +292,7 @@ export class AccountForPrint extends BaseHook {
             //     transaction,
             // });
             // accJson.due_panelty + accJson.other_charges;
-            accJson.forCloseCharge = await this.calculateForCloseCharge(
-                accJson,
-                previousData.user.workingDate,
-            );
+
             accJson.preCloserDiscount = await this.calculatePreCloserDiscount(
                 accJson,
                 previousData.user.workingDate,
@@ -365,6 +362,19 @@ export class AccountForPrint extends BaseHook {
                 accJson,
                 previousData.user.workingDate,
             );
+            if (accJson.time_over_interest > 0) {
+                console.log(
+                    'accJson.time_over_interest < 0',
+                    accJson.time_over_interest,
+                );
+                accJson.forCloseCharge = 0;
+            } else {
+                console.log('esle vjsdlk', accJson.time_over_interest);
+                accJson.forCloseCharge = await this.calculateForCloseCharge(
+                    accJson,
+                    previousData.user.workingDate,
+                );
+            }
             console.log(
                 'accJson.monthly_interest_amount',
                 accJson.monthly_interest_amount,
@@ -386,6 +396,7 @@ export class AccountForPrint extends BaseHook {
                 accJson.time_over_interest /* +
                 accJson.forCloseCharge */;
             /* ForClose Amount */
+
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
                 accJson.forCloseAmount =
                     accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
@@ -414,7 +425,16 @@ export class AccountForPrint extends BaseHook {
                     forCloseAmountWithOutCharge,
                     typeof forCloseAmountWithOutCharge,
                 );
-                accJson.charge = forCloseAmountWithOutCharge * 0.05;
+                if (accJson.time_over_interest > 0) {
+                    console.log(
+                        'accJson.time_over_interest < 0',
+                        accJson.time_over_interest,
+                    );
+                    accJson.charge = 0;
+                } else {
+                    console.log('esle vjsdlk', accJson.time_over_interest);
+                    accJson.charge = forCloseAmountWithOutCharge * 0.05;
+                }
                 console.log(
                     'accJson.charge',
                     accJson.charge,
@@ -694,6 +714,7 @@ export class AccountForPrint extends BaseHook {
             const lastReducingPremiumDate = new MyDate(
                 account.lastPremiumDueDate,
             );
+
             const daysDiff = today.daysDifference(
                 lastReducingPremiumDate.getDate(),
             );
@@ -712,6 +733,9 @@ export class AccountForPrint extends BaseHook {
             // Calculate the time over charge
             timeOverCharge = Math.round(balance * totalInterestRate);
             // console.log('time Over charges', timeOverCharge);
+            if (lastReducingPremiumDate > today) {
+                timeOverCharge = 0;
+            }
         }
 
         return timeOverCharge ? timeOverCharge : 0;
