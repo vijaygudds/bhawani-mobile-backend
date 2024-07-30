@@ -40,44 +40,84 @@ export class MoveDocumentInDocumentTableOnLoanAccountCreate extends BaseHook {
         );
 
         const extraInfo = previousData.data.extra_info;
-        // Extract document IDs and values from extra_info
+        // // Extract document IDs and values from extra_info
+        // const documentEntries = Object.entries(extraInfo)
+        //     .filter(([key, value]) => {
+        //         const valueField = key.replace('_document_id', '');
+        //         return (
+        //             key.endsWith('_document_id') &&
+        //             value &&
+        //             extraInfo[valueField]
+        //         );
+        //     })
+        //     .map(([key, documentId]) => {
+        //         const valueField = key.replace('_document_id', '');
+        //         const value = extraInfo[valueField];
+        //         return { id: documentId, value: value };
+        //     })
+        //     .filter((entry) => entry.value !== ''); // Exclude entries with empty values
+
+        // console.log('Document Entries:', documentEntries);
+
+        // // throw new Error('Document Entries');
+        // // Create entries in AccountDocuments table
+        // try {
+        //     for (const entry of documentEntries) {
+        //         await this.accountDocumentModel.create(
+        //             {
+        //                 accounts_id: previousData.modelInstance.id,
+        //                 documents_id: entry.id,
+        //                 Description: entry.value,
+        //                 submitted_on: previousData.user.workingDate.toString(),
+        //             },
+        //             {
+        //                 transaction,
+        //             },
+        //         );
+        //     }
+        // } catch (error) {
+        //     throw error;
+        // }
+
         const documentEntries = Object.entries(extraInfo)
-            .filter(([key, value]) => {
-                const valueField = key.replace('_document_id', '');
-                return (
-                    key.endsWith('_document_id') &&
-                    value &&
-                    extraInfo[valueField]
-                );
-            })
+            .filter(([key, value]) => key.endsWith('_document_id') && value)
             .map(([key, documentId]) => {
                 const valueField = key.replace('_document_id', '');
                 const value = extraInfo[valueField];
                 return { id: documentId, value: value };
             })
-            .filter((entry) => entry.value !== ''); // Exclude entries with empty values
-
-        console.log('Document Entries:', documentEntries);
-
-        // throw new Error('Document Entries');
-        // Create entries in AccountDocuments table
-        try {
-            for (const entry of documentEntries) {
+            .filter(
+                (entry) =>
+                    entry.value !== '' &&
+                    entry.value !== null &&
+                    entry.value !== undefined,
+            );
+        for (const entry of documentEntries) {
+            try {
                 await this.accountDocumentModel.create(
                     {
                         accounts_id: previousData.modelInstance.id,
                         documents_id: entry.id,
-                        Description: entry.value,
+                        Description: entry.value.toString(), // Convert to string to ensure compatibility
                         submitted_on: previousData.user.workingDate.toString(),
                     },
                     {
                         transaction,
                     },
                 );
+            } catch (error) {
+                console.error(
+                    `Error saving document entry: ${JSON.stringify(entry)}`,
+                    error,
+                );
+                // You might want to decide whether to throw the error or continue with the next entry
+                // throw error;
             }
-        } catch (error) {
-            throw error;
         }
+        console.log('Previous Data:', previousData);
+        console.log('Extra Info:', extraInfo);
+        console.log('Document Entries to be saved:', documentEntries);
+        // throw new Error('Invalid');
         return previousData;
     }
 }
