@@ -96,8 +96,8 @@ export const EmployeeActions: ActionListDTO = {
         returnModel: false,
     },
 
-    // details: {
-    //     name: 'details',
-    //     loadBy: 'id',
-    // } as ActionDTO,
+    details: {
+        name: 'details',
+        loadBy: 'id',
+    } as ActionDTO,
 };

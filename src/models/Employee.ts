@@ -112,4 +112,8 @@ export default class Employee extends Model {
     opening_cl: string;
     @Column
     is_active: boolean;
+    @Column
+    AdharNumber: string;
+    @Column
+    relation: string;
 }

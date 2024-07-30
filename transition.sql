@@ -1427,3 +1427,6 @@ WHERE (`balance_sheet`.`id` = 5)
 
 ALTER TABLE transaction_request ADD COLUMN related_request VARCHAR(255);
 ALTER TABLE `agent_tds` CHANGE COLUMN `remark` `remark` TEXT(1000) NULL;
+
+ALTER TABLE xbank_employees ADD COLUMN relation VARCHAR(255);
+ALTER TABLE xbank_employees ADD COLUMN AdharNumber VARCHAR(255);
