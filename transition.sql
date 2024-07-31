@@ -1430,3 +1430,30 @@ ALTER TABLE `agent_tds` CHANGE COLUMN `remark` `remark` TEXT(1000) NULL;
 
 ALTER TABLE xbank_employees ADD COLUMN relation VARCHAR(255);
 ALTER TABLE xbank_employees ADD COLUMN AdharNumber VARCHAR(255);
+
+
+
+
+-- SELECT 
+--     a.AccountNumber, 
+--     SUM(t.amountCr) AS total_amountCr, 
+--     (SELECT MAX(p.Amount) 
+--      FROM premiums p 
+--      WHERE p.account_id = a.id) AS Premium_amount,
+--     (SELECT COUNT(*) 
+--      FROM premiums p 
+--      WHERE p.account_id = a.id) AS Premium_count
+-- FROM 
+--     transaction_row t
+-- JOIN 
+--     accounts a ON t.account_id = a.id
+-- JOIN 
+--     transactions tt ON t.transaction_id = tt.id
+-- WHERE 
+--     a.account_type IN ('DDS', 'Recurring')
+--     AND a.ActiveStatus = true
+--     AND a.MaturedStatus = false
+--     AND tt.transaction_type_id IN (10, 20)
+--     AND t.created_at <= CURDATE()
+-- GROUP BY 
+--     a.AccountNumber;

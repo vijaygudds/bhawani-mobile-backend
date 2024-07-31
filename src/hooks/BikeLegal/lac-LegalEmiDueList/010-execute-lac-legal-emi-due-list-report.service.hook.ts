@@ -310,7 +310,7 @@ export class LACLegalEmiDueListReport extends BaseHook {
                         LEFT JOIN
                             legal_case_amount lca ON a.id = lca.account_id
                         WHERE 
-                        a.DefaultAC = false
+                        a.DefaultAC = false AND a.ActiveStatus = true
                         ${
                             conditions.length > 0
                                 ? 'AND ' + conditions.join(' AND ')
