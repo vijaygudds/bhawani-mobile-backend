@@ -110,7 +110,46 @@ export class LACBranchGrowthReport extends BaseHook {
                     (
                         SUM(COALESCE(tr.total_Amount_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) - SUM(COALESCE(tr.total_Amount_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
                     ) 
-                        )  AS Current_FY_Balance
+                        )  AS Current_FY_Balance,
+                ABS(
+                        (
+                            SUM(COALESCE(tr.total_Amount_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) - 
+                            SUM(COALESCE(tr.total_Amount_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                        ) 
+                    ) - 
+                    ABS(
+                        (
+                            SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                            SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                        ) 
+                    ) AS Balance_Difference,
+                CASE 
+                    WHEN (
+                        SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                        SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                    ) = 0 THEN NULL
+                    ELSE
+                        CONCAT(
+                            ROUND(
+                                (
+                                    (
+                                        SUM(COALESCE(tr.total_Amount_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) - 
+                                        SUM(COALESCE(tr.total_Amount_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                                    ) - 
+                                    (
+                                        SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                                        SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                                    )
+                                ) / 
+                                (
+                                    SUM(COALESCE(tr.total_PreviousFY_Cr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                                    SUM(COALESCE(tr.total_PreviousFY_Dr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                                ) * 100, 
+                                2
+                            ),
+                            ' %'
+                        )
+                END AS Growth_Percentage              
             FROM 
                 branches AS b
             LEFT JOIN (                
