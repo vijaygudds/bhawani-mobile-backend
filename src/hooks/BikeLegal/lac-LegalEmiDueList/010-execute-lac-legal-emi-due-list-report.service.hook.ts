@@ -65,6 +65,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
             } else if (typeof account_type === 'string') {
                 filedType = [account_type];
             }
+            console.log('after Else filedType', filedType);
+            // throw new Error('vlkdjdlfkd ');
             const conditions = [];
             const filedTypeList = filedType
                 .map((type) => `'${type}'`)
@@ -79,8 +81,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
             // if (bike_surrendered === 'exclude') {
             //     conditions.push(`a.bike_surrendered = false`);
             // }
-            const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
-            conditions.push(bikeAndLegalCondition);
+            // const bikeAndLegalCondition = `(a.is_in_legal = true OR a.is_given_for_legal_process = true OR a.is_in_arbitration = true)`;
+            // conditions.push(bikeAndLegalCondition);
 
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
@@ -105,6 +107,11 @@ export class LACLegalEmiDueListReport extends BaseHook {
                 case 'is_in_arbitration':
                     conditions.push(`a.is_in_arbitration = true`);
                     break;
+                case 'All':
+                    conditions.push(
+                        `(a.is_in_legal = true OR a.is_given_for_legal_process = true OR a.is_in_arbitration = true)`,
+                    );
+                    break;
             }
 
             switch (report_type) {
@@ -115,46 +122,46 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31) - (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52) > 0
                             OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})) - ((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})) - ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id))) > 0
                             OR (SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id) > 0
-                            OR (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                            OR (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= '${to_date}'
                         )
                     `);
                     break;
                 case 'nodues':
                     conditions.push(`
                         (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') = 0
-                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= '${to_date}'
                     `);
                     break;
                 case 'nonstarter':
                     conditions.push(`
                         (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') = 0
                         AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
-                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= '${to_date}'
                     `);
                     break;
                 case 'duelist':
                     conditions.push(`
                         (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
                         AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 2
-                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= '${to_date}'
                     `);
                     break;
                 case 'hardlist':
                     conditions.push(`
                         (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 2
                         AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 4
-                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= '${to_date}'
                     `);
                     break;
                 case 'npa':
                     conditions.push(`
                         (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') >= 5
-                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= '${to_date}'
                     `);
                     break;
                 case 'time_collapse':
                     conditions.push(`
-                        (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) < :to_date
+                        (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) < '${to_date}'
                     `);
                     break;
                 // Add other cases as needed
@@ -191,7 +198,7 @@ export class LACLegalEmiDueListReport extends BaseHook {
                                 account_id,
                                 SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
                                 SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
-                                MAX(DueDate) AS last_premium,
+                                DAY(MAX(DueDate)) AS due_emi_date,
                                 MAX(Amount) AS emi_amount
                             FROM premiums
                             GROUP BY account_id
@@ -199,6 +206,7 @@ export class LACLegalEmiDueListReport extends BaseHook {
                         transaction_stats AS (
                             SELECT 
                                 account_id,
+                                MAX(created_at) AS last_transaction_date,
                                 SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
                                 SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
                                 SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
@@ -228,7 +236,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
                                 FROM account_guarantors 
                                 WHERE account_id = ag.account_id
                             )
-                        ),
+                        )
+                        ,
                         legal_case_amount AS (
                             SELECT 
                                 account_id,
@@ -238,8 +247,9 @@ export class LACLegalEmiDueListReport extends BaseHook {
                         )
                         SELECT 
                             a.AccountNumber,
+                            ro.name as ro_name,
                             a.created_at,
-                            a.maturity_date,
+                           -- a.maturity_date,
                             a.Amount AS loan_amount,
                             JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
                             a.CurrentBalanceDr - a.CurrentBalanceCr AS CurrentBalance,
@@ -261,7 +271,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             g.guarantor_father,
                             COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
                             COALESCE(ps.due_premium_count, 0) AS due_premium_count,
-                            ps.last_premium,
+                            ps.due_emi_date,
+                            ts.last_transaction_date,
                             COALESCE(ps.emi_amount, 0) AS emi_amount,
                             COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
                             COALESCE(ts.due_penalty, 0) AS due_penalty,
@@ -294,6 +305,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             memorandum_stats ms ON a.id = ms.account_id
                         LEFT JOIN
                             guarantor_info g ON a.id = g.account_id
+                        LEFT JOIN 
+                            mos AS ro ON a.mo_id = ro.id
                         LEFT JOIN
                             legal_case_amount lca ON a.id = lca.account_id
                         WHERE 
