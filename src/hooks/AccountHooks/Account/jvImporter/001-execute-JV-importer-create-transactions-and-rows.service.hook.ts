@@ -77,7 +77,7 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
                         trType,
                         previousData.user.branch_id,
                         row.Narration,
-                        row.transaction_date ?? previousData.user.workingDate,
+                        previousData.user.workingDate,
                         previousData.user.id,
                         false,
                         transaction,
