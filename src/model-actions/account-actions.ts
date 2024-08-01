@@ -349,6 +349,23 @@ export const AccountActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    jvImporter: {
+        name: 'jvImporter',
+        label: 'JV Importer',
+        icon: 'import_export',
+        description: 'JV Importer',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'JV Importer',
+            message: 'JV Importer ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Execute JV Importer',
+        },
+        condition: {},
+        returnModel: false,
+    },
 
     details: {
         name: 'detail',

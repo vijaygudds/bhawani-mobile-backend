@@ -96,6 +96,28 @@ export const BranchActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    performClosing: {
+        name: 'performClosing',
+        label: 'Perform Closing',
+        icon: 'psychology',
+        description:
+            'Do perform Closing OFF a Branch, so he can`t Performing In Closing',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'perform Closing Branch?',
+            message:
+                'Are you sure you want to Swap perform Closing this Branch?',
+            okLabel: 'Submit',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            is_active: false,
+        },
+        returnModel: false,
+    },
     closing: {
         name: 'closing',
         mode: 'SingleRecord',
