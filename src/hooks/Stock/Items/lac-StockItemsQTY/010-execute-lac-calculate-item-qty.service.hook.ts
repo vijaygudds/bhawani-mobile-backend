@@ -147,7 +147,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         const availableQTY = `
             SUM(
                 IF(
-                    tt.add_qty_to = 1 
+                    true  
                     ${branch_id ? `AND st.to_branch_id = '${branch_id}'` : ''} 
                     ${
                         container_id
