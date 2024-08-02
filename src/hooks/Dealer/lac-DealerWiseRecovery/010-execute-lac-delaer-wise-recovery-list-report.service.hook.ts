@@ -1,0 +1,311 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { Op, QueryTypes, Transaction } from 'sequelize';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import { BhawaniConfig } from 'src/models/BhawaniConfig';
+import AccountDocuments from 'src/models/AccountDocuments';
+import Document from 'src/models/Document';
+
+@Injectable()
+export class LACDealerWiseRecoveryListReport extends BaseHook {
+    constructor(
+        @InjectModel(BhawaniConfig) private configModel: typeof BhawaniConfig,
+        @InjectModel(Document)
+        private docModel: typeof Document,
+        private sequelize: Sequelize,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: ILACExecute<UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
+        try {
+            const account_type = previousData.fetchOptions['account_type'];
+            const report_type = previousData.fetchOptions['report_type'];
+            const dealer_id = previousData.fetchOptions['dealer_id'];
+            const from_date = previousData.fetchOptions['from_date'];
+            const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
+            const bike_surrendered =
+                previousData.fetchOptions['bike_surrendered'];
+            const legal_accounts = previousData.fetchOptions['legal_accounts'];
+            // const documentIds = previousData.fetchOptions['documents'];
+            console.log('data', previousData.fetchOptions);
+            // const documents = await this.docModel.findAll({
+            //     where: {
+            //         id: { [Op.in]: documentIds },
+            //     },
+
+            //     transaction,
+            // });
+            // console.log('document', documents);
+
+            const loanAccountTypes = await this.configModel.findAll({
+                attributes: ['config_value'],
+                where: { config_key: 'ACCOUNT_TYPE' },
+            });
+
+            let filedType = [];
+
+            if (account_type === 'All') {
+                filedType = loanAccountTypes.flatMap((config) => {
+                    if (Array.isArray(config.config_value)) {
+                        return config.config_value.map(
+                            (item: { value: string }) => item.value,
+                        );
+                    } else {
+                        console.error(
+                            'config_value is not an array:',
+                            config.config_value,
+                        );
+                        return [];
+                    }
+                });
+            } else if (typeof account_type === 'string') {
+                filedType = [account_type];
+            }
+
+            const conditions = [];
+            const filedTypeList = filedType
+                .map((type) => `'${type}'`)
+                .join(',');
+
+            if (dealer_id) {
+                conditions.push(`a.dealer_id = :dealer_id`);
+            }
+            let bikeAndLegalCondition = '';
+
+            switch (`${bike_surrendered}_${legal_accounts}`) {
+                case 'only_only':
+                    throw new Error('Please Select Only One Case In Only');
+                case 'only_exclude':
+                    bikeAndLegalCondition =
+                        'a.bike_surrendered = true AND a.is_bike_returned = false';
+                    break;
+                case 'only_include':
+                    bikeAndLegalCondition = 'a.bike_surrendered = true';
+                    break;
+                case 'exclude_include':
+                    bikeAndLegalCondition =
+                        '(a.is_bike_returned = true OR a.bike_surrendered = false)';
+                    break;
+                case 'include_exclude':
+                    bikeAndLegalCondition =
+                        'a.is_given_for_legal_process = false';
+                    break;
+                case 'exclude_only':
+                    bikeAndLegalCondition =
+                        'a.is_given_for_legal_process = true';
+                    break;
+                case 'include_only':
+                    bikeAndLegalCondition =
+                        'a.is_given_for_legal_process = true';
+                    break;
+                case 'exclude_exclude':
+                    bikeAndLegalCondition =
+                        '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
+                    break;
+                case 'include_include':
+                    // No additional conditions
+                    break;
+                default:
+                    // No additional conditions
+                    break;
+            }
+
+            if (bikeAndLegalCondition) {
+                conditions.push(bikeAndLegalCondition);
+            }
+
+            if (filedType && filedType.length > 0) {
+                conditions.push(`a.account_type IN (${filedTypeList})`);
+            }
+
+            const otherChanges = '13, 46, 39';
+            const otherReceived =
+                '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
+
+            switch (report_type) {
+                case 'All':
+                    conditions.push(`
+                        (
+                            (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
+                            OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31) - (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52) > 0
+                            OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})) - ((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id ) - ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id))) > 0
+                            OR (SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id) > 0
+                           -- OR (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                        )
+                    `);
+                    break;
+                case 'nodues':
+                    conditions.push(`
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') = 0
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                    `);
+                    break;
+                case 'nonstarter':
+                    conditions.push(`
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') = 0
+                        AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                    `);
+                    break;
+                case 'duelist':
+                    conditions.push(`
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
+                        AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 2
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                    `);
+                    break;
+                case 'hardlist':
+                    conditions.push(`
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 2
+                        AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 4
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                    `);
+                    break;
+                case 'npa':
+                    conditions.push(`
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') >= 5
+                        AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
+                    `);
+                    break;
+                case 'time_collapse':
+                    conditions.push(`
+                        (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) < :to_date
+                    `);
+                    break;
+                // Add other cases as needed
+            }
+
+            // let documentFields = '';
+            // if (documents.length > 0) {
+            //     documentFields = documents
+            //         .map((doc) => {
+            //             const { id, name } = doc;
+            //             return `,
+            //             (SELECT subdoc.Description FROM documents_submitted AS subdoc
+            //              LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id
+            //              WHERE subdoc.accounts_id = a.id
+            //              AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"`;
+            //         })
+            //         .join('');
+            // }
+
+            const sql = `
+                        WITH premium_stats AS (
+                                SELECT 
+                                    account_id,
+                                    SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
+                                    SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
+                                    DAY(MAX(DueDate)) AS due_emi_date,
+                                    MAX(Amount) AS emi_amount,
+                                    SUM(Amount) AS sum_emi_amount
+                                FROM premiums
+                                GROUP BY account_id
+                            ),
+                            transaction_stats AS (
+                                SELECT 
+                                    account_id,
+                                    MAX(created_at) AS last_transaction_date,
+                                    SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
+                                    SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
+                                    SUM(CASE WHEN transaction_type_id IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
+                                    SUM(amountCr) AS ort
+                                FROM transaction_row
+                                GROUP BY account_id
+                            ),
+                            memorandum_stats AS (
+                                SELECT 
+                                    account_id,
+                                    COALESCE(SUM(amountDr), 0) AS gst_amount_dr,
+                                    COALESCE(SUM(amountCr), 0) AS gst_amount_cr
+                                FROM memorandum_transactionsrow
+                                GROUP BY account_id
+                            ),
+                            guarantor_info AS (
+                                SELECT 
+                                    ag.account_id,
+                                    m.name AS guarantor_name,
+                                    m.PhoneNos AS guarantor_phno,
+                                    m.PermanentAddress AS guarantor_address,
+                                    m.FatherName AS guarantor_father
+                                FROM account_guarantors ag
+                                JOIN members m ON ag.member_id = m.id
+                                WHERE ag.id = (
+                                    SELECT MIN(id) 
+                                    FROM account_guarantors 
+                                    WHERE account_id = ag.account_id
+                                )
+                            ),
+                            legal_case_amount AS (
+                                SELECT 
+                                    account_id,
+                                    SUM(amount) AS legal_case_amount
+                                FROM account_legal_case
+                                GROUP BY account_id
+                            )
+                            SELECT 
+                                a.dealer_id,
+                                d.name AS Dealer,
+                                COUNT(a.id) AS account_count,
+                                COALESCE(SUM(ps.sum_emi_amount), 0) AS sum_emi_amount,
+                                SUM(COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) AS sum_Emi_due_amount,
+                                SUM(COALESCE(ts.due_penalty, 0)) AS sum_due_penalty,
+                                SUM(COALESCE(ts.other_charges, 0)) AS sum_other_charges,
+                                SUM(COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))) AS sum_other_received,
+                                SUM(COALESCE(a.CurrentBalanceDr, 0) - COALESCE(a.CurrentBalanceCr, 0)) AS sum_current_balance,
+                                SUM(COALESCE(lca.legal_case_amount, 0)) AS legal_case_amount,
+                                SUM(COALESCE(ms.gst_amount_dr, 0)) AS gst_amount_dr,
+                                SUM(COALESCE(ms.gst_amount_cr, 0)) AS gst_amount_cr,
+                                SUM(COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0)) AS gst_due,
+                                SUM(
+                                    ROUND(
+                                        (COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) + 
+                                        (COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) + 
+                                        (COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)))) + 
+                                        (COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0))
+                                    , 2)
+                                ) AS total
+                            FROM 
+                                accounts AS a
+                            LEFT JOIN
+                                dealers d ON a.dealer_id = d.id
+                            LEFT JOIN
+                                premium_stats ps ON a.id = ps.account_id
+                            LEFT JOIN
+                                transaction_stats ts ON a.id = ts.account_id
+                            LEFT JOIN
+                                memorandum_stats ms ON a.id = ms.account_id
+                            LEFT JOIN
+                                guarantor_info g ON a.id = g.account_id
+                            LEFT JOIN
+                                legal_case_amount lca ON a.id = lca.account_id
+                            WHERE 
+                                a.DefaultAC = false
+                                ${
+                                    conditions.length > 0
+                                        ? 'AND ' + conditions.join(' AND ')
+                                        : ''
+                                }
+                            GROUP BY a.dealer_id, d.name    
+                    `;
+            const data = await this.sequelize.query(sql, {
+                type: QueryTypes.SELECT,
+                replacements: { dealer_id, from_date, to_date },
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+            };
+        } catch (error) {
+            console.error('Error executing report:', error.message);
+            throw error;
+        }
+    }
+}
