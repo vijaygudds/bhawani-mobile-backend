@@ -11,6 +11,8 @@ import { InjectModel } from '@nestjs/sequelize';
 import { ItemStock } from 'src/models/Stock/ItemStock';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import { StockTransactionDTO } from './stock-transaction.dto';
+import { TRA_PURCHASE_ENTRY_ID } from 'src/dto/constants';
+import { Console } from 'console';
 
 // Define transaction types and their properties
 const TRANSACTION_TYPES = {
@@ -116,9 +118,16 @@ export class UnifiedStockTransactionHook extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
+        if (
+            previousData.data.transaction_template_type_id ===
+            TRA_PURCHASE_ENTRY_ID
+        ) {
+            return previousData;
+        }
         const transactionType =
             TRANSACTION_TYPES[previousData.data.transaction_template_type_id];
-
+        console.log('Stock transactionType', previousData.data);
+        // throw new Error('vskljdl');
         if (!transactionType) {
             throw new ValidationException({
                 transaction_type: ['Invalid transaction type'],
@@ -152,13 +161,16 @@ export class UnifiedStockTransactionHook extends BaseHook {
     ) {
         const transactionData: any = {
             narration: previousData.data.narration,
-            transaction_template_type_id: transactionType.id,
+            transaction_template_type_id:
+                previousData.data.transaction_template_type_id,
             item_id: previousData.data.item_id,
             qty: previousData.data.qty,
             rate: previousData.data.rate,
             created_at: previousData.user.workingDate.toString(),
         };
-
+        // console.log('previousData.data', previousData.data);
+        console.log('transactionData', transactionData);
+        // throw new Error('transactionData');
         // Include source information if we're tracking the source
         if (transactionType.trackSource) {
             Object.assign(transactionData, {

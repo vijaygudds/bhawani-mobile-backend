@@ -35,11 +35,16 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
+        console.log(
+            'Execute method called with:',
+            JSON.stringify(previousData),
+        );
+
+        console.log('Prucase Data Debug ===>>>>> ', previousData);
         if (
             previousData.data.transaction_template_type_id ===
             TRA_PURCHASE_ENTRY_ID
         ) {
-            console.log('Prucase Data Debug ===>>>>> ', previousData.data);
             console.log(
                 'Prucase Data Items ===>>>>> ',
                 previousData.data.items,
