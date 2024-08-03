@@ -7,7 +7,6 @@ import { UserDTO } from '../../../../dto/user-token.dto';
 import { InjectModel } from '@nestjs/sequelize';
 import StockTransaction from 'src/models/Stock/StockTransaction';
 import TransactionTemplate from 'src/models/Stock/StockTransactionTemplate';
-import { Transaction } from 'sequelize';
 
 @Injectable()
 export class LACStockItemsQtyCalculate extends BaseHook {
@@ -22,229 +21,287 @@ export class LACStockItemsQtyCalculate extends BaseHook {
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
-        const limit = previousData.fetchOptions['limit'];
-        const offset = previousData.fetchOptions['offset'];
-        const sortBy = previousData.fetchOptions['sortBy']; // Column name to sort by
-        const sortByDescending = previousData.fetchOptions['sortByDescending']; // Boolean indicating sort direction
+        const {
+            limit,
+            offset,
+            sortBy,
+            sortByDescending,
+            item_id,
+            branch_id,
+            category_id,
+            container_id,
+            container_row_id,
+            is_active,
+            staff_id,
+            dealer_id,
+            agent_id,
+            from_date,
+            to_date,
+        } = previousData.fetchOptions as any;
 
-        const item_id = previousData.fetchOptions['item_id'];
-        const branch_id = previousData.fetchOptions['branch_id'];
-        const category_id = previousData.fetchOptions['category_id'];
-        const container_id = previousData.fetchOptions['container_id'];
-        const container_row_id = previousData.fetchOptions['container_row_id'];
-        const is_active = previousData.fetchOptions['is_active'];
-        const staff_id = previousData.fetchOptions['staff_id'];
-        const dealer_id = previousData.fetchOptions['dealer_id'];
-        const agent_id = previousData.fetchOptions['agent_id'];
-        const from_date = previousData.fetchOptions['from_date'];
-        const to_date = previousData.fetchOptions['to_date'];
+        const filters = {
+            item_id,
+            branch_id,
+            category_id,
+            container_id,
+            container_row_id,
+            is_active,
+            staff_id,
+            dealer_id,
+            agent_id,
+            from_date,
+            to_date,
+            limit,
+            offset,
+        };
 
-        // Retrieve transaction templates
-        const transactionTemplates: TransactionTemplate[] =
-            await this.stockTransactionTemplate.findAll();
+        const quantityExpressions = [
+            this.buildQuantityExpression('Opening', [1], filters),
+            this.buildQuantityExpression('Purchase', [2], filters),
+            this.buildQuantityExpression('Purchase_Return', [3], filters, true),
+            this.buildQuantityExpression('Issued', [6], filters),
+            this.buildQuantityExpression('Consumed', [7], filters),
+            this.buildQuantityExpression('Dead', [10], filters),
+            this.buildQuantityExpression('Submitted', [8, 9], filters),
+        ];
 
-        const addExpressions: string[] = [];
-        const subExpressions: string[] = [];
-        const ColumnNames: string[] = [];
+        const netStockExpression = `
+            (${this.buildQuantityExpression(
+                'Opening',
+                [1],
+                filters,
+                false,
+                true,
+                false,
+            )}) +
+            (${this.buildQuantityExpression(
+                'Purchase',
+                [2],
+                filters,
+                false,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Purchase_Return',
+                [3],
+                filters,
+                true,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Issued',
+                [6],
+                filters,
+                false,
+                true,
+                false,
+            )}) +
+            (${this.buildQuantityExpression(
+                'Submitted',
+                [8, 9],
+                filters,
+                false,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Consumed',
+                [7],
+                filters,
+                false,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Dead',
+                [10],
+                filters,
+                false,
+                true,
+                false,
+            )})
+            AS net_stock
+        `;
 
-        transactionTemplates.forEach((trt) => {
-            if (trt.add_qty_to) {
-                const expName = `add_${trt.name
-                    .toLowerCase()
-                    .replace(/ /g, '_')}`;
-                let expression = `SUM(IF(tt.name = '${trt.name}'`;
-
-                if (branch_id)
-                    expression += ` AND st.to_branch_id = '${branch_id}'`;
-                if (container_id)
-                    expression += ` AND st.to_container_id = ${container_id}`;
-                if (container_row_id)
-                    expression += ` AND st.to_container_row_id = ${container_row_id}`;
-                if (staff_id) expression += ` AND st.to_staff_id = ${staff_id}`;
-                if (dealer_id)
-                    expression += ` AND st.to_dealer_id = ${dealer_id}`;
-                if (agent_id) expression += ` AND st.to_agent_id = ${agent_id}`;
-                expression += `, st.qty, 0)) AS ${expName}`;
-                addExpressions.push(expression);
-                ColumnNames.push(expName);
-            }
-            if (trt.subtract_qty_from) {
-                const expName = `sub_${trt.name
-                    .toLowerCase()
-                    .replace(/ /g, '_')}`;
-                let expression = `SUM(IF(tt.name = '${trt.name}'`;
-
-                if (branch_id)
-                    expression += ` AND st.from_branch_id = '${branch_id}'`;
-                if (container_id)
-                    expression += ` AND st.from_container_id = ${container_id}`;
-                if (container_row_id)
-                    expression += ` AND st.from_container_row_id = ${container_row_id}`;
-                if (staff_id)
-                    expression += ` AND st.from_staff_id = ${staff_id}`;
-                if (dealer_id)
-                    expression += ` AND st.from_dealer_id = ${dealer_id}`;
-                if (agent_id)
-                    expression += ` AND st.from_agent_id = ${agent_id}`;
-                expression += `, st.qty, 0)) AS ${expName}`;
-
-                subExpressions.push(expression);
-                ColumnNames.push(expName);
-            }
-        });
-
-        const totalInExpressions = `
-            SUM(
-                IF(
-                    tt.add_qty_to = 1 
-                    ${branch_id ? `AND st.to_branch_id = '${branch_id}'` : ''} 
-                    ${
-                        container_id
-                            ? `AND st.to_container_id = '${container_id}'`
-                            : ''
-                    } 
-                    ${
-                        container_row_id
-                            ? `AND st.to_container_row_id = '${container_row_id}'`
-                            : ''
-                    } 
-                    ${staff_id ? `AND st.to_staff_id = '${staff_id}'` : ''} 
-                    ${agent_id ? `AND st.to_agent_id = '${agent_id}'` : ''} 
-                    ${dealer_id ? `AND st.to_dealer_id = '${dealer_id}'` : ''} 
-                    AND transaction_template_type_id IN (1,2,4,5,6,7, 8),
-                    st.qty, 0)
-            )  AS total_in`;
-
-        const totalOutExpressions = `
-            SUM(
-                IF(
-                    tt.subtract_qty_from = 1 
-                    ${
-                        branch_id
-                            ? `AND st.from_branch_id = '${branch_id}'`
-                            : ''
-                    } 
-                    ${
-                        container_id
-                            ? `AND st.from_container_id = '${container_id}'`
-                            : ''
-                    } 
-                    ${
-                        container_row_id
-                            ? `AND st.from_container_row_id = '${container_row_id}'`
-                            : ''
-                    } 
-                    ${staff_id ? `AND st.from_staff_id = '${staff_id}'` : ''} 
-                    ${agent_id ? `AND st.from_agent_id = '${agent_id}'` : ''} 
-                    ${
-                        dealer_id
-                            ? `AND st.from_dealer_id = '${dealer_id}'`
-                            : ''
-                    } 
-                    AND transaction_template_type_id IN (3,4, 5, 6, 7,8),
-                    st.qty, 0)
-            )  AS total_out`;
-        const availableQTY = `
-            SUM(
-                IF(
-                    true  
-                    ${branch_id ? `AND st.to_branch_id = '${branch_id}'` : ''} 
-                    ${
-                        container_id
-                            ? `AND st.to_container_id = '${container_id}'`
-                            : ''
-                    } 
-                    ${
-                        container_row_id
-                            ? `AND st.to_container_row_id = '${container_row_id}'`
-                            : ''
-                    } 
-                    ${staff_id ? `AND st.to_staff_id = '${staff_id}'` : ''} 
-                    ${agent_id ? `AND st.to_agent_id = '${agent_id}'` : ''} 
-                    ${dealer_id ? `AND st.to_dealer_id = '${dealer_id}'` : ''} 
-                    AND transaction_template_type_id IN (1,2,4,5, 8),
-                    st.qty, 0)
-            )  AS actual_qty`;
-
-        const caseStatements = [
-            ...addExpressions,
-            ...subExpressions,
-            totalInExpressions,
-            totalOutExpressions,
-            availableQTY,
-        ].join(', ');
+        const availableStockExpression = `
+            (${this.buildQuantityExpression(
+                'Opening',
+                [1],
+                filters,
+                false,
+                true,
+                false,
+            )}) +
+            (${this.buildQuantityExpression(
+                'Purchase',
+                [2],
+                filters,
+                false,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Purchase_Return',
+                [3],
+                filters,
+                true,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Issued',
+                [6],
+                filters,
+                false,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Consumed',
+                [7],
+                filters,
+                false,
+                true,
+                false,
+            )}) -
+            (${this.buildQuantityExpression(
+                'Dead',
+                [10],
+                filters,
+                false,
+                true,
+                false,
+            )})
+            AS available_stock
+        `;
 
         let dynamicSql = `
             SELECT 
-                DATE(st.created_at) AS transaction_date,
-                ${caseStatements},
-                item.name,
-                item.code,
+                item.id AS item_id,
+                item.name AS item_name,
+                item.code AS item_code,
                 item.is_active,
-                item.category_id,
-                item.description,
                 item.is_fixed_asset,
+                category.id AS category_id,
                 category.name AS category_name,
-                st.to_container_id AS container_id,
-                container.name AS container_name,
-                ctype.name AS container_type_name
-                
+                ${quantityExpressions.join(', ')},
+                ${netStockExpression},
+                ${availableStockExpression}
             FROM 
-                stocknew_transactions st
-            JOIN 
+                stocknew_items item
+            LEFT JOIN 
+                stocknew_category category ON item.category_id = category.id
+            LEFT JOIN 
+                stocknew_transactions st ON st.item_id = item.id
+            LEFT JOIN 
                 stocknew_transactiontemplate tt ON st.transaction_template_type_id = tt.id
-            LEFT JOIN 
-                stocknew_container container ON st.to_container_id = container.id
-            LEFT JOIN 
-                stocknew_containertype ctype ON container.containertype_id = ctype.id
-            LEFT JOIN 
-                stocknew_items item ON st.item_id = item.id
-            LEFT JOIN 
-                stocknew_category category ON item.category_id = category.id    
-            WHERE 1=1`;
+            WHERE 1=1
+        `;
 
-        if (is_active) dynamicSql += ` AND item.is_active = ${is_active}`;
-        if (category_id) dynamicSql += ` AND item.category_id = ${category_id}`;
-        if (item_id) dynamicSql += ` AND st.item_id = ${item_id}`;
-        if (from_date) dynamicSql += ` AND st.created_at >= '${from_date}'`;
-        if (to_date)
-            dynamicSql += ` AND st.created_at <= '${to_date} 23:59:59'`;
-        // if (container_id)
-        //     dynamicSql += ` AND st.to_container_id >= '${container_id}'`;
+        dynamicSql += this.appendWhereClause(filters);
 
-        // dynamicSql += `
-        //     GROUP BY
-        //         item.id, ctype.id, container.id`;
+        dynamicSql += ` GROUP BY item.id, category.id`;
 
-        if (sortBy) {
-            dynamicSql += ` ORDER BY ${sortBy} ${
-                sortByDescending ? 'DESC' : 'ASC'
-            }`;
-        } else {
-            dynamicSql += ` ORDER BY item.id ${
-                sortByDescending ? 'DESC' : 'ASC'
-            }`;
-        }
+        dynamicSql += this.appendOrderByClause(sortBy, sortByDescending);
+        dynamicSql += this.appendLimitOffsetClause(filters);
 
-        if (!isNaN(limit) && limit > 0) {
-            dynamicSql += ` LIMIT ${limit}`;
-        }
-
-        if (!isNaN(offset) && offset >= 0) {
-            dynamicSql += ` OFFSET ${offset}`;
-        }
-
-        // Execute the dynamically constructed query
         const report = await this.sequelize.query(dynamicSql, {
             type: QueryTypes.SELECT,
+            replacements: filters,
         });
 
         return {
             count: report.length,
             rows: report,
-            ColumnNames,
-            totalInExpressions,
-            totalOutExpressions,
         };
+    }
+
+    private buildQuantityExpression(
+        name: string,
+        transactionTypes: number[],
+        filters: any,
+        isSubtract: boolean = false,
+        skipGroupBy: boolean = false,
+        includeAlias: boolean = true,
+    ): string {
+        const operator = isSubtract ? '-' : '+';
+        const locationCheck = isSubtract ? 'from' : 'to';
+
+        let expression = `SUM(IF(tt.id IN (${transactionTypes.join(',')})`;
+
+        if (!skipGroupBy) {
+            if (filters.branch_id)
+                expression += ` AND st.${locationCheck}_branch_id = :branch_id`;
+            if (filters.container_id)
+                expression += ` AND st.${locationCheck}_container_id = :container_id`;
+            if (filters.container_row_id)
+                expression += ` AND st.${locationCheck}_container_row_id = :container_row_id`;
+            if (filters.staff_id)
+                expression += ` AND st.${locationCheck}_staff_id = :staff_id`;
+            if (filters.dealer_id)
+                expression += ` AND st.${locationCheck}_dealer_id = :dealer_id`;
+            if (filters.agent_id)
+                expression += ` AND st.${locationCheck}_agent_id = :agent_id`;
+        }
+
+        expression += `, ${operator}st.qty, 0))`;
+
+        if (includeAlias) {
+            expression += ` AS ${name.toLowerCase()}_qty`;
+        }
+
+        return expression;
+    }
+
+    private appendWhereClause(filters: any): string {
+        let whereClause = '';
+        if (filters.is_active !== undefined)
+            whereClause += ` AND item.is_active = :is_active`;
+        if (filters.category_id)
+            whereClause += ` AND item.category_id = :category_id`;
+        if (filters.item_id) whereClause += ` AND item.id = :item_id`;
+        if (filters.from_date)
+            whereClause += ` AND st.created_at >= :from_date`;
+        if (filters.to_date) whereClause += ` AND st.created_at <= :to_date`;
+        if (filters.branch_id)
+            whereClause += ` AND (st.from_branch_id = :branch_id OR st.to_branch_id = :branch_id)`;
+        if (filters.container_id)
+            whereClause += ` AND (st.from_container_id = :container_id OR st.to_container_id = :container_id)`;
+        if (filters.container_row_id)
+            whereClause += ` AND (st.from_container_row_id = :container_row_id OR st.to_container_row_id = :container_row_id)`;
+        if (filters.staff_id)
+            whereClause += ` AND (st.from_staff_id = :staff_id OR st.to_staff_id = :staff_id)`;
+        if (filters.dealer_id)
+            whereClause += ` AND (st.from_dealer_id = :dealer_id OR st.to_dealer_id = :dealer_id)`;
+        if (filters.agent_id)
+            whereClause += ` AND (st.from_agent_id = :agent_id OR st.to_agent_id = :agent_id)`;
+        return whereClause;
+    }
+
+    private appendOrderByClause(
+        sortBy: string,
+        sortByDescending: boolean,
+    ): string {
+        if (sortBy) {
+            return ` ORDER BY ${sortBy} ${sortByDescending ? 'DESC' : 'ASC'}`;
+        }
+        return ` ORDER BY item.id ASC`;
+    }
+
+    private appendLimitOffsetClause(filters: any): string {
+        let clause = '';
+        if (filters.limit && !isNaN(filters.limit) && filters.limit > 0) {
+            clause += ` LIMIT :limit`;
+            if (
+                filters.offset &&
+                !isNaN(filters.offset) &&
+                filters.offset >= 0
+            ) {
+                clause += ` OFFSET :offset`;
+            }
+        }
+        return clause;
     }
 }
