@@ -119,7 +119,7 @@ export const BranchActions: ActionListDTO = {
     allowLogin: {
         name: 'allowLogin',
         label: 'Allow Login',
-        icon: 'enable',
+        icon: 'swap_horiz',
         description: 'Do Allow Login OFF a Branch, so his staff can`t Login ',
         mode: 'SingleRecord',
         loadBy: 'id',
