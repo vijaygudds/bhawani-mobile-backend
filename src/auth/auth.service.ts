@@ -31,6 +31,14 @@ export class AuthService {
         this.branchesAllowedLogin = branch?.allow_login;
     }
 
+    async getUserBranchAllowLogin(branchId: number): Promise<boolean> {
+        const branch = await this.branchModel.findOne({
+            where: { id: branchId },
+        });
+
+        return branch?.allow_login;
+    }
+
     async adminLogin(username: string, password: string): Promise<any> {
         const user = await this.staffModel.findOne({
             include: ['branch', 'qRole'],

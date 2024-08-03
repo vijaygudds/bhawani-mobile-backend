@@ -44,7 +44,19 @@ export class AuthGuard implements CanActivate {
                         ' and user.qRole.name=> ' +
                         user.qRole.name,
                 );
-                throw new UnauthorizedException();
+                throw new UnauthorizedException(
+                    'Branches are not allowed to login',
+                );
+            }
+
+            if (
+                (await this.authService.getUserBranchAllowLogin(
+                    user.branch.id,
+                )) === false &&
+                user.qRole.name !== 'admin'
+            ) {
+                console.log('user.branch.is_active=> ' + user.branch.is_active);
+                throw new UnauthorizedException('Branch is not active');
             }
 
             // user.workingDate = this.helperService.dateSystem(user.workingDate);
