@@ -79,6 +79,24 @@ export const DealerActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Dealer Delete, first check all accounts ',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Dealer Staff?',
+            message: 'Are you sure you want to delete this Dealer?',
+            okLabel: 'Delete',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     details: {
         name: 'details',
         label: 'Details',

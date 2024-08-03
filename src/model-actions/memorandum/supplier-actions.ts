@@ -76,6 +76,25 @@ export const SupplierActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description:
+            'Supplier Delete, first check all accounts for this  Supplier',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Supplier Staff?',
+            message: 'Are you sure you want to delete this Supplier?',
+            okLabel: 'Delete',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     // purchase: {
     //     name: 'purchase',
     //     label: 'Purchase',
