@@ -18,6 +18,7 @@ import { DefaultAccountSalaryAllowanceDataDTO } from './salary-account-salary-al
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import { InjectModel } from '@nestjs/sequelize';
 import AgentTDS from 'src/models/AgentTDS';
+import Account from 'src/models/Account';
 
 @Injectable()
 export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction extends BaseHook {
@@ -29,6 +30,8 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
         private accountService: AccountService,
         @InjectModel(AgentTDS)
         private agentTDSModel: typeof AgentTDS,
+        @InjectModel(Account)
+        private savingModel: typeof Account,
     ) {
         super();
     }
@@ -47,13 +50,31 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
             UserDTO
         >
     > {
-        console.log('previousData.data.gstEntry  ===  ', previousData.data);
+        // console.log('previousData.data.gstEntry  ===  ', previousData.data);
 
         await this.validateData(
             previousData.data,
             DefaultAccountSalaryAllowanceDataDTO,
         );
-
+        if (previousData.data.LockingStatus) {
+            console.log(
+                'previousData.data.LockingStatus',
+                previousData.data.submitted_account,
+            );
+            await this.savingModel.update(
+                {
+                    LockingStatus: previousData.data.LockingStatus,
+                    lock_status_changed_reason:
+                        previousData.data.lock_status_changed_reason,
+                },
+                {
+                    where: {
+                        id: previousData.data.submitted_account.id,
+                    },
+                    transaction, // Pass the transaction object
+                },
+            );
+        }
         // console.log(
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,

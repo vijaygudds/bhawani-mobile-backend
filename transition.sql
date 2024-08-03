@@ -1430,6 +1430,7 @@ ALTER TABLE `agent_tds` CHANGE COLUMN `remark` `remark` TEXT(1000) NULL;
 
 ALTER TABLE xbank_employees ADD COLUMN relation VARCHAR(255);
 ALTER TABLE xbank_employees ADD COLUMN AdharNumber VARCHAR(255);
+ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
 
 

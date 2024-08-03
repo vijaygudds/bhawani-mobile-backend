@@ -116,4 +116,6 @@ export default class Employee extends Model {
     AdharNumber: string;
     @Column
     relation: string;
+    @Column
+    remark: string;
 }
