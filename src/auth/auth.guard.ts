@@ -52,8 +52,8 @@ export class AuthGuard implements CanActivate {
             if (
                 (await this.authService.getUserBranchAllowLogin(
                     user.branch.id,
-                )) === false &&
-                user.qRole.name !== 'admin'
+                )) === false
+                // user.qRole.name !== 'admin'
             ) {
                 console.log('user.branch.is_active=> ' + user.branch.is_active);
                 throw new UnauthorizedException('Branch is not active');

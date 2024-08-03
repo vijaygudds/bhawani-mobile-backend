@@ -33,6 +33,7 @@ export class AuthService {
 
     async getUserBranchAllowLogin(branchId: number): Promise<boolean> {
         const branch = await this.branchModel.findOne({
+            attributes: ['allow_login'],
             where: { id: branchId },
         });
 
