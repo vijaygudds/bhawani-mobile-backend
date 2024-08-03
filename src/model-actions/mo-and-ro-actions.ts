@@ -30,7 +30,26 @@ export const MoAndRoActions: ActionListDTO = {
             title: 'Edit MoAndRo',
             message: 'Edit MoAndRo ?',
             cancelLabel: 'Cancel',
-            okLabel: 'Save',
+            okLabel: 'Edit',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        baseModel: 'MoAndRo',
+        description: 'Delete MoAndRo',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete MoAndRo',
+            message: 'Delete MoAndRo ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
         },
 
         condition: {},
