@@ -23,13 +23,13 @@ export class ExecuteDeleteBankBranchHook extends BaseHook {
         passedExtraData: Record<string, any> | undefined,
     ): Promise<any> {
         console.log('delete previous', previousData.data);
-        const branch = await this.branchModel.findOne({
-            where: {
-                id: previousData.data.id,
-            },
-            transaction,
-        });
-        await branch.destroy({ transaction });
+        // const branch = await this.branchModel.findOne({
+        //     where: {
+        //         id: previousData.data.id,
+        //     },
+        //     transaction,
+        // });
+        await previousData.modelInstance.destroy({ transaction });
         return previousData;
     }
 }

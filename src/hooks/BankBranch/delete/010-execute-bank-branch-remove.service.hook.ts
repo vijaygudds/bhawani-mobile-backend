@@ -12,8 +12,8 @@ export class ExecuteDeleteBankHook extends BaseHook {
     priority = 1;
 
     constructor(
-        @InjectModel(Bank)
-        private bankModel: typeof Bank,
+        @InjectModel(BankBranch)
+        private branchModel: typeof BankBranch,
     ) {
         super();
     }
@@ -24,13 +24,13 @@ export class ExecuteDeleteBankHook extends BaseHook {
         passedExtraData: Record<string, any> | undefined,
     ): Promise<any> {
         console.log('delete previous', previousData.data);
-        const bank = await this.bankModel.findOne({
+        const branch = await this.branchModel.findOne({
             where: {
                 id: previousData.data.id,
             },
             transaction,
         });
-        await bank.destroy({ transaction });
+        await branch.destroy({ transaction });
         return previousData;
     }
 }

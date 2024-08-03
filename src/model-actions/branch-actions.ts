@@ -113,9 +113,25 @@ export const BranchActions: ActionListDTO = {
             cancelLabel: 'Cancel',
         },
 
-        condition: {
-            is_active: false,
+        condition: {},
+        returnModel: false,
+    },
+    allowLogin: {
+        name: 'allowLogin',
+        label: 'Allow Login',
+        icon: 'enable',
+        description: 'Do Allow Login OFF a Branch, so his staff can`t Login ',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Allow Login Branch?',
+            message: 'Are you sure you want to Swap Allow Login this Branch?',
+            okLabel: 'Submit',
+            cancelLabel: 'Cancel',
         },
+
+        condition: {},
         returnModel: false,
     },
     closing: {

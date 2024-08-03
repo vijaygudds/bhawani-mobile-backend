@@ -33,7 +33,7 @@ export class BeforeDeleteSchemeDeleteAutoCreatedAccountsWithScheme extends BaseH
     ): Promise<BeforeHookParams<any>> {
         try {
             const schemeToDelete = previousData.data;
-            const schemeType = schemeToDelete.SchemeType; // Assuming the scheme has a 'type' field
+            const type = schemeToDelete.type; // Assuming the scheme has a 'type' field
 
             // Mapping scheme types to AccountArray keys
             const schemeTypeToArrayKey = {
@@ -46,7 +46,7 @@ export class BeforeDeleteSchemeDeleteAutoCreatedAccountsWithScheme extends BaseH
                 MIS: 'MISSchemeDefaultAccounts',
             };
 
-            const arrayKey = schemeTypeToArrayKey[schemeType];
+            const arrayKey = schemeTypeToArrayKey[type];
             // if (!arrayKey) {
             //     console.log(
             //         `No default accounts found for scheme type: ${schemeType}`,
