@@ -30,7 +30,25 @@ export const DocumentActions: ActionListDTO = {
             title: 'Edit Document',
             message: 'Edit Document ?',
             cancelLabel: 'Cancel',
-            okLabel: 'Save',
+            okLabel: 'Edit',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Delete Document',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Document',
+            message: 'Delete Document ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
         },
 
         condition: {},

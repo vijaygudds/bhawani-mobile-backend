@@ -81,4 +81,25 @@ export const SchemeActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        baseModel: 'Scheme',
+        description:
+            ' Delete this Scheme, before deleting auto created Account on this Scheme and no other account in this Scheme',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Scheme?',
+            message:
+                'Are you sure you want to delete this Scheme with delete related all default account?',
+            okLabel: 'Delete',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 };

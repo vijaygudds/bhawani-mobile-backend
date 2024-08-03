@@ -72,6 +72,7 @@ export const ModelActions: Record<string, ActionListDTO> = {
     Branch: BranchActions,
     AgentCadre: AgentCadreActions,
     ContentFile: ContentFileActions,
+    Scheme: SchemeActions,
     DDSScheme: SchemeActions,
     SavingScheme: SchemeActions,
     CurrentScheme: SchemeActions,
