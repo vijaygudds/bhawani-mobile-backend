@@ -762,6 +762,7 @@ export class AccountForPrint extends BaseHook {
             const interestForThisEMI = remainingBalance * ratePerEMI;
             const principalForThisEMI = emi - interestForThisEMI;
             remainingBalance -= principalForThisEMI;
+            console.log('interestForThisEMI', interestForThisEMI.toFixed(), i);
         }
 
         // Calculate interest for the last N EMIs
