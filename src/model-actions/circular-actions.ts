@@ -44,7 +44,7 @@ export const CircularActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete Circular ',
             message: 'Delete Circular  ?',
             cancelLabel: 'Cancel',

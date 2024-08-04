@@ -44,7 +44,7 @@ export const PolicyActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete Policy',
             message: 'Delete Policy ?',
             cancelLabel: 'Cancel',
