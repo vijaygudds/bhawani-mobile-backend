@@ -8,6 +8,7 @@ import { Member } from '../models/Member';
 import Agent from '../models/Agent';
 import Branch from 'src/models/Branch';
 import { Op } from 'sequelize';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthService {
@@ -21,6 +22,7 @@ export class AuthService {
         @InjectModel(QRolePermissions)
         private qRolePermissionsModel: typeof QRolePermissions,
         private jwtService: JwtService,
+        private configService: ConfigService, // Add this line
     ) {}
 
     async onModuleInit() {
@@ -69,7 +71,12 @@ export class AuthService {
                 workingDate: workingDateString,
             };
 
-            const token = this.jwtService.sign(tokenData);
+            const secret =
+                this.configService.get<string>('JWT_SECRET') +
+                this.configService.get<string>('DB_HOST') +
+                this.configService.get<string>('DB_NAME');
+
+            const token = this.jwtService.sign(tokenData, { secret });
 
             const role = await this.qRolesModel.findOne({
                 where: { id: user.q_role_id },
@@ -92,6 +99,13 @@ export class AuthService {
                 });
             }
 
+            // Add environment variables to the response
+            const envVariables = {
+                IS_LIVE: this.configService.get<string>('IS_LIVE') ?? false,
+                DB_NAME: this.configService.get<string>('DB_NAME'),
+                DB_HOST: this.configService.get<string>('DB_HOST'),
+            };
+
             return {
                 ...tokenData,
                 role: role?.name,
@@ -99,6 +113,7 @@ export class AuthService {
                 workingDate: workingDateString,
                 permissions,
                 userType: 'admin',
+                envVariables,
             };
         }
         throw new BadRequestException('Username or password is incorrect');

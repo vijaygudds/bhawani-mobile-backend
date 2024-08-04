@@ -10,6 +10,7 @@ import { HelperService } from '../helper/helper.service';
 
 import { ClsService } from 'nestjs-cls';
 import { AuthService } from './auth.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -18,6 +19,7 @@ export class AuthGuard implements CanActivate {
         private helperService: HelperService,
         private readonly cls: ClsService,
         private readonly authService: AuthService,
+        private configService: ConfigService,
     ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -30,9 +32,12 @@ export class AuthGuard implements CanActivate {
         try {
             // 💡 We're assigning the payload to the request object here
             // so that we can access it in our route handlers
-            const user = await this.jwtService.verifyAsync(token, {
-                secret: 'jwtConstants.secret',
-            });
+            const secret =
+                this.configService.get<string>('JWT_SECRET') +
+                this.configService.get<string>('DB_HOST') +
+                this.configService.get<string>('DB_NAME');
+
+            const user = await this.jwtService.verifyAsync(token, { secret });
 
             if (
                 this.authService.branchesAllowedLogin === false &&
