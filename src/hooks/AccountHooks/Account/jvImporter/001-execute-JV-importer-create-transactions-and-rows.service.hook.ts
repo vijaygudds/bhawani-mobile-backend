@@ -26,6 +26,7 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
         transaction: Transaction,
     ): Promise<any> {
         console.log('JV Importer:', previousData.data);
+        // throw new Error('JV Importer');
         if (previousData.data && previousData.data.accountArray) {
             for (let row of previousData.data.accountArray) {
                 // Trim all string values in the row
@@ -72,38 +73,42 @@ export class ExecuteCSVImporterCreateAssociationForAccountAndRo extends BaseHook
                     });
                 }
 
-                try {
-                    const trans = this.transactionService.createNewTransaction(
-                        trType,
-                        previousData.user.branch_id,
-                        row.Narration,
-                        previousData.user.workingDate,
-                        previousData.user.id,
-                        false,
-                        transaction,
-                        0,
-                        'cash',
-                        '',
-                    );
+                // try {
+                const transactionDate =
+                    row.transaction_date ?? previousData.user.workingDate;
+                console.log('transactionDate', transactionDate);
+                // throw new Error('trans');
+                const trans = this.transactionService.createNewTransaction(
+                    trType,
+                    previousData.user.branch_id,
+                    row.Narration,
+                    transactionDate,
+                    previousData.user.id,
+                    false,
+                    transaction,
+                    0,
+                    'cash',
+                    '',
+                );
 
-                    await trans.addDebitAccount(
-                        drAccount.AccountNumber,
-                        row.DR_Amount,
-                    );
+                await trans.addDebitAccount(
+                    drAccount.AccountNumber,
+                    row.DR_Amount,
+                );
 
-                    await trans.addCreditAccount(
-                        crAccount.AccountNumber,
-                        row.CR_Amount,
-                    );
+                await trans.addCreditAccount(
+                    crAccount.AccountNumber,
+                    row.CR_Amount,
+                );
 
-                    await trans.execute();
-                } catch (error) {
-                    console.error(
-                        `Error processing transaction ${row.Transaction}:`,
-                        error,
-                    );
-                    // You might want to handle this error according to your application's needs
-                }
+                await trans.execute();
+                // } catch (error) {
+                //     console.error(
+                //         `Error processing transaction ${row.Transaction}:`,
+                //         error,
+                //     );
+                //     // You might want to handle this error according to your application's needs
+                // }
             }
         }
 

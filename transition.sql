@@ -1458,3 +1458,62 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --     AND t.created_at <= CURDATE()
 -- GROUP BY 
 --     a.AccountNumber;
+
+
+-- WITH RankedPremiums AS (
+--     SELECT 
+--         account_id,
+--         id AS premium_id,
+--         DueDate,
+--         Amount,
+--         ROW_NUMBER() OVER (PARTITION BY account_id ORDER BY id) AS premium_number
+--     FROM premiums
+-- )
+-- SELECT DISTINCT 
+--     a.AccountNumber AS account_number, 
+--     a.ActiveStatus, 
+--     rp.DueDate,
+--     rp.premium_number,
+--     a.scheme_json->"$.Interest" AS Interest,
+--     a.scheme_json->"$.ReducingOrFlatRate" AS ReducingOrFlatRate,
+--     a.scheme_json->"$.NumberOfPremiums" AS NumberOfPremiums,
+--     a.Amount AS LoanAmount,
+--     a.account_type,
+--     CONCAT(b.Code, ' ', 'Interest Received On', ' ', a.scheme_name) AS interest_account, 
+--     ROUND(
+--         CASE
+--             WHEN a.scheme_json->"$.ReducingOrFlatRate" = 'Reducing' THEN
+--                 (a.Amount * (a.scheme_json->"$.Interest" / 100) * 
+--                 (POWER(1 + (a.scheme_json->"$.Interest" / 100 / 12), a.scheme_json->"$.NumberOfPremiums") - 1)) /
+--                 (12 * (POWER(1 + (a.scheme_json->"$.Interest" / 100 / 12), a.scheme_json->"$.NumberOfPremiums") - 1))
+--             WHEN a.account_type = 'Loan Against Deposit' THEN
+--                 (a.Amount * a.scheme_json->"$.Interest" * (a.scheme_json->"$.NumberOfPremiums")) / 1200 / a.scheme_json->"$.NumberOfPremiums"
+--             WHEN a.scheme_json->"$.ReducingOrFlatRate" = 'Flat' THEN
+--                 (a.Amount * a.scheme_json->"$.Interest" * (a.scheme_json->"$.NumberOfPremiums" + 1)) / 1200 / a.scheme_json->"$.NumberOfPremiums"
+--             ELSE 0
+--         END
+--     , 2) AS calculated_interest,
+--     CASE
+--         WHEN a.extra_info->"$.penalty" != 'null' AND CAST(a.extra_info->"$.penalty" AS DECIMAL(10, 2)) > 0 THEN 
+--             ROUND(rp.Amount * CAST(a.extra_info->"$.penalty" AS DECIMAL(10, 2)) / 100)
+--         WHEN a.scheme_json->"$.panelty" != 'null' AND CAST(a.scheme_json->"$.panelty" AS DECIMAL(10, 2)) > 0 THEN 
+--             ROUND(rp.Amount * CAST(a.scheme_json->"$.panelty" AS DECIMAL(10, 2)) / 100)
+--         ELSE 
+--             LEAST(IFNULL(d.loan_panelty_per_day, 0) * 30, 300)
+--     END AS new_panelty_charged
+-- FROM accounts a
+-- JOIN RankedPremiums rp ON a.id = rp.account_id
+-- LEFT JOIN dealers d ON a.dealer_id = d.id
+-- LEFT JOIN branches b ON a.branch_id = b.id
+-- WHERE a.scheme_type = 'Loan'
+--   AND a.ActiveStatus = 1
+--   AND a.is_in_arbitration = FALSE
+--   AND a.is_in_legal = FALSE
+--   AND rp.DueDate BETWEEN DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND CURDATE()
+--   AND NOT EXISTS (
+--     SELECT 1
+--     FROM transaction_row tr
+--     WHERE tr.account_id = a.id
+--       AND tr.transaction_type_id = 28
+--       AND tr.created_at BETWEEN DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND CURDATE()
+--   );

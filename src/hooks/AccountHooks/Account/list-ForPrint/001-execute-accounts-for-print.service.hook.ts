@@ -465,6 +465,7 @@ export class AccountForPrint extends BaseHook {
                 accJson.totalEmiCount,
                 premiumCount,
             );
+            console.log(`AccountNUmber: ${accJson.AccountNumber}`);
             console.log(
                 `Sum of interest for the last ${premiumCount} EMIs: ${interestSum.toFixed(
                     2,
