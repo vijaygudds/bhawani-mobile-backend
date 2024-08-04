@@ -142,7 +142,12 @@ export class AuthService {
             workingDate: newDate,
         };
 
-        const token = this.jwtService.sign(tokenData);
+        const secret =
+            this.configService.get<string>('JWT_SECRET') +
+            this.configService.get<string>('DB_HOST') +
+            this.configService.get<string>('DB_NAME');
+
+        const token = this.jwtService.sign(tokenData, { secret });
 
         const role = await this.qRolesModel.findOne({
             where: { id: user.q_role_id },
@@ -218,7 +223,12 @@ export class AuthService {
             workingDate: workingDateString,
         };
 
-        const token = this.jwtService.sign(tokenData);
+        const secret =
+            this.configService.get<string>('JWT_SECRET') +
+            this.configService.get<string>('DB_HOST') +
+            this.configService.get<string>('DB_NAME');
+
+        const token = this.jwtService.sign(tokenData, { secret });
 
         const role = await this.qRolesModel.findOne({
             where: { id: user.q_role_id },
