@@ -169,6 +169,12 @@ export class AuthService {
             });
         }
 
+        const envVariables = {
+            IS_LIVE: this.configService.get<string>('IS_LIVE') ?? false,
+            DB_NAME: this.configService.get<string>('DB_NAME'),
+            DB_HOST: this.configService.get<string>('DB_HOST'),
+        };
+
         return {
             ...tokenData,
             token,
@@ -176,6 +182,7 @@ export class AuthService {
             userType: 'admin',
             role: role?.name,
             permissions,
+            envVariables,
         };
     }
 
@@ -250,6 +257,12 @@ export class AuthService {
             });
         }
 
+        const envVariables = {
+            IS_LIVE: this.configService.get<string>('IS_LIVE') ?? false,
+            DB_NAME: this.configService.get<string>('DB_NAME'),
+            DB_HOST: this.configService.get<string>('DB_HOST'),
+        };
+
         return {
             ...tokenData,
             token,
@@ -257,6 +270,7 @@ export class AuthService {
             permissions,
             role: role?.name,
             userType: 'admin',
+            envVariables,
         };
     }
 
