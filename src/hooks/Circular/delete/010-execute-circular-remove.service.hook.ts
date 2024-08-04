@@ -17,6 +17,9 @@ export class ExecuteDeleteCircularRelatedEntityHook extends BaseHook {
         transaction: Transaction,
     ): Promise<any> {
         console.log('delete previous', previousData.data);
+        await previousData.modelInstance.destroy({
+            transaction,
+        });
         return previousData;
     }
 }
