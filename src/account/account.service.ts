@@ -1219,7 +1219,7 @@ export class AccountService {
 
         const paidPremiumCount = await this.getPaidPremiumsCount(
             account,
-            asOnDate,
+            null,
             transaction,
         );
         const premiumAmount = await this.getPremiumAmount(
