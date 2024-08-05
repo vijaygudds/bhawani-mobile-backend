@@ -181,6 +181,11 @@ export class AccountForPrint extends BaseHook {
                     accJson.id,
                     transaction,
                 );
+            const lastPremiumDate = new MyDate(accJson.lastPremiumDueDate);
+
+            // Get only the date digit
+            accJson.onlyPremiumDate = lastPremiumDate.getDateOfMonth();
+
             accJson.emi_amount = await this.accountService.getPremiumAmount(
                 accJson.id,
                 transaction,
