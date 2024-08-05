@@ -18,7 +18,7 @@ export class LACDealerComparativeAccountWiseReport extends BaseHook {
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         const from_date = previousData.fetchOptions['from_date'];
-        const to_date = previousData.fetchOptions['to_date'];
+        const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
         const account_type = previousData.fetchOptions['account_type'];
         const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
         const branch_id = previousData.fetchOptions['branch_id'];
