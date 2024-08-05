@@ -137,18 +137,21 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                 taxExcludedAmount =
                     Math.round((amount - (sgstAmount + cgstAmount)) * 100) /
                     100;
-                await this.rowModel.create({
-                    account_id: accountDr.id,
-                    memorandum_transaction_id: memorandum_transaction.id,
-                    tax_narration: customNarration,
-                    tax: 'GST 18',
-                    tax_amount: taxAmount,
-                    tax_percentage: 18,
-                    amountCr: 0,
-                    amountDr: amount,
-                    created_at: previousData.user.workingDate,
-                    tax_excluded_amount: taxExcludedAmount,
-                });
+                await this.rowModel.create(
+                    {
+                        account_id: accountDr.id,
+                        memorandum_transaction_id: memorandum_transaction.id,
+                        tax_narration: customNarration,
+                        tax: 'GST 18',
+                        tax_amount: taxAmount,
+                        tax_percentage: 18,
+                        amountCr: 0,
+                        amountDr: amount,
+                        created_at: previousData.user.workingDate,
+                        tax_excluded_amount: taxExcludedAmount,
+                    },
+                    { transaction },
+                );
                 const getRowTrType = await this.configModel.findOne({
                     where: { config_key: 'MEMORANDUM_TRANSACTION_ROWS' },
                     transaction,
@@ -187,52 +190,64 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                         previousData.data.transaction_type,
                     );
                     console.log(' branch.Code', branch.Code);
-                    await this.rowModel.create({
-                        account_id: crAccount.id,
-                        memorandum_transaction_id: memorandum_transaction.id,
-                        tax_narration: null,
-                        tax: null,
-                        tax_amount: null,
-                        tax_percentage: null,
-                        amountCr: taxExcludedAmount,
-                        amountDr: 0,
-                        created_at: previousData.user.workingDate,
-                        tax_excluded_amount: 0,
-                    });
+                    await this.rowModel.create(
+                        {
+                            account_id: crAccount.id,
+                            memorandum_transaction_id:
+                                memorandum_transaction.id,
+                            tax_narration: null,
+                            tax: null,
+                            tax_amount: null,
+                            tax_percentage: null,
+                            amountCr: taxExcludedAmount,
+                            amountDr: 0,
+                            created_at: previousData.user.workingDate,
+                            tax_excluded_amount: 0,
+                        },
+                        { transaction },
+                    );
                     totalCrAmount += taxExcludedAmount;
                     console.log('totalCrAmount1 =>>>>', totalCrAmount);
                 }
                 Math.round((taxPercent / 2) * 100) / 100;
 
                 if (sgstAccount) {
-                    await this.rowModel.create({
-                        account_id: sgstAccount.id,
-                        memorandum_transaction_id: memorandum_transaction.id,
-                        tax_narration: null,
-                        tax: null,
-                        tax_amount: null,
-                        tax_percentage: null,
-                        amountCr: sgstAmount,
-                        amountDr: 0,
-                        created_at: previousData.user.workingDate,
-                        tax_excluded_amount: 0,
-                    });
+                    await this.rowModel.create(
+                        {
+                            account_id: sgstAccount.id,
+                            memorandum_transaction_id:
+                                memorandum_transaction.id,
+                            tax_narration: null,
+                            tax: null,
+                            tax_amount: null,
+                            tax_percentage: null,
+                            amountCr: sgstAmount,
+                            amountDr: 0,
+                            created_at: previousData.user.workingDate,
+                            tax_excluded_amount: 0,
+                        },
+                        { transaction },
+                    );
                     totalCrAmount += sgstAmount;
                     console.log('totalCrAmount2 =>>>>', totalCrAmount);
                 }
                 if (cgstAccount) {
-                    await this.rowModel.create({
-                        account_id: cgstAccount.id,
-                        memorandum_transaction_id: memorandum_transaction.id,
-                        tax_narration: null,
-                        tax: null,
-                        tax_amount: null,
-                        tax_percentage: null,
-                        amountCr: cgstAmount,
-                        amountDr: 0,
-                        created_at: previousData.user.workingDate,
-                        tax_excluded_amount: 0,
-                    });
+                    await this.rowModel.create(
+                        {
+                            account_id: cgstAccount.id,
+                            memorandum_transaction_id:
+                                memorandum_transaction.id,
+                            tax_narration: null,
+                            tax: null,
+                            tax_amount: null,
+                            tax_percentage: null,
+                            amountCr: cgstAmount,
+                            amountDr: 0,
+                            created_at: previousData.user.workingDate,
+                            tax_excluded_amount: 0,
+                        },
+                        { transaction },
+                    );
                     totalCrAmount += cgstAmount;
                     console.log('totalCrAmount3 =>>>>', totalCrAmount);
                 }

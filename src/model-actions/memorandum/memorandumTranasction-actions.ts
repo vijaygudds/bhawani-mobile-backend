@@ -45,7 +45,7 @@ export const memorandumTranasctionActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete Transaction',
             message: 'Delete Transaction with related rows and transaction ?',
             cancelLabel: 'Cancel',
