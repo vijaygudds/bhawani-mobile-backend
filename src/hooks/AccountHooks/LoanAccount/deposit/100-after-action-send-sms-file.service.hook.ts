@@ -20,7 +20,7 @@ export class AfterActionSendSMS extends BaseHook {
         // passedExtraData: Record<string, any> | undefined,
     ): Promise<AfterHookParamsWithFiles<any>> {
         console.log('previousData SMSMdfljdl', previousData.data);
-        const tempId = 1007739651839230196;
+        const tempId = '1007739651839230196';
         const msg = `Dear Member, Your account ${
             previousData.modelInstance.AccountNumber
         } has been credited with amount ${

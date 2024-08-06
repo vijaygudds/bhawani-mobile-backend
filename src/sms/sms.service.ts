@@ -17,7 +17,7 @@ export class SmsService {
     async sendMessage(
         no: string,
         msg: string,
-        templateId: number,
+        templateId: string,
     ): Promise<any> {
         const sendSms = this.configService.get<'true' | 'false'>(
             'SEND_SMS',
@@ -37,6 +37,7 @@ export class SmsService {
         console.log('user..... ', user);
         console.log('senderID..... ', senderId);
         console.log('apiKey..... ', apiKey);
+        console.log('templateId..... ', templateId);
 
         // const url = `http://cloud.smsindiahub.in/vendorsms/pushsms.aspx?user=${user}&password=${password}&msisdn=${no}&sid=${senderId}&msg=${msgEncoded}&fl=0&gwid=2`;
         const url = `http://sms.stewindia.com/sms-panel/api/http/index.php?username=${user}&apikey=${apiKey}&apirequest=Text&sender=${senderId}&mobile=${no}&message=${msgEncoded}&route=TRANS&TemplateID=${templateId}&format=JSON`;
@@ -56,7 +57,7 @@ export class SmsService {
     async sendMessageToMember(
         memberId: number,
         msg: string,
-        templateId: number,
+        templateId: string,
     ): Promise<any> {
         const member = await this.memberModel.findOne({
             where: { id: memberId },
