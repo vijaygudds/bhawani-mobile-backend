@@ -31,7 +31,8 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             const legal_status = previousData.fetchOptions['legal_status'];
             const account_type = previousData.fetchOptions['account_type'];
             const lastHearingStage = previousData.fetchOptions['hearing_stage'];
-            const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
+            const is_legal_case_finalised =
+                previousData.fetchOptions['is_legal_case_finalised'];
             const documentIds = previousData.fetchOptions['documents'];
 
             console.log('legal case details', previousData.fetchOptions);
@@ -74,8 +75,10 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             if (dealer_id) {
                 conditions.push(`a.dealer_id = :dealer_id`);
             }
-            if (ActiveStatus !== 'All') {
-                conditions.push(`a.is_legal_case_finalised = :ActiveStatus`);
+            if (is_legal_case_finalised !== 'All') {
+                conditions.push(
+                    `a.is_legal_case_finalised = :is_legal_case_finalised AND a.legal_case_finalised_on >= :from_date AND a.legal_case_finalised_on < :to_date`,
+                );
             }
             // if (ActiveStatus !== 'All') {
             //     conditions.push(`a.ActiveStatus = :ActiveStatus`);
@@ -247,7 +250,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     from_date,
                     to_date,
                     legal_status,
-                    ActiveStatus,
+                    is_legal_case_finalised,
                     account_type,
                     account_id,
                     lastHearingStage,
