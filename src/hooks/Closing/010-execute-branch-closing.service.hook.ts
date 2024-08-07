@@ -102,13 +102,11 @@ export class BranchClosingHook extends BaseHook {
                     this.eventsGateway.sendClosingEvent(
                         'Dry run completed. Transaction rolled back.',
                     );
+                    return previousData;
                 } else {
                     throw error;
                 }
             }
-
-            // Perform DDL operations here if needed
-            // For example: await this.sequelize.query('CREATE TABLE ...', { transaction: null });
         }
 
         const closingEnd = new Date().getTime();
