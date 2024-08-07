@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ActionExecuteParams, Hook } from '../../qnatk/src';
+import { ActionExecuteParams, Hook, HooksService } from '../../qnatk/src';
 import { Op, Transaction } from 'sequelize';
 import Closing from '../../models/Closing';
 import { UserDTO } from '../../dto/user-token.dto';
@@ -31,6 +31,7 @@ export class BranchClosingHook extends BaseHook {
         private qnatkControllerService: BhawaniQnatkControllerService,
         private sequelize: Sequelize,
         private eventsGateway: EventsGateway,
+        protected readonly hooksService: HooksService,
         @InjectModel(AccountTransaction)
         private readonly accountTransactionModel: typeof AccountTransaction,
         @InjectModel(Closing) private readonly closingModel: typeof Closing,
@@ -40,7 +41,6 @@ export class BranchClosingHook extends BaseHook {
 
     async execute(
         previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
-        transaction: Transaction,
     ): Promise<any> {
         const closingStart = new Date().getTime();
 
@@ -70,54 +70,76 @@ export class BranchClosingHook extends BaseHook {
                     },
                 },
             ],
-            transaction,
         });
 
+        const isDryRun = previousData.data.dry_run;
+
         for (const closing of closingsModels) {
-            await this.doClosing(closing, previousData, transaction);
+            await this.hooksService.triggerHooks(
+                `New_beforeTransaction:Closing:closing`,
+                previousData,
+                undefined,
+            );
+            const transaction = await this.sequelize.transaction();
+            try {
+                await this.doClosing(closing, previousData, transaction);
+
+                if (!isDryRun) {
+                    await this.updateCurrentBalance(transaction);
+                    await transaction.commit();
+                } else {
+                    await this.copyTransactionsToTempTables(
+                        transaction,
+                        closingStart,
+                    );
+                    throw new ValidationException({
+                        ['transaction']: ['Data reverted due to dry run'],
+                    });
+                }
+            } catch (error) {
+                await transaction.rollback();
+                if (isDryRun && error instanceof ValidationException) {
+                    this.eventsGateway.sendClosingEvent(
+                        'Dry run completed. Transaction rolled back.',
+                    );
+                } else {
+                    throw error;
+                }
+            }
+
+            // Perform DDL operations here if needed
+            // For example: await this.sequelize.query('CREATE TABLE ...', { transaction: null });
         }
 
-        // First, let's get the value of @last_transaction_id
-        const [results] = await this.sequelize.query(
-            `SELECT @last_transaction_id AS last_transaction_id`,
-            { transaction },
-        );
+        const closingEnd = new Date().getTime();
 
-        console.log('Value of @last_transaction_id:', results[0]);
-
-        const [, metadata]: any = await this.sequelize.query(
-            `
-            UPDATE accounts a
-                JOIN (
-                    SELECT 
-                        account_id,
-                        SUM(amountCr) as totalCr,
-                        SUM(amountDr) as totalDr
-                    FROM transaction_row
-                    WHERE transaction_id > ${this.lastTransactionId}
-                    GROUP BY account_id
-                ) tr ON a.id = tr.account_id
-                SET 
-                    a.CurrentBalanceCr = a.CurrentBalanceCr + tr.totalCr,
-                    a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr;
-            `,
-            { transaction },
+        this.eventsGateway.sendClosingEvent(
+            'Closing completed in ' +
+                (closingEnd - closingStart) / 1000 +
+                ' seconds, Total Days Closed: ' +
+                this.totalDaysClosed +
+                ', Total Months Closed: ' +
+                this.totalMonthsClosed +
+                ', Total Half Years Closed: ' +
+                this.totalHalfYearsClosed +
+                ', Total Years Closed: ' +
+                this.totalYearsClosed,
         );
 
         this.eventsGateway.sendClosingEvent(
-            'Number of affected rows for CurrentBalance update: ' +
-                metadata.affectedRows,
+            'Closing completed in ' + (closingEnd - closingStart) + ' seconds',
         );
 
-        console.log('Number of affected rows:', metadata.affectedRows);
+        return previousData;
+    }
 
-        if (previousData.data.dry_run) {
-            this.eventsGateway.sendClosingEvent(
-                'Copying transactions to temp tables',
-            );
+    async copyTransactionsToTempTables(transaction, closingStart) {
+        this.eventsGateway.sendClosingEvent(
+            'Copying transactions to temp tables',
+        );
 
-            await this.sequelize.query(
-                `
+        await this.sequelize.query(
+            `
                 INSERT INTO TempTransactionTable
                 (id, transaction_type_id, staff_id, reference_id, branch_id, voucher_no_original, voucher_no, Narration, created_at, updated_at, invoice_no, is_sale_invoice, is_invoice_cancel, transaction_reference, transaction_reference_type,uuid, transaction_json)
                 SELECT
@@ -167,14 +189,14 @@ export class BranchClosingHook extends BaseHook {
                 LEFT JOIN accounts a ON t.reference_id = a.id
                 LEFT JOIN accounts ac ON tr.account_id = ac.id AND tr.amountCr > 0
                 LEFT JOIN accounts ad ON tr.account_id = ad.id AND tr.amountDr > 0
-                WHERE t.id > ${lastTransactionId}
+                WHERE t.id > ${this.lastTransactionId}
                 GROUP BY t.id
             `,
-                { transaction },
-            );
+            { transaction },
+        );
 
-            await this.sequelize.query(
-                `INSERT INTO TempTransactionRowTable
+        await this.sequelize.query(
+            `INSERT INTO TempTransactionRowTable
                     (id, transaction_type_id,transaction_id, staff_id,account_id, reference_account_id, branch_id,scheme_id,balance_sheet_id,voucher_no,amountDr,amountCr,Narration,side,accounts_in_side,scheme_name,scheme_type,scheme_sub_type, created_at, updated_at, transaction_reference, transaction_reference_type,uuid)
                         SELECT
                                 tr.id,
@@ -201,34 +223,14 @@ export class BranchClosingHook extends BaseHook {
                                 tr.transaction_reference_type,
                                 tr.uuid
                             FROM transaction_row tr
-                        WHERE tr.transaction_id > ${lastTransactionId};`,
-                { transaction },
-            );
-
-            const closingEnd = new Date().getTime();
-
-            this.eventsGateway.sendClosingEvent(
-                'Dry Closing completed in ' +
-                    (closingEnd - closingStart) / 1000 +
-                    ' seconds, Total Days Closed: ' +
-                    this.totalDaysClosed +
-                    ', Total Months Closed: ' +
-                    this.totalMonthsClosed +
-                    ', Total Half Years Closed: ' +
-                    this.totalHalfYearsClosed +
-                    ', Total Years Closed: ' +
-                    this.totalYearsClosed,
-            );
-
-            throw new ValidationException({
-                ['transaction']: ['Data reverted due to dry run'],
-            });
-        }
+                        WHERE tr.transaction_id > ${this.lastTransactionId};`,
+            { transaction },
+        );
 
         const closingEnd = new Date().getTime();
 
         this.eventsGateway.sendClosingEvent(
-            'Closing completed in ' +
+            'Dry Closing completed in ' +
                 (closingEnd - closingStart) / 1000 +
                 ' seconds, Total Days Closed: ' +
                 this.totalDaysClosed +
@@ -239,12 +241,42 @@ export class BranchClosingHook extends BaseHook {
                 ', Total Years Closed: ' +
                 this.totalYearsClosed,
         );
+    }
 
-        this.eventsGateway.sendClosingEvent(
-            'Closing completed in ' + (closingEnd - closingStart) + ' seconds',
+    async updateCurrentBalance(transaction) {
+        // First, let's get the value of @last_transaction_id
+        const [results] = await this.sequelize.query(
+            `SELECT @last_transaction_id AS last_transaction_id`,
+            { transaction },
         );
 
-        return previousData;
+        console.log('Value of @last_transaction_id:', results[0]);
+
+        const [, metadata]: any = await this.sequelize.query(
+            `
+            UPDATE accounts a
+                JOIN (
+                    SELECT 
+                        account_id,
+                        SUM(amountCr) as totalCr,
+                        SUM(amountDr) as totalDr
+                    FROM transaction_row
+                    WHERE transaction_id > ${this.lastTransactionId}
+                    GROUP BY account_id
+                ) tr ON a.id = tr.account_id
+                SET 
+                    a.CurrentBalanceCr = a.CurrentBalanceCr + tr.totalCr,
+                    a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr;
+            `,
+            { transaction },
+        );
+
+        this.eventsGateway.sendClosingEvent(
+            'Number of affected rows for CurrentBalance update: ' +
+                metadata.affectedRows,
+        );
+
+        console.log('Number of affected rows:', metadata.affectedRows);
     }
 
     async doClosing(

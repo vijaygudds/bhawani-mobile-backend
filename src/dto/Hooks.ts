@@ -17,7 +17,7 @@ export enum HookNames {
     AFTER_CURRENT_SCHEME_CREATE = 'afterCreate:CurrentScheme',
     AFTER_LOAN_SCHEME_CREATE = 'afterCreate:LoanScheme',
 
-    BEFORE_TRANSACTION_BRANCH_CLOSING = 'beforeTransaction:Closing:closing',
+    BEFORE_TRANSACTION_BRANCH_CLOSING = 'New_beforeTransaction:Closing:closing',
     BRANCH_CLOSING = 'execute:closing:Closing',
 
     BRANCH_CURRENT_DAILY_CLOSING = 'execute:Closing:CurrentDailyClosing',
