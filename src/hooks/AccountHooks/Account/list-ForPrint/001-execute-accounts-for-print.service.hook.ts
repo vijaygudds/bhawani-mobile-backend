@@ -95,7 +95,7 @@ export class AccountForPrint extends BaseHook {
                             model: Account,
                             as: 'accounts',
                             attributes: ['id', 'AccountNumber'],
-                            where: { account_type: 'SM', ActiveStatus: true },
+                            where: { account_type: 'SM' },
                         },
                     ],
                 },
