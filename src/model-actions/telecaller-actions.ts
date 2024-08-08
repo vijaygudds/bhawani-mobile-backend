@@ -36,6 +36,25 @@ export const TeleCallerActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description:
+            'Delete TeleCaller before check associated account in association',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete TeleCaller',
+            message: 'Delete TeleCaller ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     csvImport: {
         name: 'csvImport',
         label: 'Associate Account',
