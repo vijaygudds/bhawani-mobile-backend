@@ -36,6 +36,24 @@ export const AgentCadreActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Cadre Delete, First Check under agent ',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Cadre Delete?',
+            message: 'Are you sure you want to delete this Cadre?',
+            okLabel: 'Delete',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 
     // deactivate: {
     //     name: 'deactivate',
