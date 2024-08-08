@@ -58,6 +58,25 @@ export const ContentFileActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description:
+            'Content Delete, before delete  Check under content is empty ',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Content Delete?',
+            message: 'Are you sure you want to delete this Content?',
+            okLabel: 'Delete',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 
     // deactivate: {
     //     name: 'deactivate',
