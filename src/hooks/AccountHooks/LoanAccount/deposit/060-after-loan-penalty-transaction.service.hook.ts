@@ -9,6 +9,7 @@ import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import { TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 
 @Injectable()
 export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
@@ -37,7 +38,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         console.log('penalty => previousData => ', previousData);
         await this.accountService.penalty(
             previousData.data.penalty,
-            previousData.data.narration,
+            TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
             previousData.modelInstance,
             previousData.data.debit_account.AccountNumber,
             previousData.user,
@@ -45,6 +46,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
             previousData.data.transaction_reference_type,
             previousData.data.transaction_reference,
         );
+        await previousData.modelInstance.reload({ transaction });
         return previousData;
     }
 }
