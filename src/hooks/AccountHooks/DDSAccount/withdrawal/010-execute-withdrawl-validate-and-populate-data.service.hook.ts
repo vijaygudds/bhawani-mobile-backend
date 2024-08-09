@@ -42,7 +42,7 @@ export class ValidateDDSAccountDataAndCreateWithdrawalTransaction extends BaseHo
         const trans = this.transactionService.createNewTransaction(
             24,
             previousData.user.branch_id,
-            TRA_DDS_ACCOUNT_AMOUNT_WITHDRAWAL,
+            previousData.data.narration ?? TRA_DDS_ACCOUNT_AMOUNT_WITHDRAWAL,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,

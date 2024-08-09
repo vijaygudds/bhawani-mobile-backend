@@ -46,7 +46,7 @@ export class ValidateCurrentAccountDataAndCreateWithdrawalTransaction extends Ba
         const trans = this.transactionService.createNewTransaction(
             5,
             previousData.user.branch_id,
-            TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL,
+            previousData.data.narration ?? TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
