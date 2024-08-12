@@ -29,31 +29,43 @@ export class ReAdjustRelatedAccountBalanceOfTransactionRemove extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         console.log(
             'before transaction remove adjust account balance',
-            previousData.data,
+            previousData.data.deletedRowsData,
         );
         // throw new Error('before transaction remove adjust account balance');
         const deletedRowsData = previousData.data.deletedRowsData;
 
+        // if (deletedRowsData && deletedRowsData.length > 0) {
+        //     for (const relatedRowTrn of deletedRowsData) {
+        //         // const rowTrn = await this.transactionModel.findOne({
+        //         //     where: { id: relatedRowTrn.transaction_id },
+        //         // });
+        //         const trRows = await this.rowModel.findAll({
+        //             where: { transaction_id: relatedRowTrn.transaction_id },
+        //             transaction,
+        //         });
+        //         for (const row of trRows) {
+        //             console.log('row.id === ', row.id);
+        //             console.log('row.account_id === ', row.account_id);
+        //             console.log('row.amountDr === ', row.amountDr);
+        //             console.log('row.amountCr === ', row.amountCr);
+        //             await this.adjustAccountBalance(
+        //                 row.account_id,
+        //                 row.amountDr,
+        //                 row.amountCr,
+        //                 transaction,
+        //             );
+        //         }
+        //     }
+        // }
         if (deletedRowsData && deletedRowsData.length > 0) {
-            for (const relatedRowTrn of deletedRowsData) {
-                // const rowTrn = await this.transactionModel.findOne({
-                //     where: { id: relatedRowTrn.transaction_id },
-                // });
-                const trRows = await this.rowModel.findAll({
-                    where: { transaction_id: relatedRowTrn.transaction_id },
+            for (const deletedRow of deletedRowsData) {
+                console.log('Processing deleted row:', deletedRow.id);
+                await this.adjustAccountBalance(
+                    deletedRow.account_id,
+                    deletedRow.amountDr,
+                    deletedRow.amountCr,
                     transaction,
-                });
-                for (const row of trRows) {
-                    console.log('row.id === ', row.id);
-                    console.log('row.amountDr === ', row.amountDr);
-                    console.log('row.amountCr === ', row.amountCr);
-                    await this.adjustAccountBalance(
-                        row.account_id,
-                        row.amountDr,
-                        row.amountCr,
-                        transaction,
-                    );
-                }
+                );
             }
         }
 
@@ -72,6 +84,7 @@ export class ReAdjustRelatedAccountBalanceOfTransactionRemove extends BaseHook {
             where: { id: account_id },
             transaction,
         });
+        console.log('rowAccount. ', rowAccount);
         console.log('amountCr before ', amountCr);
         console.log('amountDr before ', amountDr);
         console.log(
