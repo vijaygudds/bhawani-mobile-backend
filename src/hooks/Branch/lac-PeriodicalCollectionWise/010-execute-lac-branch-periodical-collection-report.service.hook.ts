@@ -162,6 +162,7 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
             LEFT JOIN transaction_row tr ON t.id = tr.transaction_id
             WHERE 
                 tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' 
+                AND tr.transaction_type_id IN (10, 20, 18, 52,55, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87)
                 ${accountConditions}
             GROUP BY 
                 b.id
