@@ -22,6 +22,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         let account_type = previousData.fetchOptions['account_type']; // Ensure this parameter is passed
         const agent_id = previousData.fetchOptions['agent_id'];
         const branch_id = previousData.fetchOptions['branch_id'];
+        const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
         console.log('agent account wise', previousData.fetchOptions);
         // Define default account types
         const defaultAccountTypes = ['Recurring', 'DDS', 'FD', 'MIS'];
@@ -65,6 +66,9 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
 
         if (agent_id) {
             conditions.push(`a.agent_id = ${agent_id}`);
+        }
+        if (ActiveStatus !== 'All') {
+            conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         }
         if (branch_id) {
             conditions.push(`agentsb.branch_id = ${branch_id}`);
