@@ -64,6 +64,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                 18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,
                 86, 87,
             ];
+
             console.log('accountTypes', accountType);
 
             // Create conditions for SQL query
@@ -153,7 +154,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             });
             const sumSql = `
                 SELECT 
-                    count(a.id) AS accountTotalCount, 
+                    COUNT(DISTINCT a.id) AS accountTotalCount, 
                     SUM(CASE WHEN tr.transaction_type_id = ${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumEmiAmount,
                     SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumPenaltyAmount,
                     SUM(CASE WHEN tr.transaction_type_id IN (${gstTransactiontype.join(
@@ -172,7 +173,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     )})
                     AND ${productTypeCondition}
                     ${accountConditions}
-                `;
+            `;
 
             const sumData = await this.sequelize.query(sumSql, {
                 type: QueryTypes.SELECT,
