@@ -1517,3 +1517,4 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --       AND tr.transaction_type_id = 28
 --       AND tr.created_at BETWEEN DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND CURDATE()
 --   );
+-- SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
