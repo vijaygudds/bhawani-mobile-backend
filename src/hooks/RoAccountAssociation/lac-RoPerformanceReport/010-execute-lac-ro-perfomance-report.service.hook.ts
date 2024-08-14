@@ -1,0 +1,116 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+
+import { QueryTypes } from 'sequelize';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
+import { UserDTO } from 'src/dto/user-token.dto';
+
+@Injectable()
+export class LACRoPerFormanceReport extends BaseHook {
+    constructor(private sequelize: Sequelize) {
+        super();
+    }
+
+    async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
+        try {
+            console.log('previousData', previousData.fetchOptions);
+
+            const from_date = previousData.fetchOptions['from_date'];
+            const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
+            const ro_id = previousData.fetchOptions['ro_id'];
+
+            // Create conditions for SQL query
+            // Create conditions for SQL query
+            const conditions = [];
+
+            if (ro_id) {
+                conditions.push(`ro_asso.mo_id = ${ro_id}`);
+            }
+            // const allTransactiontype = [
+            //     18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,
+            //     86, 87,
+            // ];
+            const sql = `
+                SELECT 
+                    ro_asso.from_date AS from_date,
+                    ro_asso._to_date AS to_date,
+                    ro_asso.type AS account_status,
+                    m.id AS mo_id,
+                    m.name AS ro_name,
+                    a.id AS account_id,
+                    a.mo_id AS ro_id,
+                    a.AccountNumber,
+                    a.created_at AS account_opening_date,
+                    
+                    -- Overdue Premium Before
+                    (SELECT COUNT(*) FROM premiums p 
+                    WHERE p.account_id = a.id 
+                    AND p.DueDate < '${from_date}'
+                    AND (p.PaidOn IS NULL OR p.PaidOn >= '${from_date}')
+                    ) AS overdue_premium_before,
+                    
+                    SUM(CASE 
+                        WHEN tr.transaction_type_id = 18 
+                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        THEN tr.amountCr 
+                        ELSE 0 
+                    END) AS loan_amount_deposit,
+                    
+                    SUM(CASE 
+                        WHEN tr.transaction_type_id = 52 
+                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        THEN tr.amountCr 
+                        ELSE 0 
+                    END) AS penalty_amount_deposit,
+
+                    SUM(CASE 
+                        WHEN tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87) 
+                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        THEN tr.amountCr 
+                        ELSE 0 
+                    END) AS other_amount_deposit,
+
+                    SUM(CASE 
+                        WHEN tr.transaction_type_id IN (18,52,66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87) 
+                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        THEN tr.amountCr 
+                        ELSE 0 
+                    END) AS total_amount,
+                    
+                    tr.created_at AS transaction_created_date
+
+                FROM 
+                    mo_account_association ro_asso
+                    LEFT JOIN mos m ON m.id = ro_asso.mo_id
+                    LEFT JOIN accounts a ON a.id = ro_asso.account_id 
+                    JOIN transaction_row tr ON tr.account_id = a.id
+                WHERE 
+                   -- ro_asso.from_date <= '${to_date}'
+                   -- AND ro_asso._to_date >= '${from_date}'
+                    ro_asso.from_date >= '${from_date}'
+                     AND COALESCE(ro_asso._to_date, '${
+                         previousData.user.workingDate
+                     }') <= '${to_date}'
+                        
+                   -- AND tr.created_at <= ro_asso._to_date
+                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                    ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
+                GROUP BY a.id
+            `;
+
+            const data = await this.sequelize.query(sql, {
+                type: QueryTypes.SELECT,
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+            };
+        } catch (error) {
+            console.error('Error executing report:', error.message);
+            throw error;
+        }
+    }
+}
