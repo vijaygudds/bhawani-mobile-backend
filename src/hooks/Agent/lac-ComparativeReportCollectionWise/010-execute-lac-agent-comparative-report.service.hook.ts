@@ -41,6 +41,7 @@ export class LACAgentComparativeReport extends BaseHook {
             }
             const accountConditions = `
                 ${agent_id ? `AND a.agent_id = ${agent_id}` : ''}
+                ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
                 ${
                     ActiveStatus !== 'All'
                         ? `AND a.ActiveStatus = '${ActiveStatus}'`
