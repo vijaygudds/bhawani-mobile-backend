@@ -41,6 +41,7 @@ export class LACAgentComparativeReport extends BaseHook {
             }
             const accountConditions = `
                 ${agent_id ? `AND a.agent_id = ${agent_id}` : ''}
+                ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
                 ${
                     ActiveStatus !== 'All'
                         ? `AND a.ActiveStatus = '${ActiveStatus}'`
@@ -88,36 +89,68 @@ export class LACAgentComparativeReport extends BaseHook {
                 .join(' OR ');
 
             const sql = `
+                WITH agent_data AS (
+                    SELECT 
+                        ag.id,
+                        ag.code_no,
+                        ag.AccountNumber,
+                        m.name AS member_name,
+                        m.PhoneNos AS phone_no,
+                        ${fields}
+                    FROM 
+                        agents AS ag
+                    LEFT JOIN accounts a ON ag.id = a.agent_id
+                    LEFT JOIN members m ON ag.member_id = m.id
+                    LEFT JOIN transactions at ON a.id = at.reference_id
+                    LEFT JOIN transaction_row tr ON at.id = tr.transaction_id
+                    WHERE 
+                        tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                        ${accountConditions}
+                    GROUP BY 
+                        ag.id
+                    HAVING
+                        ${havingConditions}
+                )
+                SELECT * FROM agent_data
+                UNION ALL
                 SELECT 
-                    ag.id,
-                    ag.code_no,
-                    ag.AccountNumber,
-                    m.name AS member_name,
-                    m.PhoneNos AS phone_no,
-                    ${fields}
-                FROM 
-                    agents AS ag
-                LEFT JOIN accounts a ON ag.id = a.agent_id
-                LEFT JOIN members m ON ag.member_id = m.id
-                LEFT JOIN transactions at ON a.id = at.reference_id
-                LEFT JOIN transaction_row tr ON at.id = tr.transaction_id
-                WHERE 
-                    tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    ${accountConditions}
-                GROUP BY 
-                    ag.id
-                HAVING
-                    ${havingConditions}
+                    NULL as id,
+                    NULL as code_no,
+                    NULL as AccountNumber,
+                    NULL as member_name,
+                    NULL as phone_no,
+                    ${Object.keys(accountTransactionType)
+                        .map(
+                            (key) => `
+                        SUM(${key}_accounts_count) as ${key}_accounts_count,
+                        SUM(${key}_amount) as ${key}_amount
+                    `,
+                        )
+                        .join(',')}
+                FROM agent_data;
             `;
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
 
+            // Separate the total row from the main data
+            const totalRow = data.pop();
+
             return {
                 count: data.length,
                 rows: data,
+                total: totalRow,
             };
+
+            //     const data = await this.sequelize.query(sql, {
+            //         type: QueryTypes.SELECT,
+            //     });
+
+            //     return {
+            //         count: data.length,
+            //         rows: data,
+            //     };
         }
         return previousData;
     }
