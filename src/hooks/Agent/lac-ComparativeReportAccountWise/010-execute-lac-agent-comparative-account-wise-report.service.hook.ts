@@ -153,29 +153,59 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             .join(' OR ');
 
         const sql = `
-            SELECT
-                ag.id,
-                ag.code_no,
-                ag.AccountNumber,
-                m.name AS member_name,
+            WITH agent_data AS (
+                SELECT
+                    ag.id,
+                    ag.code_no,
+                    ag.AccountNumber,
+                    m.name AS member_name,
                     m.PhoneNos AS phone_no,
-                ${fields}
-            FROM
-                agents AS ag
-            LEFT JOIN accounts AS a ON ag.id = a.agent_id
-            LEFT JOIN members m ON ag.member_id = m.id
-            LEFT JOIN accounts As agentsb ON ag.account_id = agentsb.id
-            WHERE
-            ${accountConditions}
-            GROUP BY
-                ag.id
-            HAVING
-                ${havingConditions}
+                    ${fields}
+                FROM
+                    agents AS ag
+                LEFT JOIN accounts AS a ON ag.id = a.agent_id
+                LEFT JOIN members m ON ag.member_id = m.id
+                LEFT JOIN accounts As agentsb ON ag.account_id = agentsb.id
+                WHERE
+                ${accountConditions}
+                GROUP BY
+                    ag.id
+                HAVING
+                    ${havingConditions}
+            )
+            SELECT * FROM agent_data
+            UNION ALL
+            SELECT 
+                NULL as id,
+                'Grand Total' as code_no,
+                NULL as AccountNumber,
+                'Total Summary' as member_name,
+                NULL as phone_no,
+                ${account_type
+                    .map((acc_type) => {
+                        const fieldName =
+                            typeof acc_type === 'string'
+                                ? acc_type.replace(/\s+/g, '_')
+                                : acc_type.config_value
+                                      .map((item: { value: string }) =>
+                                          item.value.replace(/\s+/g, '_'),
+                                      )
+                                      .join(',');
+                        return `
+                            SUM(${fieldName}_account_count) as ${fieldName}_account_count,
+                            SUM(${fieldName}_amount) as ${fieldName}_amount
+                        `;
+                    })
+                    .join(',')}
+            FROM agent_data;
         `;
 
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+
+        // Separate the total row from the main data
+        const totalRow = data.pop();
         // Filter out null or zero values from the result set
         // const filteredData = data.map((row: any) => {
         //     const filteredRow: any = {
@@ -200,10 +230,12 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
 
         //     return filteredRow;
         // });
+
         return {
             count: data.length,
             rows: data,
             // rows: filteredData,
+            total: totalRow,
         };
     }
 }
