@@ -66,16 +66,13 @@ export class LACRoPerFormanceReport extends BaseHook {
 
             const sql = `
                 SELECT 
+                    a.AccountNumber,
+                    m.name AS ro_name,
+                    ro_asso.type AS account_status,
+                    a.id AS account_id,
+                    a.created_at AS account_opening_date,
                     ro_asso.from_date AS from_date,
                     ro_asso._to_date AS to_date,
-                    ro_asso.type AS account_status,
-                    m.id AS mo_id,
-                    m.name AS ro_name,
-                    a.id AS account_id,
-                    a.mo_id AS ro_id,
-                    a.AccountNumber,
-                    a.created_at AS account_opening_date,
-                    
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
                     WHERE p.account_id = a.id 
