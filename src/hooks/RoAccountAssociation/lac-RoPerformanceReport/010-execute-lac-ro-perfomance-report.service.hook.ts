@@ -1,24 +1,43 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 
-import { QueryTypes } from 'sequelize';
+import { Op, QueryTypes, Transaction } from 'sequelize';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import Document from 'src/models/Document';
 
 @Injectable()
 export class LACRoPerFormanceReport extends BaseHook {
-    constructor(private sequelize: Sequelize) {
+    constructor(
+        private sequelize: Sequelize,
+        @InjectModel(Document)
+        private docModel: typeof Document,
+    ) {
         super();
     }
 
-    async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
+    async execute(
+        previousData: ILACExecute<UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
         try {
             console.log('previousData', previousData.fetchOptions);
 
             const from_date = previousData.fetchOptions['from_date'];
             const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
             const ro_id = previousData.fetchOptions['ro_id'];
+            const documentIds = previousData.fetchOptions['documents'];
+
+            const documents = await this.docModel.findAll({
+                where: {
+                    id: { [Op.in]: documentIds },
+                },
+
+                transaction,
+            });
+            console.log('document', documents);
 
             // Create conditions for SQL query
             // Create conditions for SQL query
@@ -31,6 +50,20 @@ export class LACRoPerFormanceReport extends BaseHook {
             //     18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,
             //     86, 87,
             // ];
+            let documentFields = '';
+            if (documents.length > 0) {
+                documentFields = documents
+                    .map((doc) => {
+                        const { id, name } = doc;
+                        return `,
+                        (SELECT subdoc.Description FROM documents_submitted AS subdoc 
+                         LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                         WHERE subdoc.accounts_id = a.id 
+                         AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"`;
+                    })
+                    .join('');
+            }
+
             const sql = `
                 SELECT 
                     ro_asso.from_date AS from_date,
@@ -79,6 +112,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                     END) AS total_amount,
                     
                     tr.created_at AS transaction_created_date
+                    ${documentFields}
 
                 FROM 
                     mo_account_association ro_asso
