@@ -85,10 +85,20 @@ export class LACDepositAccountPremiumReceivedReport extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+        // Calculate the total deposit amount
+        const totalDepositAmount = data.reduce(
+            (sum, row: any) => sum + parseFloat(row.amount_deposit || 0),
+            0,
+        );
 
         return {
             count: data.length,
             rows: data,
+            totalDepositAmount: totalDepositAmount,
         };
+        // return {
+        //     count: data.length,
+        //     rows: data,
+        // };
     }
 }
