@@ -6,7 +6,12 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
-import { CASH_ACCOUNT, SPACE, TRA_BANK_DEPOSIT } from 'src/dto/constants';
+import {
+    CASH_ACCOUNT,
+    SPACE,
+    SPACE,
+    TRA_BANK_DEPOSIT,
+} from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { DefaultAccountDepositDataDTO } from './default-account-deposit.dto';
@@ -52,7 +57,10 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             //     'previousModelInstance-deposit => ',
             //     previousData.modelInstance,
             // );
-            let narration = previousData.data.narration;
+            let narration =
+                previousData.data.narration +
+                SPACE +
+                previousData.data.staff.name;
             if (!narration)
                 narration =
                     'Being cash deposited in ' +
@@ -62,6 +70,7 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
                     'By' +
                     SPACE +
                     previousData.data.staff.name;
+            console.log('default deposit bank-deposit => ', narration);
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
                     TRA_BANK_DEPOSIT,
