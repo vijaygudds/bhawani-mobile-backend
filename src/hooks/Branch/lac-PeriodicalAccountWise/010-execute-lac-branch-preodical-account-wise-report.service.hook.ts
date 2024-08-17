@@ -71,7 +71,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         }
 
         const accountConditions =
-            conditions.length > 0 ? `${conditions.join(' AND ')}` : '';
+            conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
         let dynamicFields = filedType
             .map((type) => {
@@ -157,6 +157,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
             LEFT JOIN accounts a ON b.id = a.branch_id
             LEFT JOIN members mem ON mem.id = a.member_id
             WHERE 
+            DefaultAC = '0'
             ${accountConditions}
             GROUP BY 
             b.id
