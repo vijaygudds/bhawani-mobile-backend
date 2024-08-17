@@ -47,7 +47,8 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,
         // );
-        let narration = previousData.data.narration;
+        let narration =
+            previousData.data.narration + SPACE + previousData.data.staff.name;
         if (!narration)
             narration =
                 'Being cash Withdrawal From ' +
