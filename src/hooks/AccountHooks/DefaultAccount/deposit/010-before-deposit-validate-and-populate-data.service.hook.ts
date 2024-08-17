@@ -6,12 +6,7 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
-import {
-    CASH_ACCOUNT,
-    SPACE,
-    SPACE,
-    TRA_BANK_DEPOSIT,
-} from 'src/dto/constants';
+import { CASH_ACCOUNT, SPACE, TRA_BANK_DEPOSIT } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { DefaultAccountDepositDataDTO } from './default-account-deposit.dto';
