@@ -68,7 +68,7 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
         for (const doc of documents) {
             // in loop delete like below
             await this.qnatkControllerService.executeAction<UserDTO>(
-                'AccountDocument',
+                'AccountDocuments',
                 'delete',
                 { id: doc.id },
                 previousData.user,
