@@ -7,6 +7,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import { MyDate } from 'src/helper/my-date';
 import { InjectModel } from '@nestjs/sequelize';
 import { BhawaniConfig } from 'src/models/BhawaniConfig';
+import { threadId } from 'worker_threads';
 
 @Injectable()
 export class LACClosingBalanceOfAccountReport extends BaseHook {
@@ -19,12 +20,16 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         try {
+            console.log('previousData', previousData);
+            // throw new Error(`Cannot execute`);
             const asOnDate =
                 new MyDate(previousData.fetchOptions['till_date']).toString() +
                 ' 23:59:59';
             const accountType = previousData.fetchOptions['account_type'];
             const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             const MaturedStatus = previousData.fetchOptions['MaturedStatus'];
+            const limit = previousData.fetchOptions['limit'];
+            const offset = previousData.fetchOptions['offset'];
 
             const conditions = [];
 
@@ -35,7 +40,9 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 conditions.push(`a.MaturedStatus = ${MaturedStatus}`);
             }
 
-            if (accountType) {
+            if (accountType !== 'Loan') {
+                conditions.push(`a.account_type = '${accountType}'`);
+            } else {
                 conditions.push(`a.scheme_type = '${accountType}'`);
             }
             // conditions.push(`tr.created_at < '${asOnDate}'`);
@@ -43,46 +50,55 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
             const sql = `
-            SELECT
-                a.id,
-                a.AccountNumber AS related_account,
-                a.created_at AS account_created_at,
-                m.name AS member_name,
-                m.FatherName AS father_name,
-                m.PermanentAddress AS permanent_address,
-                m.PhoneNos AS phone_no,
-                a.scheme_name,
-                a.MaturedStatus,
-                COALESCE(
-                    (a.OpeningBalanceCr + IFNULL(SUM(tr.amountCr), 0)) -
-                    (a.OpeningBalanceDr + IFNULL(SUM(tr.amountDr), 0)),
-                    0
-                ) AS closing_balance_of_account
-            FROM
-                accounts AS a
-            JOIN members AS m ON m.id = a.member_id
-            LEFT JOIN (
+                WITH TransactionSums AS (
+                    SELECT 
+                        tr.account_id,
+                        SUM(tr.amountCr) AS total_credit,
+                        SUM(tr.amountDr) AS total_debit
+                    FROM 
+                        transaction_row AS tr
+                    WHERE
+                        tr.created_at < '${asOnDate}'
+                    GROUP BY 
+                        tr.account_id
+                )
                 SELECT
-                    account_id,
-                    SUM(amountCr) AS amountCr,
-                    SUM(amountDr) AS amountDr
+                    a.id,
+                    a.AccountNumber AS related_account,
+                    a.created_at AS account_created_at,
+                    m.name AS member_name,
+                    m.FatherName AS father_name,
+                    m.PermanentAddress AS permanent_address,
+                    m.PhoneNos AS phone_no,
+                    a.scheme_name,
+                    a.MaturedStatus,
+                    COALESCE(
+                        COALESCE(ts.total_credit, 0) -
+                        COALESCE(ts.total_debit, 0),
+                        0
+                    ) AS closing_balance_of_account
                 FROM
-                    transaction_row
-                WHERE
-                    created_at < '${asOnDate}'
-                GROUP BY
-                    account_id
-            ) AS tr ON tr.account_id = a.id
-            ${accountConditions}
-            GROUP BY
-                a.id
-        `;
+                    accounts AS a
+                JOIN
+                    members AS m ON m.id = a.member_id
+                LEFT JOIN 
+                    TransactionSums AS ts ON ts.account_id = a.id
+                ${accountConditions}
+                GROUP BY 
+                    a.id
+                LIMIT ${limit} OFFSET ${offset}
+            `;
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
-                // limit: previousData.fetchOptions.limit,
-                // offset: previousData.fetchOptions.offset,
             });
+
+            const accountCount = await this.sequelize.query(
+                `select count(*) As total_accounts from accounts a WHERE 1=1 ${accountConditions} AND a.created_at  <= '${asOnDate}'`,
+                {
+                    type: QueryTypes.SELECT,
+                },
+            );
 
             //     const sumSql = `
             //     SELECT
@@ -99,9 +115,10 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
             //     const sumData = await this.sequelize.query(sumSql, {
             //         type: QueryTypes.SELECT,
             //     });
-
+            console.log('accountCount', accountCount);
             return {
-                count: data.length,
+                count: (accountCount[0] as any).total_accounts,
+                // count: data.length,
                 rows: data,
                 // sumRows: sumData[0],
             };
