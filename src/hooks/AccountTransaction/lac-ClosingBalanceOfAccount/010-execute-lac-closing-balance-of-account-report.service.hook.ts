@@ -50,18 +50,6 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
             const sql = `
-                WITH TransactionSums AS (
-                    SELECT 
-                        tr.account_id,
-                        SUM(tr.amountCr) AS total_credit,
-                        SUM(tr.amountDr) AS total_debit
-                    FROM 
-                        transaction_row AS tr
-                    WHERE
-                        tr.created_at < '${asOnDate}'
-                    GROUP BY 
-                        tr.account_id
-                )
                 SELECT
                     a.id,
                     a.AccountNumber AS related_account,
@@ -73,19 +61,30 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                     a.scheme_name,
                     a.MaturedStatus,
                     COALESCE(
-                        COALESCE(ts.total_credit, 0) -
-                        COALESCE(ts.total_debit, 0),
+                        COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
+                        COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
                         0
                     ) AS closing_balance_of_account
                 FROM
                     accounts AS a
                 JOIN
                     members AS m ON m.id = a.member_id
-                LEFT JOIN 
-                    TransactionSums AS ts ON ts.account_id = a.id
-                ${accountConditions}
-                GROUP BY 
-                    a.id
+                LEFT JOIN
+                    (
+                        SELECT
+                            tr.account_id,
+                            SUM(tr.amountCr) AS total_credit,
+                            SUM(tr.amountDr) AS total_debit
+                        FROM
+                            transaction_row AS tr
+                        WHERE
+                            tr.created_at < '${asOnDate}'
+                        GROUP BY
+                            tr.account_id
+                    ) AS ts ON ts.account_id = a.id
+                WHERE
+                    a.created_at <= '${asOnDate}'
+                    ${accountConditions}
                 LIMIT ${limit} OFFSET ${offset}
             `;
 
