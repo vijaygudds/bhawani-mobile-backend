@@ -53,7 +53,7 @@ export class AfterDepositCheckAndUpdateAccountStatus extends BaseHook {
         console.log('crBalance  ', crBalance);
         console.log('balance  ', balance);
 
-        if (balance < 0) {
+        if (balance === 0) {
             console.log(' in if balance');
             previousData.modelInstance.ActiveStatus = false;
             previousData.modelInstance.MaturedStatus = true;
