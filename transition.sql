@@ -1517,4 +1517,25 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --       AND tr.transaction_type_id = 28
 --       AND tr.created_at BETWEEN DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND CURDATE()
 --   );
--- SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
+
+-- Create a temporary table with the summed amounts
+-- CREATE TEMPORARY TABLE temp_account_balances AS
+-- SELECT 
+--     account_id,
+--     SUM(amountCr) as totalCr,
+--     SUM(amountDr) as totalDr
+-- FROM transaction_row
+-- GROUP BY account_id;
+
+-- -- Create an index on the temporary table for faster joining
+-- CREATE INDEX idx_temp_account_id ON temp_account_balances (account_id);
+
+-- -- Update the accounts table
+-- UPDATE accounts a
+-- JOIN temp_account_balances t ON a.id = t.account_id
+-- SET 
+--     a.CurrentBalanceCr = t.totalCr,
+--     a.CurrentBalanceDr = t.totalDr;
+
+-- -- Drop the temporary table
+-- DROP TEMPORARY TABLE temp_account_balances;
