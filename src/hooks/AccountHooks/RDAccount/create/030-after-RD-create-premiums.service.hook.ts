@@ -78,7 +78,8 @@ export class CreatePremiumsInTableOnRDAccountOnCreate extends BaseHook {
         const CollectorCommissionRate = previousData.modelInstance.scheme_json
             .CollectorCommissionRate as string;
         for (let i = 1; i <= NumberOfPremiums; i++) {
-            if (i > 0) {
+            if (i > 1) {
+                console.log('first premium', i);
                 emiStartDate = this.helperService.addPremiumModeInterval(
                     emiStartDate,
                     premiumMode,

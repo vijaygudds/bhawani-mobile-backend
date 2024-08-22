@@ -59,6 +59,7 @@ export class DepositInitialAmountInRDAccountOnCreate extends BaseHook {
             false,
             transaction,
         );
+        // throw new Error('fklfjlfjdlg');
         return previousData;
     }
 }
