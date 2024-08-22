@@ -60,13 +60,12 @@ export const EmployeeActions: ActionListDTO = {
         name: 'deactivate',
         label: 'Deactivate',
         icon: 'unpublished',
-        description:
-            'Deactivate a Employee, so he cannot open any new account, old accounts will keep working',
+        description: 'Deactivate a Employee',
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Member?',
+            title: 'Deactivate Employee?',
             message: 'Are you sure you want to deactivate this Employee?',
             okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
