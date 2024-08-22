@@ -66,15 +66,16 @@ export class LACRoPerFormanceReport extends BaseHook {
 
             const sql = `
                 SELECT 
-                    ro_asso.from_date AS from_date,
-                    ro_asso._to_date AS to_date,
-                    ro_asso.type AS account_status,
                     m.id AS mo_id,
+                    a.mo_id AS ro_id,
                     m.name AS ro_name,
                     a.id AS account_id,
-                    a.mo_id AS ro_id,
                     a.AccountNumber,
                     a.created_at AS account_opening_date,
+                    ro_asso.type AS account_status,
+                    CONCAT(member.name, ' [', member.FatherName, ']') AS account_holder,
+                    ro_asso.from_date AS from_date,
+                    ro_asso._to_date AS to_date,
                     
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
@@ -118,6 +119,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                     mo_account_association ro_asso
                     LEFT JOIN mos m ON m.id = ro_asso.mo_id
                     LEFT JOIN accounts a ON a.id = ro_asso.account_id 
+                    LEFT JOIN members member ON member.id = a.member_id 
                     JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
                    -- ro_asso.from_date <= '${to_date}'

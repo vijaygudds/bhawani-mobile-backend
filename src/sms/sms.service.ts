@@ -50,7 +50,7 @@ export class SmsService {
         } catch (error) {
             // Handle error
             console.error(error);
-            throw new Error('Failed to send SMS');
+            // throw new Error('Failed to send SMS');
         }
     }
 
