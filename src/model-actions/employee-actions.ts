@@ -56,6 +56,24 @@ export const EmployeeActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    activate: {
+        name: 'activate',
+        label: 'Activate',
+        icon: 'published',
+        description: 'Activate a Employee',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Activate Employee?',
+            message: 'Are you sure you want to Activate this Employee?',
+            okLabel: 'Activate',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     deactivate: {
         name: 'deactivate',
         label: 'Deactivate',
