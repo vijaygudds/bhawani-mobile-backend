@@ -29,19 +29,31 @@ export class SaveSignatureAndPhotoImageFileForEmployeeOnEdit extends BaseHook {
         console.log('previousData.files 1 ', previousData.files[0]);
         console.log('previousData.files 2 ', previousData.files[1]);
         // throw new Error('test');
-        const photoFilePath = await this.fileService.uploadFile(
-            `uploads/Employee_${previousData.modelInstance.emp_code}`,
-            'photo',
-            previousData.files[0],
+        const photoFile = previousData.files.find(
+            (file) => file.fieldname === 'employee_image_photo',
         );
-        const signatureFilePath = await this.fileService.uploadFile(
-            `uploads/Employee_${previousData.modelInstance.emp_code}`,
-            'signature',
-            previousData.files[1],
+        if (photoFile) {
+            const photoFilePath = await this.fileService.uploadFile(
+                `uploads/Employee_${previousData.modelInstance.emp_code}`,
+                'photo',
+                photoFile,
+            );
+            previousData.modelInstance.employee_image_photo = photoFilePath;
+        }
+        const signatureFile = previousData.files.find(
+            (file) => file.fieldname === 'employee_image_signature',
         );
+        if (signatureFile) {
+            const signatureFilePath = await this.fileService.uploadFile(
+                `uploads/Employee_${previousData.modelInstance.emp_code}`,
+                'signature',
+                signatureFile,
+            );
 
-        previousData.modelInstance.employee_image_photo = photoFilePath;
-        previousData.modelInstance.employee_image_signature = signatureFilePath;
+            previousData.modelInstance.employee_image_signature =
+                signatureFilePath;
+        }
+
         await previousData.modelInstance.save({ transaction });
 
         return previousData;
