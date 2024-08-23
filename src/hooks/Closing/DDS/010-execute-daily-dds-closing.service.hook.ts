@@ -14,6 +14,7 @@ import {
     TRA_INTEREST_POSTING_IN_DDS,
 } from '../../../dto/constants';
 import { TransactionService } from '../../../transaction/transaction.service';
+import { MyDate } from 'src/helper/my-date';
 
 @Hook(HookNames.BRANCH_DDS_DAILY_CLOSING)
 @Injectable()
@@ -33,6 +34,9 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
     ): Promise<any> {
         await this._validateData(previousData.data, ClosingDailyDTO);
         const onDate = previousData.data.closing_date;
+        const nextDate = new MyDate(previousData.data.closing_date)
+            .addDays(1)
+            .toString(false);
         const branch_id = previousData.data.branch_id;
 
         const interestTransactionTypeId =
@@ -185,15 +189,15 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
                 SELECT COUNT(tpc.id)
                 FROM TEMP_DDS_PREMIUMS tpc
                 WHERE tpc.account_id = a.id
-                AND tpc.DueDate <= '${onDate}'
+                AND tpc.DueDate <= '${nextDate}'
                 AND tpc.on_date = '${onDate}'
             ) AS total_premiums_count,
             IFNULL((
                 SELECT MAX(Paid)
                 FROM TEMP_DDS_PREMIUMS mp
                 WHERE mp.account_id = a.id
-                AND mp.DueDate <= '${onDate}'
-                AND mp.PaidOn <= '${onDate}'
+                AND mp.DueDate <= '${nextDate}'
+                AND mp.PaidOn <= '${nextDate}'
                 AND mp.on_date = '${onDate}'
             ),0) AS MaxPaid,
             a.scheme_json->>'$.Interest' as applicable_percentage,
