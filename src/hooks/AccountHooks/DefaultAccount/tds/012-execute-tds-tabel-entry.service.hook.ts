@@ -46,7 +46,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
             UserDTO
         >
     > {
-        await this.validateData(previousData.data, DefaultAccountTDSDataDTO);
+        await this._validateData(previousData.data, DefaultAccountTDSDataDTO);
 
         let narration = previousData.data.narration;
         if (!narration)

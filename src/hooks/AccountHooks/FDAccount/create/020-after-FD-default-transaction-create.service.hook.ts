@@ -28,7 +28,7 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<FDAccount, FDAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, FDAccountCreateDataDTO);
+        await this._validateData(previousData.data, FDAccountCreateDataDTO);
 
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(

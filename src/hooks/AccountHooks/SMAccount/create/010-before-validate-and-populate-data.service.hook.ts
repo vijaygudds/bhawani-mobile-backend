@@ -33,7 +33,7 @@ export class ValidateSMAccountData extends BaseHook {
             );
 
         console.log('SM New Account Number', previousData.data.AccountNumber);
-        const accountDataDto = await this.validateData(
+        const accountDataDto = await this._validateData(
             previousData.data,
             SMAccountDataDTO,
         );

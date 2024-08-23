@@ -36,7 +36,7 @@ export class ValidateRDAccountData extends BaseHook {
                 transaction,
             );
 
-        const accountDataDto = await this.validateData(
+        const accountDataDto = await this._validateData(
             previousData.data,
             RDAccountCreateDataDTO,
         );

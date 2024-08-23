@@ -52,7 +52,7 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
     > {
         // console.log('previousData.data.gstEntry  ===  ', previousData.data);
 
-        await this.validateData(
+        await this._validateData(
             previousData.data,
             DefaultAccountSalaryAllowanceDataDTO,
         );

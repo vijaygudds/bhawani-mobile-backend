@@ -42,7 +42,7 @@ export class ValidatePendingLoanAccountData extends BaseHook {
         //     sm_amount: previousData.data.Amount,
         // };
 
-        const accountDataDto = await this.validateData(
+        const accountDataDto = await this._validateData(
             previousData.data,
             PendingLoanAccountCreateDataDTO,
         );

@@ -26,7 +26,7 @@ export class UpdateAgentSavingAccountNumberInTable extends BaseHook {
         previousData: AfterHookParams<Agent, AgentCreateDataDTO>,
         transaction: Transaction,
     ): Promise<AfterHookParams<Agent, AgentCreateDataDTO>> {
-        await this.validateData(previousData.data, AgentCreateDataDTO);
+        await this._validateData(previousData.data, AgentCreateDataDTO);
 
         const account = await this.accountModel.findOne({
             where: { id: previousData.data.account_id },

@@ -28,7 +28,7 @@ export class CreateDefaultTransactionMisAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<MISAccount, MisAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, MisAccountCreateDataDTO);
+        await this._validateData(previousData.data, MisAccountCreateDataDTO);
 
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(

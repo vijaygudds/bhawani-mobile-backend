@@ -28,7 +28,7 @@ export class ValidateMemorandumTransactionData extends BaseHook {
         //     previousData.data.memorandumTypes.value;
         console.log('previousData.data', previousData.data.memorandumTypes);
         // throw new Error('Memorandum Transaction');
-        await this.validateData(
+        await this._validateData(
             previousData.data,
             MemorandumTransactionRowDataDTO,
         );

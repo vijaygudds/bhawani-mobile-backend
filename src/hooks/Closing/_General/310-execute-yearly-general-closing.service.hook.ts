@@ -35,7 +35,7 @@ export class YearlyGeneralClosing extends BaseHook {
         transaction: Transaction,
     ): Promise<any> {
         // return previousData;
-        await this.validateData(previousData.data, ClosingDailyDTO);
+        await this._validateData(previousData.data, ClosingDailyDTO);
         const onDate = previousData.data.closing_date;
         const branch_id = previousData.data.branch_id;
         const financialYear =

@@ -40,7 +40,7 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
             previousData.data.Amount,
         );
 
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        await this._validateData(previousData.data, AccountDepositDataDTO);
         let narration = previousData.data.narration;
         if (!narration)
             narration =

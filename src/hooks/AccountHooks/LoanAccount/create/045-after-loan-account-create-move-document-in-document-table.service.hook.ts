@@ -34,7 +34,7 @@ export class MoveDocumentInDocumentTableOnLoanAccountCreate extends BaseHook {
             'Entering Extra Info Data => ',
             previousData.data.extra_info,
         );
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             PendingLoanAccountCreateDataDTO,
         );

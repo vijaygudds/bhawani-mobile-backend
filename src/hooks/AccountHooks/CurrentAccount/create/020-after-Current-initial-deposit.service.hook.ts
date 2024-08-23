@@ -38,7 +38,10 @@ export class DepositInitialAmountInCurrentAccountOnCreate extends BaseHook {
     ): Promise<
         AfterHookParamsWithFiles<CurrentAccount, CurrentAccountCreateDataDTO>
     > {
-        await this.validateData(previousData.data, CurrentAccountCreateDataDTO);
+        await this._validateData(
+            previousData.data,
+            CurrentAccountCreateDataDTO,
+        );
 
         // const debitAccount = await this.accountService.getAccountById(
         //     previousData.data.debit_account_id,

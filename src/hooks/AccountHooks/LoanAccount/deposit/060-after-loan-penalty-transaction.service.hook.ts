@@ -33,7 +33,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
     ): Promise<
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        await this._validateData(previousData.data, AccountDepositDataDTO);
         if (!previousData.data.penalty) return previousData;
         console.log('penalty => previousData => ', previousData);
         await this.accountService.penalty(

@@ -34,7 +34,7 @@ export class ValidateCurrentAccountDataAndCreateDepositTransaction extends BaseH
         AfterActionExecuteParams<CurrentAccount, AccountDepositDataDTO, UserDTO>
     > {
         console.log('previousData-deposit => ', previousData.data);
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log(
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,

@@ -43,7 +43,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
     ): Promise<
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        await this._validateData(previousData.data, AccountDepositDataDTO);
         console.log('previousData-GSTdeposit => ', previousData.data);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
         if (previousData.data.gstEntry) {

@@ -33,7 +33,7 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<MISAccount, MisAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, MisAccountCreateDataDTO);
+        await this._validateData(previousData.data, MisAccountCreateDataDTO);
         if (previousData.modelInstance.agent_id) {
             const AccountOpenningCommission = previousData.modelInstance
                 .scheme_json.AccountOpenningCommission as string;

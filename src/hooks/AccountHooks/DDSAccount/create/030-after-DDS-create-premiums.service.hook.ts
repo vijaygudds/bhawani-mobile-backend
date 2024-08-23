@@ -35,7 +35,7 @@ export class CreatePremiumsInTableOnDDSAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<DDSAccount, DDSAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, DDSAccountCreateDataDTO);
+        await this._validateData(previousData.data, DDSAccountCreateDataDTO);
         // const applicableDateDay = new Date().getDate();
         const applicableDate = previousData.user.workingDate;
         const dayOfMonth = new Date(applicableDate);

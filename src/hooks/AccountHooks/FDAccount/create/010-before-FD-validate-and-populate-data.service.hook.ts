@@ -36,7 +36,7 @@ export class ValidateFDAccountData extends BaseHook {
                 transaction,
             );
         console.log('New AccpuntNUmber===> ', previousData.data.AccountNumber);
-        const accountDataDto = await this.validateData(
+        const accountDataDto = await this._validateData(
             previousData.data,
             FDAccountCreateDataDTO,
         );

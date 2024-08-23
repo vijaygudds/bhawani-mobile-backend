@@ -36,7 +36,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         if (!previousData.data.gstEntry && previousData.data.Amount) {
             console.log('file 2 In');
             console.log('previousData-deposit => ', previousData.data);
-            await this.validateData(previousData.data, AccountDepositDataDTO);
+            await this._validateData(previousData.data, AccountDepositDataDTO);
             // console.log(
             //     'previousModelInstance-deposit => ',
             //     previousData.modelInstance,

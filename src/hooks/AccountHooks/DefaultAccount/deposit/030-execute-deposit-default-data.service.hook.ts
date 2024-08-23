@@ -44,7 +44,7 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         console.log('previousData-General-GSTdeposit  030 file=> ');
         if (!previousData.data.gstEntry && !previousData.data.staff) {
             console.log('previousData-deposit => ', previousData.data);
-            await this.validateData(
+            await this._validateData(
                 previousData.data,
                 DefaultAccountDepositDataDTO,
             );

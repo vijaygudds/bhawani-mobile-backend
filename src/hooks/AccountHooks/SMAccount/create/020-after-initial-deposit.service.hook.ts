@@ -28,7 +28,7 @@ export class DepositInitialAmountInSMAccountOnCreate extends BaseHook {
         previousData: AfterHookParamsWithFiles<SMAccount, SMAccountDataDTO>,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<SMAccount, SMAccountDataDTO>> {
-        await this.validateData(previousData.data, SMAccountDataDTO);
+        await this._validateData(previousData.data, SMAccountDataDTO);
 
         const debitAccount = await this.accountService.getAccountById(
             previousData.data.debit_account_id,

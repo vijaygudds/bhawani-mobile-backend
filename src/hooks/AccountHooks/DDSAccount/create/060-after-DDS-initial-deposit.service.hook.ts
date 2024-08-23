@@ -29,7 +29,7 @@ export class DepositInitialAmountInDDSAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<DDSAccount, DDSAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, DDSAccountCreateDataDTO);
+        await this._validateData(previousData.data, DDSAccountCreateDataDTO);
 
         const debitAccount = await this.accountService.getAccountById(
             previousData.data.debit_account_id,

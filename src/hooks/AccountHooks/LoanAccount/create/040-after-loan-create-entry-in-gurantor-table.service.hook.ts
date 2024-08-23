@@ -31,7 +31,7 @@ export class DoEntryInGuarantorsTableOnLoanAccountCreate extends BaseHook {
             'Entering Guarantors data => ',
             previousData.data.extra_info.guarantors,
         );
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             PendingLoanAccountCreateDataDTO,
         );

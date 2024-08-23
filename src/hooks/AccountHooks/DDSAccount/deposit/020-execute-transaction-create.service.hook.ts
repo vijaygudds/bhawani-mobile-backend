@@ -36,7 +36,7 @@ export class ValidateDDSAccountDataAndCreateDepositTransaction extends BaseHook 
         AfterActionExecuteParams<DDSAccount, AccountDepositDataDTO, UserDTO>
     > {
         // console.log('previousData-deposit => ', previousData.data);
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             AccountDepositDataDTO,
         );

@@ -40,7 +40,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         >
     > {
         if (previousData.data.gstEntry) {
-            await this.validateData(
+            await this._validateData(
                 previousData.data,
                 DefaultAccountDepositDataDTO,
             );

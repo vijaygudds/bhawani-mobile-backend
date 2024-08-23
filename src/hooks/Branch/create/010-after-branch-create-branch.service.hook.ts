@@ -40,7 +40,7 @@ export class CreateAllSchemeDefaultAccountsOnBranchCreate extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         // previousData.data.member_no =
         // await this.memberService.generateNextMemberNumber();
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             BranchDataDTO,
         );

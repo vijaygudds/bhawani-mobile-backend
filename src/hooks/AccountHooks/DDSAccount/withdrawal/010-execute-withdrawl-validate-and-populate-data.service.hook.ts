@@ -34,7 +34,7 @@ export class ValidateDDSAccountDataAndCreateWithdrawalTransaction extends BaseHo
         AfterActionExecuteParams<DDSAccount, AccountWithdrawlDataDTO, UserDTO>
     > {
         console.log('previousData-Withdrawal => ', previousData.data);
-        await this.validateData(previousData.data, AccountWithdrawlDataDTO);
+        await this._validateData(previousData.data, AccountWithdrawlDataDTO);
         // console.log(
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,

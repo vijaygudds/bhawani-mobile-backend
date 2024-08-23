@@ -31,7 +31,7 @@ export class DailyDDSCLosingCreateTempTables extends BaseHook {
         previousData: ActionExecuteParams<Closing, ClosingDailyDTO, UserDTO>,
         transaction: Transaction,
     ): Promise<any> {
-        await this.validateData(previousData.data, ClosingDailyDTO);
+        await this._validateData(previousData.data, ClosingDailyDTO);
         const onDate = previousData.data.closing_date;
         const branch_id = previousData.data.branch_id;
 

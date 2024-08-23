@@ -43,7 +43,7 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
             previousData.data.gst_amount,
         );
         // throw new Error('previousData.data.previousData.data');
-        await this.validateData(previousData.data, DefaultAccountTDSDataDTO);
+        await this._validateData(previousData.data, DefaultAccountTDSDataDTO);
 
         // console.log('previousModelInstance-deposit => ', previousData.data);
         const branchCode = (await previousData.modelInstance.$get('branch'))

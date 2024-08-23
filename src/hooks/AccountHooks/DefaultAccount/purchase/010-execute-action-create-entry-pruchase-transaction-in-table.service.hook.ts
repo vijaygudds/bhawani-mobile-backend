@@ -40,7 +40,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         // console.log('Prucase Data Debug ===>>>>> ', previousData.data);
         // console.log('Prucase Data Items ===>>>>> ', previousData.data.items);
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             DefaultSupplierAccountPurchaseTransactionDataDTO,
         );

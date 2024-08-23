@@ -35,7 +35,7 @@ export class ValidatePreMatureAccountDataAndCreateDepositTransaction extends Bas
     > {
         console.log('previousData ===  ', previousData.data);
 
-        await this.validateData(previousData.data, PreMatureAccountDataDTO);
+        await this._validateData(previousData.data, PreMatureAccountDataDTO);
 
         return previousData;
     }

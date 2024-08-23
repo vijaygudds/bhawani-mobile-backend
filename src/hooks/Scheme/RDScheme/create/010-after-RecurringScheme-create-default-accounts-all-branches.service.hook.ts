@@ -35,7 +35,7 @@ export class CreateDefaultAccountOnRecurringSchemeCreate extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         // previousData.data.member_no =
         // await this.memberService.generateNextMemberNumber();
-        // this.validateData(previousData.data, CreateMemberDTO);
+        // this._validateData(previousData.data, CreateMemberDTO);
         try {
             const branches = await this.branchModel.findAll({ transaction });
 

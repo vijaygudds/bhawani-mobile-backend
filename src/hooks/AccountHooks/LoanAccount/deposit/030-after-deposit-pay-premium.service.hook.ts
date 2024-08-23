@@ -50,7 +50,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
 
         console.log('file 3 in');
         console.log('previousData-PayPremium => ', previousData.data);
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log(
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,

@@ -25,7 +25,7 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
         previousData: AfterHookParamsWithFiles<Member, CreateMemberDTO>,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<Member, CreateMemberDTO>> {
-        await this.validateData(previousData.data, CreateMemberDTO);
+        await this._validateData(previousData.data, CreateMemberDTO);
 
         console.log('creating member transaction');
         const narration =

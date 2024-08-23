@@ -37,7 +37,7 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
         //     previousData.data.extra_info.guarantors,
         // );
         console.log('In Premium Create');
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             PendingLoanAccountCreateDataDTO,
         );
