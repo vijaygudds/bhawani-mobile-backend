@@ -20,20 +20,20 @@ export class SavePhotpFileForMemberOnCreate extends BaseHook {
     ): Promise<AfterHookParamsWithFiles<Member, CreateMemberDTO>> {
         console.log('previousData.files', previousData.files);
 
-        const filePathPhoto = await this.fileService.uploadFile(
-            `uploads/Member/Member_${previousData.modelInstance.member_no}`,
-            'photo',
-            previousData.files[0],
-        );
         const filePathSignature = await this.fileService.uploadFile(
             `uploads/Member/Member_${previousData.modelInstance.member_no}`,
             'Signature',
+            previousData.files[0],
+        );
+        const filePathPhoto = await this.fileService.uploadFile(
+            `uploads/Member/Member_${previousData.modelInstance.member_no}`,
+            'photo',
             previousData.files[1],
         );
         console.log('files Path', filePathPhoto);
         // throw new Error(`Upload`);
-        previousData.modelInstance.doc_image = filePathPhoto;
-        previousData.modelInstance.photo_image = filePathSignature;
+        previousData.modelInstance.photo_image = filePathPhoto;
+        previousData.modelInstance.doc_image = filePathSignature;
         await previousData.modelInstance.save({ transaction });
 
         return previousData;
