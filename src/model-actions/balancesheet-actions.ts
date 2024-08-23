@@ -38,6 +38,24 @@ export const BalanceSheetActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Delete BalanceSheet Head',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete BalanceSheet Head',
+            message: 'Delete BalanceSheet Head  ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 
     // deactivate: {
     //     name: 'deactivate',

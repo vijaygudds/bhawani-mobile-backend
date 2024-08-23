@@ -7,6 +7,8 @@ import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
 import { Member } from '../../../models/Member';
 import { UserDTO } from '../../../dto/user-token.dto';
 import { BhawaniQnatkControllerService } from '../../../bhawani-qnatk-controller.service';
+import { InjectModel } from '@nestjs/sequelize';
+import Scheme from 'src/models/Scheme';
 
 @Injectable()
 export class MemberCreateGenerateMemberNumber extends BaseHook {
@@ -15,6 +17,8 @@ export class MemberCreateGenerateMemberNumber extends BaseHook {
     constructor(
         private memberService: MemberService,
         private qnatkControllerService: BhawaniQnatkControllerService,
+        @InjectModel(Scheme)
+        private schemeModel: typeof Scheme,
     ) {
         super();
     }
@@ -24,11 +28,19 @@ export class MemberCreateGenerateMemberNumber extends BaseHook {
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
         // const smAccountInfo: SMAccountDataDTO = {
+        const smScheme = await this.schemeModel.findOne({
+            where: {
+                id: 6,
+            },
+            transaction,
+        });
+        // Convert the scheme object to a JSON string
+        const smSchemeJsonString = JSON.stringify(smScheme);
         const smAccountInfo = {
             member_id: previousData.modelInstance.id,
             debit_account_id: previousData.data.debit_account_id,
             Amount: previousData.data.Amount,
-            scheme_id: 6,
+            scheme_id: smScheme.id,
             // signature_file: previousData.files,
             branch_id: previousData.data.branch_id,
             Nominee: previousData.data.Nominee,
@@ -53,7 +65,7 @@ export class MemberCreateGenerateMemberNumber extends BaseHook {
             scheme_name: 'Share Capital',
             scheme_type: 'Default',
             scheme_sub_type: 'SM',
-            scheme_json: '{}',
+            scheme_json: smSchemeJsonString,
             PAndLGroup: 'Share Capital',
             Group: 'Share Capital',
             // scheme_type: 'Default',

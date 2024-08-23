@@ -64,7 +64,6 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                 18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,
                 86, 87,
             ];
-
             console.log('accountTypes', accountType);
 
             // Create conditions for SQL query
@@ -173,7 +172,8 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     )})
                     AND ${productTypeCondition}
                     ${accountConditions}
-            `;
+                HAVING accountTotalCount > 0
+                `;
 
             const sumData = await this.sequelize.query(sumSql, {
                 type: QueryTypes.SELECT,

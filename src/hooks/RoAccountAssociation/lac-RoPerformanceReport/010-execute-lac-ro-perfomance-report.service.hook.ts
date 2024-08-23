@@ -69,6 +69,9 @@ export class LACRoPerFormanceReport extends BaseHook {
                     m.id AS mo_id,
                     a.mo_id AS ro_id,
                     m.name AS ro_name,
+                    a.AccountNumber,
+                    m.name AS ro_name,
+                    ro_asso.type AS account_status,
                     a.id AS account_id,
                     a.AccountNumber,
                     a.created_at AS account_opening_date,
@@ -77,6 +80,8 @@ export class LACRoPerFormanceReport extends BaseHook {
                     ro_asso.from_date AS from_date,
                     ro_asso._to_date AS to_date,
                     
+                    ro_asso.from_date AS from_date,
+                    ro_asso._to_date AS to_date,
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
                     WHERE p.account_id = a.id 
