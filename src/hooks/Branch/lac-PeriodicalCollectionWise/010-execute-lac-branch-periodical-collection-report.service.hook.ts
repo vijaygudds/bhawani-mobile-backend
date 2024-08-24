@@ -27,7 +27,7 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
         } = previousData.fetchOptions as any;
 
         const accountTypes = await this.getAccountTypes();
-        const accountTransactionType = { RD: 10, DDS: 20 };
+        const accountTransactionType = { Recurring: 10, DDS: 20 };
 
         const conditions = this.buildConditions(
             new_renew,
@@ -128,8 +128,8 @@ export class LACBranchPeriodicalReportCollectionWise extends BaseHook {
             return Object.entries(accountTransactionType)
                 .map(
                     ([key, tr_type]) => `
-                SUM(CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
-                COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN a.id ELSE NULL END) AS ${key}_accounts_count
+                SUM(CASE WHEN a.account_type = '${key}' AND tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN tr.amountCr ELSE 0 END) AS ${key}_amount,
+                COUNT(DISTINCT CASE WHEN a.account_type = '${key}' AND tr.transaction_type_id = ${tr_type} AND tr.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59' THEN a.id ELSE NULL END) AS ${key}_accounts_count
                 
             `,
                 )

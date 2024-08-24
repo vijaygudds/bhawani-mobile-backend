@@ -41,25 +41,18 @@ export class CheckLastDuePremiumPaidBeforeDueDate extends BaseHook {
     ): Promise<
         AfterActionExecuteParams<RDAccount, AccountDepositDataDTO, UserDTO>
     > {
-        const asOnDate = previousData.user.workingDate.toString();
+        const asOnDate = previousData.user.workingDate;
         console.log('previousData.data', previousData);
-        const depositAmount = previousData.data.Amount;
+
         const lastPremium = new MyDate(
             await this.accountService.getLastPremiumDate(
                 previousData.modelInstance.id,
                 transaction,
             ),
-        ).toString();
+        ).addDays(1);
 
-        // const premium = await this.premiumModel.findOne({
-        //     where: {
-        //         account_id: previousData.modelInstance.id,
-        //         DueDate: { [Op.lte]: lastPremium },
-        //     },
-        //     order: [['id', 'Desc']],
-        //     transaction,
-        // });
-        if (lastPremium < asOnDate) {
+        console.log('asOnDate', asOnDate);
+        if (lastPremium.isSmallerThan(asOnDate)) {
             console.log('last premium', lastPremium);
             throw new ValidationException({
                 deposit_in_account: [

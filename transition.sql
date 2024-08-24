@@ -1539,3 +1539,6 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
 -- -- Drop the temporary table
 -- DROP TEMPORARY TABLE temp_account_balances;
+
+
+-- SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));

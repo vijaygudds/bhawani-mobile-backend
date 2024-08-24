@@ -213,4 +213,12 @@ export class MyDate {
             return true;
         } else return month === 9 && date === 30;
     }
+
+    // const date1 = new MyDate('2023-01-01');
+    // const date2 = new MyDate('2023-02-01');
+    // console.log(date1.isSmallerThan(date2)); // true
+    // console.log(date2.isSmallerThan(date1)); // false
+    isSmallerThan(other: MyDate): boolean {
+        return this.date < other.getDate();
+    }
 }

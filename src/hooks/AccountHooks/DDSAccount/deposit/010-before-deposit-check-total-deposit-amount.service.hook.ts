@@ -64,8 +64,12 @@ export class CheckTotalDepositAmountForDDS extends BaseHook {
             total_interest_paid,
         );
 
+        // const totalDepositAmount =
+        //     totalCrBalance + previousData.data.Amount - total_interest_paid;
         const totalDepositAmount =
-            totalCrBalance + previousData.data.Amount - total_interest_paid;
+            previousData.modelInstance.CurrentBalanceCr +
+            previousData.data.Amount -
+            total_interest_paid;
         console.log(
             'In deposit first hooks totalDepositAmount===>   ',
             totalDepositAmount,
@@ -79,9 +83,11 @@ export class CheckTotalDepositAmountForDDS extends BaseHook {
             NumberOfPremiums,
         );
 
+        // const totalAllowedAmount =
+        //     NumberOfPremiums * previousData.modelInstance.Amount +
+        //     total_interest_paid;
         const totalAllowedAmount =
-            NumberOfPremiums * previousData.modelInstance.Amount +
-            total_interest_paid;
+            NumberOfPremiums * previousData.modelInstance.Amount;
         console.log(
             'In deposit first hooks totalAllowedAmount===> ',
             totalAllowedAmount,
