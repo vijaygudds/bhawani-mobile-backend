@@ -31,7 +31,11 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
         const narration =
             'Member Registration Fees For ' +
             SPACE +
-            previousData.modelInstance.member_no;
+            previousData.modelInstance.member_no +
+            SPACE +
+            previousData.modelInstance.name +
+            SPACE +
+            `[ ${previousData.modelInstance.FatherOrHusbandName} ]`;
         const trans = this.transactionService.createNewTransaction(
             3,
             previousData.data.branch_id,
