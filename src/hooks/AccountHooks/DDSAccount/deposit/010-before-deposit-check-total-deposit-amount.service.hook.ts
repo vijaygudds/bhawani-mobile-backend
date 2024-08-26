@@ -63,13 +63,29 @@ export class CheckTotalDepositAmountForDDS extends BaseHook {
             'In deposit first hooks total Interest Paid ===> ',
             total_interest_paid,
         );
+        console.log(
+            'previousData.modelInstance.CurrentBalanceCr ===> ',
+            previousData.modelInstance.CurrentBalanceCr,
+        );
+        console.log(
+            'previousData.data.Amount ===> ',
+            typeof previousData.data.Amount,
+        );
 
         // const totalDepositAmount =
         //     totalCrBalance + previousData.data.Amount - total_interest_paid;
+        // const totalDepositAmount =
+        //     previousData.modelInstance.CurrentBalanceCr +
+        //     previousData.data.Amount -
+        //     total_interest_paid;
+        if (typeof previousData.data.Amount === 'string') {
+            previousData.data.Amount = parseFloat(previousData.data.Amount);
+        }
         const totalDepositAmount =
             previousData.modelInstance.CurrentBalanceCr +
             previousData.data.Amount -
             total_interest_paid;
+
         console.log(
             'In deposit first hooks totalDepositAmount===>   ',
             totalDepositAmount,

@@ -11,6 +11,7 @@ import { Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Premium from 'src/models/Premium';
 import DDSAccount from 'src/models/Accounts/DDS/DDSAccount';
+import { AccountDepositDataDTO } from '../../account-deposit.dto';
 
 @Injectable()
 export class CheckDepositAmountIsEqualORMultipleEmiAmountInDDSAccountData extends BaseHook {
@@ -28,9 +29,22 @@ export class CheckDepositAmountIsEqualORMultipleEmiAmountInDDSAccountData extend
     }
 
     async execute(
-        previousData: BeforeActionExecuteParams<DDSAccount, any, UserDTO>,
+        previousData: BeforeActionExecuteParams<
+            DDSAccount,
+            AccountDepositDataDTO,
+            UserDTO
+        >,
         transaction: Transaction,
     ) {
+        if (typeof previousData.data.debit_account === 'string') {
+            previousData.data.debit_account = JSON.parse(
+                previousData.data.debit_account,
+            );
+        }
+        previousData.data = await this._validateData(
+            previousData.data,
+            AccountDepositDataDTO,
+        );
         console.log('previousData.data', previousData);
         const depositAmount = previousData.data.Amount;
         const premium = await this.premiumModel.findOne({

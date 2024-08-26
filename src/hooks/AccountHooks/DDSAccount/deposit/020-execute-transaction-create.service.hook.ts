@@ -36,10 +36,7 @@ export class ValidateDDSAccountDataAndCreateDepositTransaction extends BaseHook 
         AfterActionExecuteParams<DDSAccount, AccountDepositDataDTO, UserDTO>
     > {
         // console.log('previousData-deposit => ', previousData.data);
-        previousData.data = await this._validateData(
-            previousData.data,
-            AccountDepositDataDTO,
-        );
+
         // console.log('previousModelInstance-deposit => ', previousData.modelInstance);
 
         const member = await this.memberModel.findOne({
@@ -85,7 +82,7 @@ export class ValidateDDSAccountDataAndCreateDepositTransaction extends BaseHook 
             previousData.data.Amount,
         );
         previousData.data.transaction_uuid = trans.uuid;
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
         await previousData.modelInstance.reload({ transaction });
         return previousData;
     }

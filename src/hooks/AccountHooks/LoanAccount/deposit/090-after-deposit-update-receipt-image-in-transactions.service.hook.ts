@@ -45,6 +45,8 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             UserDTO
         >
     > {
+        if (!previousData.files || previousData.files.length == 0)
+            return previousData;
         console.log('previousData', previousData.files);
         console.log(
             'after 90 update images  ',
