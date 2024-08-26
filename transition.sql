@@ -1542,3 +1542,6 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
 
 -- SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
+
+
+ALTER TABLE transactions ADD COLUMN receipt_image VARCHAR(255);

@@ -45,6 +45,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
             transaction,
             previousData.data.transaction_reference_type,
             previousData.data.transaction_reference,
+            previousData.data.transaction_uuid,
         );
         await previousData.modelInstance.reload({ transaction });
         return previousData;

@@ -434,6 +434,7 @@ export class AccountService {
         transaction?: Transaction,
         transaction_reference_type?: 'cash' | 'online' | 'cheque',
         transaction_reference?: string,
+        transaction_uuid?: string,
     ) /* : Promise<number> */ {
         if (!creditAccount) throw new Error('Account Not Found');
         const branchCode = (await creditAccount.$get('branch')).Code;
@@ -460,6 +461,7 @@ export class AccountService {
             user.id,
             transaction_reference_type,
             transaction_reference,
+            transaction_uuid,
         );
 
         await trans.addDebitAccount(debitAccountNumber, amount);

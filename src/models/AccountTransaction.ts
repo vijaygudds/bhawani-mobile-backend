@@ -93,4 +93,6 @@ export class AccountTransaction extends Model<AccountTransaction> {
     transactionRows: AccountTransactionRow[];
 
     // Associations, Scopes, etc.
+    @Column
+    receipt_image: string;
 }
