@@ -38,7 +38,7 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
         AfterActionExecuteParams<SMAccount, AccountDepositDataDTO, UserDTO>
     > {
         console.log('previousData-deposit => ', previousData.data);
-        await this._validateData(previousData.data, AccountDepositDataDTO);
+        // await this._validateData(previousData.data, AccountDepositDataDTO);
         console.log(
             'previousModelInstance-deposit => ',
             previousData.modelInstance,
@@ -89,7 +89,7 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
             previousData.data.Amount,
         );
 
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
         return previousData;
     }
 }
