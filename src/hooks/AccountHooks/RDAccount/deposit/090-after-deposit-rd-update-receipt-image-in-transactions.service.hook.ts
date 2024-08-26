@@ -15,6 +15,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransaction } from 'src/models/AccountTransaction';
 import { FilesService } from 'src/files/files.service';
 import DDSAccount from 'src/models/Accounts/DDS/DDSAccount';
+import RDAccount from 'src/models/Accounts/RD/RDAccount';
 
 @Injectable()
 export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends BaseHook {
@@ -33,14 +34,14 @@ export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends
 
     async execute(
         previousData: AfterActionExecuteWithFilesParams<
-            DDSAccount,
+            RDAccount,
             AccountDepositDataDTO,
             UserDTO
         >,
         transaction: Transaction,
     ): Promise<
         AfterActionExecuteWithFilesParams<
-            DDSAccount,
+            RDAccount,
             AccountDepositDataDTO,
             UserDTO
         >
