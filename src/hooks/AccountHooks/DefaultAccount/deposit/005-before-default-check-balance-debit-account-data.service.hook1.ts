@@ -42,10 +42,10 @@ export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseH
                 previousData.data.debit_account,
             );
         }
-        await this._validateData(
-            previousData.data,
-            DefaultAccountDepositDataDTO,
-        );
+        // await this._validateData(
+        //     previousData.data,
+        //     DefaultAccountDepositDataDTO,
+        // );
         // if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
         //     return previousData;
         // }

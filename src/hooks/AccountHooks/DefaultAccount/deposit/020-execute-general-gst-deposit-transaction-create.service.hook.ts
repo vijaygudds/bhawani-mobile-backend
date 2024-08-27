@@ -39,7 +39,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             UserDTO
         >
     > {
-        if (previousData.data.gstEntry) {
+        if (previousData.data.gstEntry > 0) {
             if (typeof previousData.data.debit_account === 'string') {
                 previousData.data.debit_account = JSON.parse(
                     previousData.data.debit_account,
@@ -136,6 +136,10 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             await gstTrans.addCreditAccount(
                 cgstAccount.AccountNumber,
                 totalcgstAmount,
+            );
+            console.log(
+                'previousData.data.gstEntry 12313 ===  ',
+                previousData.data.gstEntry,
             );
             await gstTrans.execute();
         }
