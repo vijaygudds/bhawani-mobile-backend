@@ -12,6 +12,7 @@ import { Op, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
+import { DefaultAccountDepositDataDTO } from './default-account-deposit.dto';
 
 @Injectable()
 export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseHook {
@@ -29,9 +30,22 @@ export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseH
     }
 
     async execute(
-        previousData: BeforeActionExecuteParams<DefaultAccount, any, UserDTO>,
+        previousData: BeforeActionExecuteParams<
+            DefaultAccount,
+            DefaultAccountDepositDataDTO,
+            UserDTO
+        >,
         transaction: Transaction,
     ) {
+        if (typeof previousData.data.debit_account === 'string') {
+            previousData.data.debit_account = JSON.parse(
+                previousData.data.debit_account,
+            );
+        }
+        await this._validateData(
+            previousData.data,
+            DefaultAccountDepositDataDTO,
+        );
         // if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
         //     return previousData;
         // }

@@ -43,10 +43,6 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         );
         if (!previousData.data.gstEntry && previousData.data.staff) {
             console.log('previousData-bank-deposit => ', previousData.data);
-            await this._validateData(
-                previousData.data,
-                DefaultAccountDepositDataDTO,
-            );
 
             // console.log(
             //     'previousModelInstance-deposit => ',
