@@ -1235,7 +1235,7 @@ export class AccountService {
         const paidPremium = paidPremiumCount * premiumAmount;
         const otherReceived = amountCr - paidPremium;
         // return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
-        return otherReceived || 0; // Return paidPremium if amountCr is null or 0
+        return Math.abs(otherReceived) || 0; // Return paidPremium if amountCr is null or 0
     }
     public async getFDAmountForInterest(
         account: Account,

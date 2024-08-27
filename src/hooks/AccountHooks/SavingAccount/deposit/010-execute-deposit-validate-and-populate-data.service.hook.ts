@@ -71,7 +71,7 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
             previousData.modelInstance.AccountNumber,
             previousData.data.Amount,
         );
-
+        previousData.data.transaction_uuid = trans.uuid;
         previousData.data.transaction_id = await trans.execute();
         return previousData;
     }

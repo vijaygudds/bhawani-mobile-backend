@@ -59,7 +59,7 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
 
         const trModel = await this.transactionModel.findAll({
             where: {
-                id: previousData.data.transaction_id,
+                uuid: previousData.data.transaction_uuid,
             },
             transaction,
         });

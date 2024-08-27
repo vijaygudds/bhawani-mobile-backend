@@ -1545,3 +1545,7 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
 
 ALTER TABLE transactions ADD COLUMN receipt_image VARCHAR(255);
+
+UPDATE transaction_row tr
+JOIN transactions t ON tr.transaction_id = t.id
+SET tr.reference_account_id = t.reference_id WHERE tr.reference_account_id is null;
