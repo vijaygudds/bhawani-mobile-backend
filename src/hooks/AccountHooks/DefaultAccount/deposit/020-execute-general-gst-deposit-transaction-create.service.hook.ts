@@ -40,10 +40,10 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         >
     > {
         if (previousData.data.gstEntry) {
-            await this._validateData(
-                previousData.data,
-                DefaultAccountDepositDataDTO,
-            );
+            // await this._validateData(
+            //     previousData.data,
+            //     DefaultAccountDepositDataDTO,
+            // );
             console.log(
                 'previousData-General-GSTdeposit => ',
                 previousData.data,
