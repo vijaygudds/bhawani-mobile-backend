@@ -41,7 +41,7 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             'previousData.data.gstEntry  ===  ',
             previousData.data.gstEntry,
         );
-        if (!previousData.data.gstEntry && previousData.data.staff) {
+        if (previousData.data.gstEntry === 0 && previousData.data.staff) {
             console.log('previousData-bank-deposit => ', previousData.data);
             if (typeof previousData.data.debit_account === 'string') {
                 previousData.data.debit_account = JSON.parse(
