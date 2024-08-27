@@ -58,9 +58,9 @@ export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends
             previousData.data.transaction_uuid,
         );
 
-        const trModel = await this.transactionModel.findOne({
+        const trModel = await this.transactionModel.findAll({
             where: {
-                id: previousData.data.transaction_id,
+                uuid: previousData.data.transaction_uuid,
             },
             transaction,
         });
@@ -71,9 +71,11 @@ export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends
             previousData.files[0],
         );
         console.log('files Path', receiptImagePath);
-        if (trModel) {
-            trModel.receipt_image = receiptImagePath;
-            await trModel.save({ transaction });
+        if (trModel.length > 0) {
+            for (const tr of trModel) {
+                tr.receipt_image = receiptImagePath;
+                await tr.save({ transaction });
+            }
         }
         // throw new Error(`Error saving transaction  `);
         return previousData;

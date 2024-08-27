@@ -57,7 +57,7 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
             previousData.data.transaction_uuid,
         );
 
-        const trModel = await this.transactionModel.findOne({
+        const trModel = await this.transactionModel.findAll({
             where: {
                 id: previousData.data.transaction_id,
             },
@@ -70,9 +70,11 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
             previousData.files[0],
         );
         console.log('files Path', receiptImagePath);
-        if (trModel) {
-            trModel.receipt_image = receiptImagePath;
-            await trModel.save({ transaction });
+        if (trModel.length > 0) {
+            for (const tr of trModel) {
+                tr.receipt_image = receiptImagePath;
+                await tr.save({ transaction });
+            }
         }
 
         return previousData;
