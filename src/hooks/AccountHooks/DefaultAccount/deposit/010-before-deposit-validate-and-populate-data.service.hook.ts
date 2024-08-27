@@ -37,17 +37,15 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             UserDTO
         >
     > {
-        console.log(
-            'previousData.data.gstEntry  ===  ',
-            previousData.data.gstEntry,
-        );
-        if (previousData.data.gstEntry === 0 && previousData.data.staff) {
+        console.log('previousData.data.gstEntry  ===  ', previousData.data);
+        if (!previousData.data.gstEntry && previousData.data.staff) {
             console.log('previousData-bank-deposit => ', previousData.data);
             if (typeof previousData.data.debit_account === 'string') {
                 previousData.data.debit_account = JSON.parse(
                     previousData.data.debit_account,
                 );
             }
+            // throw new Error('previousData.data.gstEntry');
             await this._validateData(
                 previousData.data,
                 DefaultAccountDepositDataDTO,
@@ -102,8 +100,8 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             );
 
             await trans.execute();
+            throw new Error('file 010');
         }
-
         return previousData;
     }
 }

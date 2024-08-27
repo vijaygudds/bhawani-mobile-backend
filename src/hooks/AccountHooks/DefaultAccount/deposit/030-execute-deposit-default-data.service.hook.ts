@@ -43,12 +43,13 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
     > {
         console.log('previousData-General-GSTdeposit  030 file=> ');
         if (previousData.data.gstEntry === 0 && !previousData.data.staff) {
+            // throw new Error('file 030');
             console.log('previousData-deposit => ', previousData.data);
-            if (typeof previousData.data.debit_account === 'string') {
-                previousData.data.debit_account = JSON.parse(
-                    previousData.data.debit_account,
-                );
-            }
+            // if (typeof previousData.data.debit_account === 'string') {
+            //     previousData.data.debit_account = JSON.parse(
+            //         previousData.data.debit_account,
+            //     );
+            // }
             await this._validateData(
                 previousData.data,
                 DefaultAccountDepositDataDTO,
