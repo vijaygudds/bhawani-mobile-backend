@@ -141,6 +141,7 @@ import { AgentReport } from './models/AgentReport';
 import { LegalAccountInfo } from './models/Legal/LegalAccountInfo';
 import { ItemStock } from './models/Stock/ItemStock';
 import { AuthService } from './auth/auth.service';
+import GstInwardTransactionRow from './models/GstInwardTransactionRow';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -268,6 +269,7 @@ export const sequelizeModelArray = [
     AgentReport,
     LegalAccountInfo,
     ItemStock,
+    GstInwardTransactionRow,
 ];
 
 @Module({
