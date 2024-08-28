@@ -99,10 +99,12 @@ export class LACLoanDispatchReport extends BaseHook {
                         WITH premium_stats AS (
                             SELECT 
                                 account_id,
+                                Count(id)   As number_of_emi,
                                 SUM(CASE WHEN PaidOn IS NOT NULL THEN 1 ELSE 0 END) AS paid_premium_count,
                                 SUM(CASE WHEN PaidOn IS NULL THEN 1 ELSE 0 END) AS due_premium_count,
                                 DAY(MAX(DueDate)) AS due_emi_date,
                                 MAX(Amount) AS emi_amount
+                                
                             FROM premiums
                             GROUP BY account_id
                         ),
@@ -112,22 +114,48 @@ export class LACLoanDispatchReport extends BaseHook {
                                 SUM(CASE WHEN transaction_type_id = 8 AND balance_sheet_id  IN(1,2) THEN amountCr ELSE 0 END) AS cheque_amount
                             FROM transaction_row
                             GROUP BY reference_account_id
+                        ),
+                        guarantor_info AS (
+                            SELECT 
+                                ag.account_id,
+                                CONCAT(m.name, ' [', m.member_no, ']') AS guarantor_name,
+                                m.PhoneNos AS guarantor_phno,
+                                m.FatherName AS guarantor_father,
+                                m.PermanentAddress AS guarantor_address,
+                                (SELECT AccountNumber FROM accounts WHERE member_id = m.id AND account_type = 'SM' AND ActiveStatus = true LIMIT 1) AS guarantor_sm_account
+                            FROM account_guarantors ag
+                            JOIN members m ON ag.member_id = m.id
+                            WHERE ag.id = (
+                                SELECT MIN(id) 
+                                FROM account_guarantors 
+                                WHERE account_id = ag.account_id
+                            )
                         )
                         SELECT 
                             a.AccountNumber,
-                            a.Amount,
+                            CASE 
+                                WHEN a.ActiveStatus = 1 THEN 'Active'
+                                ELSE 'Inactive'
+                            END AS ActiveStatus,
+                            sl.AccountNumber AS loan_against_deposit,
+                            
                             a.created_at,
                             JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
-                            m.name AS member_name,
+                            CONCAT(m.name, ' [', m.member_no, ']') AS member,
                             m.FatherName,
                             m.CurrentAddress,
+                            (SELECT AccountNumber FROM accounts WHERE member_id = m.id AND account_type = 'SM' AND ActiveStatus = true LIMIT 1) AS member_sm_account,
                             m.PhoneNos,
-                            ps.paid_premium_count,
-                            ps.due_premium_count,
-                            ps.emi_amount,
+                            g.guarantor_name,
+                            g.guarantor_sm_account,
+                            g.guarantor_father,
+                            g.guarantor_phno,
+                            g.guarantor_address,
+                            
                             d.name AS Dealer,
+                            a.Amount AS loan_amount,
                             COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(a.extra_info, '$.other_account_cr_amount')) AS DECIMAL(10,2)), 0) AS manually_interest,
-                            JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.ProcessingFees')) AS pre_interest,
+                            -- JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.ProcessingFees')) AS pre_interest,
                             COALESCE(
                                 CASE 
                                     WHEN JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.ProcessingFeesinPercent')) = 'true'
@@ -154,9 +182,20 @@ export class LACLoanDispatchReport extends BaseHook {
                                     END,
                                     0
                                 )
-                            ) AS file_charge,
+                            ) AS total_file_charge,
+                            
+                            ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) AS insurance_processing_fees,
+                            ROUND(ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) * 0.09, 2) AS cgst,
+                            ROUND(ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) * 0.09, 2) AS sgst,
+                            
+                            
 
-                            ts.cheque_amount
+                            ts.cheque_amount,
+                            ps.number_of_emi,
+                            -- ps.paid_premium_count,
+                            -- ps.due_premium_count,
+                            ps.emi_amount,
+                            COALESCE(number_of_emi * emi_amount) AS total
                             ${documentFields}
                         FROM 
                             accounts AS a
@@ -168,6 +207,9 @@ export class LACLoanDispatchReport extends BaseHook {
                             premium_stats ps ON a.id = ps.account_id
                         LEFT JOIN
                             transaction_stats ts ON a.id = ts.account_id
+                        LEFT JOIN accounts sl ON sl.id = a.LoanAgainstAccount_id 
+                        LEFT JOIN
+                            guarantor_info g ON a.id = g.account_id   
                         WHERE 
                             a.DefaultAC = false AND a.ActiveStatus = true
                             AND 

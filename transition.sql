@@ -1549,3 +1549,57 @@ ALTER TABLE transactions ADD COLUMN receipt_image VARCHAR(255);
 UPDATE transaction_row tr
 JOIN transactions t ON tr.transaction_id = t.id
 SET tr.reference_account_id = t.reference_id WHERE tr.reference_account_id is null;
+
+CREATE TABLE transaction_gst_inward (
+  id INT NOT NULL AUTO_INCREMENT,
+  transaction_type_id INT,
+  transaction_id INT,
+  transaction_row_id INT,
+  account_id INT,
+  supplier_id INT,
+  taxable_amount DECIMAL(20, 3) DEFAULT 0,
+  cgst DECIMAL(20, 3) DEFAULT 0,
+  sgst DECIMAL(20, 3) DEFAULT 0,
+  igst DECIMAL(20, 3) DEFAULT 0,
+  total_gst DECIMAL(20, 3) DEFAULT 0,
+  total_amount DECIMAL(20, 3) DEFAULT 0,
+  transaction_created_at DATETIME,
+  branch_id INT,
+  scheme_id INT,
+  balance_sheet_id INT,
+  invoice_no INT,
+  Narration TEXT,
+  status VARCHAR(10),
+  created_at DATETIME,
+  updated_at DATETIME,
+  allow_date DATETIME,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- WITH CTE AS (
+--     SELECT
+--         t.id,
+--         ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num
+--     FROM transactions t
+--     WHERE t.id > 3735879 AND t.branch_id = 3
+-- )
+-- UPDATE transactions t
+-- JOIN CTE ON t.id = CTE.id
+-- JOIN transaction_row tr ON tr.transaction_id = t.id
+-- SET t.voucher_no = 21977 + CTE.row_num - 1,
+--     tr.voucher_no = 21977 + CTE.row_num - 1
+-- WHERE t.branch_id = 3;
+
+-- WITH CTE AS (
+--     SELECT
+--         t.id,
+--         ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num
+--     FROM transactions t
+--     WHERE t.id > 3744136 AND t.branch_id = 8
+-- )
+-- UPDATE transactions t
+-- JOIN CTE ON t.id = CTE.id
+-- JOIN transaction_row tr ON tr.transaction_id = t.id
+-- SET t.voucher_no = 5579 + CTE.row_num - 1,
+--     tr.voucher_no = 5579 + CTE.row_num - 1
+-- WHERE t.branch_id = 8;
