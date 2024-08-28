@@ -46,7 +46,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         await this._validateData(previousData.data, AccountDepositDataDTO);
         console.log('previousData-GSTdeposit => ', previousData.data);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
-        if (previousData.data.gstEntry) {
+        if (previousData.data.gstEntry > 0) {
             const currentBranch = await this.branchModel.findOne({
                 where: { id: previousData.user.branch_id },
             });
@@ -327,7 +327,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.modelInstance.AccountNumber,
                     previousData.data.Amount,
                 );
-                await trans.execute();
+                previousData.data.transaction_id = await trans.execute();
                 // this.accountModel.create({
                 //     previousData.modelInstance[`is_${previousData.data.transaction_type}`] = true;
                 // });

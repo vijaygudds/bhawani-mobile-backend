@@ -41,7 +41,7 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             UserDTO
         >
     > {
-        console.log('previousData-General-GSTdeposit  030 file=> ');
+        // console.log('previousData-General-GSTdeposit  030 file=> ');
         if (
             !previousData.data.gstEntry &&
             previousData.data.staff === undefined

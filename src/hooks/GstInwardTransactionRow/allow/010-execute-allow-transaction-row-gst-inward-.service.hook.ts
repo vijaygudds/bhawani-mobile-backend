@@ -42,6 +42,7 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
         let igst = 0;
         let total_gst = 0;
         let total_amount = 0;
+        let taxableAmount = 0;
         let without_tax_amount = 0;
 
         const trans_model = await this.transactionModel.findOne({
@@ -124,7 +125,7 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
                 transaction_row_id: taxable_amount.id,
                 account_id: taxable_amount.account_id,
                 supplier_id: supplier_id, // Assuming the supplier_id is the same as the taxable_amount's account_id
-                taxable_amount: taxable_amount.amountCr,
+                taxable_amount: without_tax_amount,
                 total_amount: total_amount,
                 cgst: cgst,
                 sgst: sgst,
@@ -136,7 +137,7 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
                 status: 'Purchase',
                 allow_date: previousData.user.workingDate.toString(false),
             },
-            transaction,
+            { transaction },
         );
         // Instead of throwing an error, you might want to return the processed data
         return {
