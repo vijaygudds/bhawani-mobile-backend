@@ -112,5 +112,7 @@ export class GSTInward extends Model {
     @Column
     status: string;
     @Column
+    tax_rate: string;
+    @Column
     allow_date: string;
 }

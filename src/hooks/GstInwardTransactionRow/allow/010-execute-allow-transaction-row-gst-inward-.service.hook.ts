@@ -11,6 +11,7 @@ import { Op } from 'sequelize';
 import { GSTInward } from 'src/models/GSTInward';
 import GstInwardTransactionRow from 'src/models/GstInwardTransactionRow';
 import { UserDTO } from 'src/dto/user-token.dto';
+import { SPACE } from 'src/dto/constants';
 
 @Injectable()
 export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
@@ -42,7 +43,7 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
         let igst = 0;
         let total_gst = 0;
         let total_amount = 0;
-        let taxableAmount = 0;
+        // let taxableAmount = 0;
         let without_tax_amount = 0;
 
         const trans_model = await this.transactionModel.findOne({
@@ -72,15 +73,9 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
             },
             transaction,
         });
-
-        console.log('tr_model.invoice_no', trans_model.invoice_no);
-        console.log('taxable_amount.amountCr', taxable_amount.amountCr);
-        console.log('taxable_amount.account_id', taxable_amount.account_id);
-        console.log(
-            'taxable_amount.transaction_id',
-            taxable_amount.transaction_id,
-        );
-        console.log('taxable_amount.transaction_row_id', taxable_amount.id);
+        let taxType = '';
+        let taxPercentage = 0;
+        const taxGroups = {};
 
         for (const tr of trRows) {
             const account = await this.accountModel.findOne({
@@ -89,44 +84,158 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
             });
 
             if (account) {
-                console.log(
-                    `Account ID: ${tr.account_id}, Account Number: ${account.AccountNumber}`,
-                );
+                const accountNumber = account.AccountNumber;
+                taxType = this.getTaxType(accountNumber);
+                taxPercentage = this.getTaxPercentage(accountNumber);
 
-                if (account.AccountNumber.includes('CGST')) {
-                    console.log(`CGST Account found: ${account.AccountNumber}`);
-                    cgst += tr.amountCr || tr.amountDr;
-                } else if (account.AccountNumber.includes('SGST')) {
-                    console.log(`SGST Account found: ${account.AccountNumber}`);
-                    sgst += tr.amountCr || tr.amountDr;
-                } else if (account.AccountNumber.includes('IGST')) {
-                    console.log(`IGST Account found: ${account.AccountNumber}`);
-                    igst += tr.amountCr || tr.amountDr;
+                if (taxType) {
+                    const key = `${taxType}_${taxPercentage}`;
+                    if (!taxGroups[key]) {
+                        taxGroups[key] = {
+                            taxType,
+                            taxPercentage,
+                            amount: 0,
+                        };
+                    }
+                    taxGroups[key].amount += tr.amountCr || tr.amountDr;
                 } else {
-                    console.log(`Head Account found: ${account.AccountNumber}`);
                     without_tax_amount += tr.amountCr || tr.amountDr;
                 }
             }
         }
 
-        total_gst = cgst + sgst + igst;
-        total_amount = without_tax_amount + total_gst;
+        const combinedTaxGroups = {};
+
+        for (const key in taxGroups) {
+            const group = taxGroups[key];
+            if (group.taxType === 'IGST') {
+                combinedTaxGroups[key] = group;
+            } else {
+                const percentageKey = `GST_${group.taxPercentage}`;
+                if (!combinedTaxGroups[percentageKey]) {
+                    combinedTaxGroups[percentageKey] = {
+                        taxType: 'GST',
+                        taxPercentage: group.taxPercentage * 2,
+                        cgst: 0,
+                        sgst: 0,
+                    };
+                }
+                // console.log('group GST==> ', combinedTaxGroups);
+                if (group.taxType === 'CGST') {
+                    combinedTaxGroups[percentageKey].cgst = group.amount;
+                } else if (group.taxType === 'SGST') {
+                    combinedTaxGroups[percentageKey].sgst = group.amount;
+                }
+            }
+        }
+        console.log('group ==> ', combinedTaxGroups);
+        for (const key in combinedTaxGroups) {
+            const group = combinedTaxGroups[key];
+            if (group.taxType === 'IGST') {
+                await this.createGstInwardEntry(
+                    trans_model,
+                    taxable_amount,
+                    supplier_id,
+                    without_tax_amount,
+                    group.taxType + SPACE + group.taxPercentage + SPACE + '%',
+                    0,
+                    0,
+                    group.amount,
+                    group.amount,
+                    without_tax_amount + group.amount,
+                    previousData,
+                    transaction,
+                );
+            } else if (group.taxType === 'GST') {
+                const totalGst = group.cgst + group.sgst;
+                await this.createGstInwardEntry(
+                    trans_model,
+                    taxable_amount,
+                    supplier_id,
+                    without_tax_amount,
+                    group.taxType + SPACE + group.taxPercentage + SPACE + '%',
+                    group.cgst,
+                    group.sgst,
+                    0,
+                    totalGst,
+                    without_tax_amount + totalGst,
+                    previousData,
+                    transaction,
+                );
+            }
+        }
+
+        // Calculate total GST and total amount
+        // let total_gst = 0;
+        // let total_amount = without_tax_amount;
+
+        // for (const group of Object.values(combinedTaxGroups)) {
+        //     if (group.taxType === 'IGST') {
+        //         total_gst += group.amount;
+        //     } else {
+        //         total_gst += group.cgst + group.sgst;
+        //     }
+        // }
+        for (const key in combinedTaxGroups) {
+            const group = combinedTaxGroups[key];
+            if (group.taxType === 'IGST' && group.amount) {
+                total_gst += group.amount;
+            } else if (group.cgst !== undefined && group.sgst !== undefined) {
+                total_gst += group.cgst + group.sgst;
+            }
+        }
+
+        total_amount += total_gst;
 
         console.log('taxable Amount:', taxable_amount.amountCr);
-        console.log('CGST:', cgst);
-        console.log('SGST:', sgst);
-        console.log('IGST:', igst);
         console.log('Total GST:', total_gst);
         console.log('Total Amount:', total_amount);
+
+        // Instead of throwing an error, you might want to return the processed data
+        return {
+            ...previousData,
+            total_gst,
+            total_amount,
+            supplier_id: taxable_amount.account_id,
+        };
+    }
+
+    private getTaxType(accountNumber: string): string | null {
+        if (accountNumber.includes('CGST')) return 'CGST';
+        if (accountNumber.includes('SGST')) return 'SGST';
+        if (accountNumber.includes('IGST')) return 'IGST';
+        return null;
+    }
+
+    private getTaxPercentage(accountNumber: string): number {
+        const match = accountNumber.match(/(\d+)%/);
+        return match ? parseInt(match[1]) : 0;
+    }
+
+    private async createGstInwardEntry(
+        trans_model: any,
+        taxable_amount: any,
+        supplier_id: any,
+        without_tax_amount: number,
+        tax_rate: string,
+        cgst: number,
+        sgst: number,
+        igst: number,
+        total_gst: number,
+        total_amount: number,
+        previousData: any,
+        transaction: any,
+    ) {
         await this.gstInwardTransaction.create(
             {
                 transaction_type_id: trans_model.transaction_type_id,
                 transaction_id: taxable_amount.transaction_id,
                 transaction_row_id: taxable_amount.id,
                 account_id: taxable_amount.account_id,
-                supplier_id: supplier_id, // Assuming the supplier_id is the same as the taxable_amount's account_id
+                supplier_id: supplier_id,
                 taxable_amount: without_tax_amount,
                 total_amount: total_amount,
+                tax_rate,
                 cgst: cgst,
                 sgst: sgst,
                 igst: igst,
@@ -139,16 +248,5 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
             },
             { transaction },
         );
-        // Instead of throwing an error, you might want to return the processed data
-        return {
-            ...previousData,
-            // taxable_amount.amountCr,
-            cgst,
-            sgst,
-            igst,
-            total_gst,
-            total_amount,
-            supplier_id: taxable_amount.account_id, // Assuming the supplier_id is the same as the taxable_amount's account_id
-        };
     }
 }

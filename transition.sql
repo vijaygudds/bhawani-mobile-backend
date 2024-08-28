@@ -1570,6 +1570,7 @@ CREATE TABLE transaction_gst_inward (
   invoice_no INT,
   Narration TEXT,
   status VARCHAR(10),
+  tax_rate VARCHAR(10),
   created_at DATETIME,
   updated_at DATETIME,
   allow_date DATETIME,
