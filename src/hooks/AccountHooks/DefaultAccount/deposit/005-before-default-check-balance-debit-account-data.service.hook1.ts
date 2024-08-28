@@ -37,18 +37,13 @@ export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseH
         >,
         transaction: Transaction,
     ) {
-        if (typeof previousData.data.debit_account === 'string') {
-            previousData.data.debit_account = JSON.parse(
-                previousData.data.debit_account,
-            );
-        }
-        // await this._validateData(
-        //     previousData.data,
-        //     DefaultAccountDepositDataDTO,
-        // );
+        console.log('005 files before ===>  ', previousData);
+
+        console.log('005 files after ===>  ', previousData.data);
         // if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
         //     return previousData;
         // }
+        // throw new Error('lkjdslf');
         const debit_account = await this.accountModel.findOne({
             where: {
                 id: previousData.modelInstance.id,

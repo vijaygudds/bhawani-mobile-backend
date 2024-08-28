@@ -42,7 +42,10 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         >
     > {
         console.log('previousData-General-GSTdeposit  030 file=> ');
-        if (previousData.data.gstEntry === 0 && !previousData.data.staff) {
+        if (
+            !previousData.data.gstEntry &&
+            previousData.data.staff === undefined
+        ) {
             // throw new Error('file 030');
             console.log('previousData-deposit => ', previousData.data);
             // if (typeof previousData.data.debit_account === 'string') {
@@ -50,10 +53,10 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             //         previousData.data.debit_account,
             //     );
             // }
-            await this._validateData(
-                previousData.data,
-                DefaultAccountDepositDataDTO,
-            );
+            // await this._validateData(
+            //     previousData.data,
+            //     DefaultAccountDepositDataDTO,
+            // );
             console.log(
                 'previousModelInstance-deposit => ',
                 previousData.modelInstance,
@@ -93,8 +96,8 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             //     previousData.user.branch.Code + SPACE + CASH_ACCOUNT,
             //     previousData.data.Amount,
             // );
-
-            await trans.execute();
+            previousData.data.transaction_uuid = trans.uuid;
+            previousData.data.transaction_id = await trans.execute();
         }
         return previousData;
     }
