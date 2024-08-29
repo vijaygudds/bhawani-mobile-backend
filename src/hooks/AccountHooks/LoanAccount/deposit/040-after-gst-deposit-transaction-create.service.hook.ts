@@ -166,7 +166,6 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             );
             console.log('totalsgstAmount =>>>', totalsgstAmount);
             console.log('totalcgstAmount =>>>>', totalcgstAmount);
-            gstTrans.setInvoiceNumber(newInvoiceNo, true);
             await gstTrans.addDebitAccount(
                 previousData.modelInstance.AccountNumber,
                 previousData.data.Amount,
@@ -183,7 +182,9 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 cgstAccount.AccountNumber,
                 totalcgstAmount,
             );
-            await gstTrans.execute();
+
+            gstTrans.setInvoiceNumber(newInvoiceNo, true);
+            previousData.data.transaction_id = await gstTrans.execute();
 
             if (currentBranch.id != accountBranch.id) {
                 console.log(
@@ -327,7 +328,8 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.modelInstance.AccountNumber,
                     previousData.data.Amount,
                 );
-                previousData.data.transaction_id = await trans.execute();
+                // trans.setInvoiceNumber(newInvoiceNo, true);
+                await trans.execute();
                 // this.accountModel.create({
                 //     previousData.modelInstance[`is_${previousData.data.transaction_type}`] = true;
                 // });

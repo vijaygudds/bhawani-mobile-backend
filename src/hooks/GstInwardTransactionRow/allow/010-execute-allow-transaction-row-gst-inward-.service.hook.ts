@@ -13,6 +13,13 @@ import GstInwardTransactionRow from 'src/models/GstInwardTransactionRow';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { SPACE } from 'src/dto/constants';
 
+interface TaxGroup {
+    igst?: number;
+    cgst?: number;
+    sgst?: number;
+    taxRate?: string;
+}
+
 @Injectable()
 export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
     priority = 1;
@@ -38,44 +45,24 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
     ): Promise<any> {
         console.log('data for allow execute', previousData.data);
 
-        let cgst = 0;
-        let sgst = 0;
-        let igst = 0;
-        let total_gst = 0;
-        let total_amount = 0;
-        // let taxableAmount = 0;
-        let without_tax_amount = 0;
-
         const trans_model = await this.transactionModel.findOne({
-            where: {
-                id: previousData.data.transaction_id,
-            },
+            where: { id: previousData.data.transaction_id },
+            order: [['id', 'DESC']],
             transaction,
         });
-
-        const taxable_amount = await this.rowModel.findOne({
-            where: {
-                transaction_id: previousData.data.transaction_id,
-                scheme_id: 23,
-            },
-            transaction,
-        });
-        const supplier_account = await this.accountModel.findOne({
-            where: { id: taxable_amount.account_id },
-            transaction,
-        });
-        const supplier_id = supplier_account.related_type_id;
 
         const trRows = await this.rowModel.findAll({
             where: {
                 transaction_id: previousData.data.transaction_id,
-                scheme_id: { [Op.ne]: 23 },
+                amountDr: { [Op.gt]: 0 }, // Only get rows with amountDr > 0
             },
+            order: [['id', 'ASC']],
             transaction,
         });
-        let taxType = '';
-        let taxPercentage = 0;
-        const taxGroups = {};
+
+        let currentSupplier = null;
+        let currentTaxGroup: TaxGroup = {};
+        const entries = [];
 
         for (const tr of trRows) {
             const account = await this.accountModel.findOne({
@@ -85,119 +72,116 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
 
             if (account) {
                 const accountNumber = account.AccountNumber;
-                taxType = this.getTaxType(accountNumber);
-                taxPercentage = this.getTaxPercentage(accountNumber);
+                const taxType = this.getTaxType(accountNumber);
 
-                if (taxType) {
-                    const key = `${taxType}_${taxPercentage}`;
-                    if (!taxGroups[key]) {
-                        taxGroups[key] = {
-                            taxType,
-                            taxPercentage,
-                            amount: 0,
-                        };
+                if (!taxType) {
+                    // This is a supplier entry
+                    if (currentSupplier) {
+                        // Save the previous entry
+                        entries.push(
+                            this.createEntryFromTaxGroup(
+                                currentSupplier,
+                                currentTaxGroup,
+                                trans_model,
+                                previousData,
+                            ),
+                        );
                     }
-                    taxGroups[key].amount += tr.amountCr || tr.amountDr;
-                } else {
-                    without_tax_amount += tr.amountCr || tr.amountDr;
-                }
-            }
-        }
-
-        const combinedTaxGroups = {};
-
-        for (const key in taxGroups) {
-            const group = taxGroups[key];
-            if (group.taxType === 'IGST') {
-                combinedTaxGroups[key] = group;
-            } else {
-                const percentageKey = `GST_${group.taxPercentage}`;
-                if (!combinedTaxGroups[percentageKey]) {
-                    combinedTaxGroups[percentageKey] = {
-                        taxType: 'GST',
-                        taxPercentage: group.taxPercentage * 2,
-                        cgst: 0,
-                        sgst: 0,
+                    // Start a new entry
+                    currentSupplier = {
+                        account_id: tr.account_id,
+                        supplier_id: account.related_type_id,
+                        taxable_amount: tr.amountDr,
+                        branch_id: tr.branch_id,
                     };
+                    currentTaxGroup = {};
+                } else {
+                    // This is a tax entry
+                    const taxPercentage = this.getTaxPercentage(accountNumber);
+
+                    if (taxType === 'IGST') {
+                        currentTaxGroup.igst =
+                            (currentTaxGroup.igst || 0) + tr.amountDr;
+                        currentTaxGroup.taxRate = `IGST ${taxPercentage}%`;
+                    } else {
+                        currentTaxGroup[taxType.toLowerCase()] =
+                            (currentTaxGroup[taxType.toLowerCase()] || 0) +
+                            tr.amountDr;
+                        currentTaxGroup.taxRate = `GST ${taxPercentage}%`;
+                    }
                 }
-                // console.log('group GST==> ', combinedTaxGroups);
-                if (group.taxType === 'CGST') {
-                    combinedTaxGroups[percentageKey].cgst = group.amount;
-                } else if (group.taxType === 'SGST') {
-                    combinedTaxGroups[percentageKey].sgst = group.amount;
-                }
             }
         }
-        console.log('group ==> ', combinedTaxGroups);
-        for (const key in combinedTaxGroups) {
-            const group = combinedTaxGroups[key];
-            if (group.taxType === 'IGST') {
-                await this.createGstInwardEntry(
+
+        // Don't forget to add the last entry
+        if (currentSupplier) {
+            entries.push(
+                this.createEntryFromTaxGroup(
+                    currentSupplier,
+                    currentTaxGroup,
                     trans_model,
-                    taxable_amount,
-                    supplier_id,
-                    without_tax_amount,
-                    group.taxType + SPACE + group.taxPercentage + SPACE + '%',
-                    0,
-                    0,
-                    group.amount,
-                    group.amount,
-                    without_tax_amount + group.amount,
                     previousData,
-                    transaction,
-                );
-            } else if (group.taxType === 'GST') {
-                const totalGst = group.cgst + group.sgst;
-                await this.createGstInwardEntry(
-                    trans_model,
-                    taxable_amount,
-                    supplier_id,
-                    without_tax_amount,
-                    group.taxType + SPACE + group.taxPercentage + SPACE + '%',
-                    group.cgst,
-                    group.sgst,
-                    0,
-                    totalGst,
-                    without_tax_amount + totalGst,
-                    previousData,
-                    transaction,
-                );
-            }
+                ),
+            );
         }
 
-        // Calculate total GST and total amount
-        // let total_gst = 0;
-        // let total_amount = without_tax_amount;
-
-        // for (const group of Object.values(combinedTaxGroups)) {
-        //     if (group.taxType === 'IGST') {
-        //         total_gst += group.amount;
-        //     } else {
-        //         total_gst += group.cgst + group.sgst;
-        //     }
-        // }
-        for (const key in combinedTaxGroups) {
-            const group = combinedTaxGroups[key];
-            if (group.taxType === 'IGST' && group.amount) {
-                total_gst += group.amount;
-            } else if (group.cgst !== undefined && group.sgst !== undefined) {
-                total_gst += group.cgst + group.sgst;
-            }
+        // Create GSTInward entries
+        for (const entry of entries) {
+            await this.createGstInwardEntry(entry, transaction);
+            console.log('entries created===>', entry);
         }
 
-        total_amount += total_gst;
+        // Calculate totals
+        const totals = entries.reduce(
+            (acc, entry) => {
+                acc.total_gst += entry.total_gst;
+                acc.total_amount += entry.total_amount;
+                return acc;
+            },
+            { total_gst: 0, total_amount: 0 },
+        );
 
-        console.log('taxable Amount:', taxable_amount.amountCr);
-        console.log('Total GST:', total_gst);
-        console.log('Total Amount:', total_amount);
+        // throw new Error('test');
 
-        // Instead of throwing an error, you might want to return the processed data
         return {
             ...previousData,
-            total_gst,
-            total_amount,
-            supplier_id: taxable_amount.account_id,
+            ...totals,
         };
+    }
+
+    private createEntryFromTaxGroup(
+        supplier,
+        taxGroup,
+        trans_model,
+        previousData,
+    ) {
+        const total_gst =
+            (taxGroup.cgst || 0) + (taxGroup.sgst || 0) + (taxGroup.igst || 0);
+        const total_amount = supplier.taxable_amount + total_gst;
+
+        return {
+            transaction_type_id: trans_model.transaction_type_id,
+            transaction_id: trans_model.id,
+            transaction_row_id: previousData.data.id,
+            account_id: supplier.account_id,
+            supplier_id: supplier.supplier_id,
+            taxable_amount: supplier.taxable_amount,
+            total_amount: total_amount,
+            tax_rate: taxGroup.taxRate,
+            cgst: taxGroup.cgst || 0,
+            sgst: taxGroup.sgst || 0,
+            igst: taxGroup.igst || 0,
+            total_gst: total_gst,
+            transaction_created_at: trans_model.created_at,
+            branch_id: supplier.branch_id,
+            invoice_no: trans_model.invoice_no,
+            status: 'Purchase',
+            allow_date: previousData.user.workingDate.toString(false),
+        };
+    }
+
+    private async createGstInwardEntry(entry, transaction) {
+        await this.gstInwardTransaction.create(entry, { transaction });
     }
 
     private getTaxType(accountNumber: string): string | null {
@@ -210,43 +194,5 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
     private getTaxPercentage(accountNumber: string): number {
         const match = accountNumber.match(/(\d+)%/);
         return match ? parseInt(match[1]) : 0;
-    }
-
-    private async createGstInwardEntry(
-        trans_model: any,
-        taxable_amount: any,
-        supplier_id: any,
-        without_tax_amount: number,
-        tax_rate: string,
-        cgst: number,
-        sgst: number,
-        igst: number,
-        total_gst: number,
-        total_amount: number,
-        previousData: any,
-        transaction: any,
-    ) {
-        await this.gstInwardTransaction.create(
-            {
-                transaction_type_id: trans_model.transaction_type_id,
-                transaction_id: taxable_amount.transaction_id,
-                transaction_row_id: taxable_amount.id,
-                account_id: taxable_amount.account_id,
-                supplier_id: supplier_id,
-                taxable_amount: without_tax_amount,
-                total_amount: total_amount,
-                tax_rate,
-                cgst: cgst,
-                sgst: sgst,
-                igst: igst,
-                total_gst,
-                transaction_created_at: trans_model.created_at,
-                branch_id: taxable_amount.branch_id,
-                invoice_no: trans_model.invoice_no,
-                status: 'Purchase',
-                allow_date: previousData.user.workingDate.toString(false),
-            },
-            { transaction },
-        );
     }
 }

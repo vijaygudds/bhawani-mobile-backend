@@ -98,6 +98,7 @@ export class AfterGeneralGstEntryCreateGstOutWordRecord extends BaseHook {
                     account_id: rowModel.account_id,
                     supplier_id: 0, // Assuming the supplier_id is the same as the taxable_amount's account_id
                     taxable_amount: taxExcludedAmount,
+                    tax_rate: 'GST 18 %',
                     total_amount: previousData.data.Amount,
                     cgst: totalcgstAmount,
                     sgst: totalsgstAmount,
@@ -112,7 +113,7 @@ export class AfterGeneralGstEntryCreateGstOutWordRecord extends BaseHook {
                 { transaction },
             );
         }
-        throw new Error('this out word files entry');
+        // throw new Error('this out word files entry');
         return previousData;
     }
 }

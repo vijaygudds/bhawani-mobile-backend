@@ -46,6 +46,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         );
         const branchCode = (await previousData.modelInstance.$get('branch'))
             .Code;
+
         const itemTrans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 TRA_PURCHASE_ENTRY,
@@ -193,6 +194,9 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
             previousData.modelInstance.AccountNumber,
             totalCrAmount,
         );
+        if (previousData.data.invoice_no)
+            itemTrans.setInvoiceNumber(previousData.data.invoice_no, false);
+
         console.log('totalCrAmount=> ', totalCrAmount);
         await itemTrans.execute();
 
