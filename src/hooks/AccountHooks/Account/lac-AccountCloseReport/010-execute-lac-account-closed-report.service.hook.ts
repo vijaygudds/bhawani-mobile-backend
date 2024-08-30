@@ -39,11 +39,11 @@ export class LACAccountClosedReportReport extends BaseHook {
                 SELECT
                     a.id,
                     a.AccountNumber,
+                    COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
                     a.created_at,
-                    a.updated_at,
+                    a.updated_at AS closed_date,
                     a.ActiveStatus,
                     a.MaturedStatus,
-                    COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
                     COALESCE(m.PanNo, 'N/A') AS PanNo,
                     CONCAT(
                         'BCCSAG ',  -- Prefix added here
