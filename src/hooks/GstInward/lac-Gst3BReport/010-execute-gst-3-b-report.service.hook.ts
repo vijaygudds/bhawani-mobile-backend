@@ -61,7 +61,7 @@ export class ExecuteGst3BReportLac extends BaseHook {
                     tr.created_at BETWEEN :from_date AND :to_date
                     AND a.PAndLGroup IN ('Pre Interest Received On Loan',
                     'Penal Interest Received On Loan',
-                    'BANK INTEREST RECEIVED','DIRECT INCOME',
+                    'BANK INTEREST RECEIVED','MISCELLANEOUS income',
                     'Interest Received on CC','Interest Received On Loan',
                     'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED',
                     'GRATUITY INTEREST RECEIVED','INTEREST RECEIVED ON INCOME TAX REFUND')
