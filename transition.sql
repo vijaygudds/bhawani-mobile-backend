@@ -1604,3 +1604,5 @@ CREATE TABLE transaction_gst_inward (
 -- SET t.voucher_no = 5579 + CTE.row_num - 1,
 --     tr.voucher_no = 5579 + CTE.row_num - 1
 -- WHERE t.branch_id = 8;
+
+ALTER TABLE `accounts` CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
