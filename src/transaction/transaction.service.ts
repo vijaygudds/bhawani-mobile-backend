@@ -85,41 +85,82 @@ export class TransactionService {
             return transaction_type.id;
         }
     }
+    // public async newInvoiceNumber(
+    //     transaction_date: Date | null,
+    //     user: UserDTO,
+    //     transaction,
+    // ): Promise<number> {
+    //     // const financialYear = transaction_date.getFinancialYear('both');
+    //     const financialYear = user.workingDate.getFinancialYear('both');
+    //     const financialYearStartDate = financialYear.startDate;
+    //     const financialYearEndDate = financialYear.endDate + ' 23:59:59';
+    //     // const f_year = await this..getFinancialYear(transaction_date);
+    //     // const start_date = f_year.start_date;
+    //     // const end_date = transaction_date;
+    //     console.log('financialYearStartDate   ===== ', financialYearStartDate);
+    //     console.log('financialYearEndDate   ===== ', financialYearEndDate);
+
+    //     const last_inv_no: number = await this.transactionModel.max(
+    //         'invoice_no',
+    //         {
+    //             where: {
+    //                 created_at: {
+    //                     [Op.gte]: financialYearStartDate,
+    //                     [Op.lt]: financialYearEndDate,
+    //                 },
+    //                 is_sale_invoice: true,
+    //             },
+    //             transaction,
+    //         },
+    //     );
+    //     console.log('last_inv_no===== ', last_inv_no);
+    //     if (last_inv_no === null) return 1;
+
+    //     const new_inv_no = parseInt(String(last_inv_no)) + 1;
+
+    //     //if(new_inv_no < 766) return 767;
+    //     console.log('new_inv_no =====>>>>> ', new_inv_no);
+    //     return new_inv_no;
+    // }
     public async newInvoiceNumber(
         transaction_date: Date | null,
         user: UserDTO,
         transaction,
     ): Promise<number> {
-        // const financialYear = transaction_date.getFinancialYear('both');
         const financialYear = user.workingDate.getFinancialYear('both');
         const financialYearStartDate = financialYear.startDate;
         const financialYearEndDate = financialYear.endDate + ' 23:59:59';
-        // const f_year = await this..getFinancialYear(transaction_date);
-        // const start_date = f_year.start_date;
-        // const end_date = transaction_date;
+
         console.log('financialYearStartDate   ===== ', financialYearStartDate);
         console.log('financialYearEndDate   ===== ', financialYearEndDate);
 
-        const last_inv_no: number = await this.transactionModel.max(
-            'invoice_no',
-            {
-                where: {
-                    created_at: {
-                        [Op.gte]: financialYearStartDate,
-                        [Op.lt]: financialYearEndDate,
-                    },
-                    is_sale_invoice: true,
+        const invoices = await this.transactionModel.findAll({
+            attributes: ['invoice_no'],
+            where: {
+                created_at: {
+                    [Op.gte]: financialYearStartDate,
+                    [Op.lt]: financialYearEndDate,
                 },
-                transaction,
+                is_sale_invoice: true,
             },
-        );
-        console.log('last_inv_no===== ', last_inv_no);
-        if (last_inv_no === null) return 1;
+            transaction,
+        });
 
-        const new_inv_no = parseInt(String(last_inv_no)) + 1;
+        const maxInvoiceNo = invoices.reduce((max, invoice) => {
+            const currentInvoiceNo =
+                typeof invoice.invoice_no === 'string'
+                    ? parseInt(invoice.invoice_no, 10)
+                    : invoice.invoice_no;
+            return isNaN(currentInvoiceNo)
+                ? max
+                : Math.max(max, currentInvoiceNo);
+        }, 0);
 
-        //if(new_inv_no < 766) return 767;
-        console.log('new_inv_no =====>>>>> ', new_inv_no);
-        return new_inv_no;
+        console.log('maxInvoiceNo ===== ', maxInvoiceNo);
+
+        const newInvoiceNo = maxInvoiceNo + 1;
+
+        console.log('newInvoiceNo =====>>>>> ', newInvoiceNo);
+        return newInvoiceNo;
     }
 }

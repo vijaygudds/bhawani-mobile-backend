@@ -97,6 +97,7 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
                     supplier_id: 0, // Assuming the supplier_id is the same as the taxable_amount's account_id
                     taxable_amount: taxExcludedAmount,
                     total_amount: previousData.data.Amount,
+                    tax_rate: 'GST 18 %',
                     cgst: totalcgstAmount,
                     sgst: totalsgstAmount,
                     igst: 0,

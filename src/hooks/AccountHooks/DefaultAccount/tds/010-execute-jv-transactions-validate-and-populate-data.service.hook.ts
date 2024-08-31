@@ -6,7 +6,12 @@ import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 
-import { SPACE, TRA_JV_ENTRY, TRA_TDS } from 'src/dto/constants';
+import {
+    SPACE,
+    TRA_JV_ENTRY,
+    TRA_PURCHASE_ENTRY,
+    TRA_TDS,
+} from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
@@ -55,16 +60,21 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
 
         console.log('totalDrAmount ===>>>>> ', totalDrAmount);
         const narration = previousData.data.narration;
-
+        let transaction_type = TRA_JV_ENTRY;
+        if (previousData.data.is_gstInvoice) {
+            transaction_type = TRA_PURCHASE_ENTRY;
+        }
         const trans = this.transactionService.createNewTransaction(
-            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
+            await this.transactionService.getTransactionTypeId(
+                transaction_type,
+            ),
             previousData.user.branch_id,
             narration,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
             transaction,
-            previousData.modelInstance.id,
+            previousData.data.credit_account.id,
         );
         await trans.addDebitAccount(
             previousData.modelInstance.AccountNumber,
@@ -142,6 +152,8 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
                 // totalDrAmount += previousData.data.gst_amount;
                 console.log('IGST totalDrAmount =>>>>', totalDrAmount);
             }
+            if (previousData.data.invoice_no)
+                trans.setInvoiceNumber(previousData.data.invoice_no, false);
         }
 
         console.log('last totalDrAmount =>>>>', totalDrAmount);
@@ -162,7 +174,7 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
         //         Credit: ['CR DR Must be Same'],
         //     });
         // }
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
 
         return previousData;
     }

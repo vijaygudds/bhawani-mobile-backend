@@ -62,7 +62,7 @@ export class CheckActiveAccountInShareAccountData extends BaseHook {
         //     });
         // }
         console.log('Check Active Account Ok ');
-        // throw new Error(`Cannot transfer all shares`);
+        throw new Error(`Cannot transfer all shares`);
         return previousData;
         // transactions: accountTransactions,
     }

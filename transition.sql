@@ -1606,3 +1606,7 @@ CREATE TABLE transaction_gst_inward (
 -- WHERE t.branch_id = 8;
 
 ALTER TABLE `accounts` CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
+
+SET sql_mode = REPLACE ( @@sql_mode, 'NO_ZERO_DATE', '' );
+ALTER TABLE transactions MODIFY COLUMN invoice_no VARCHAR(50);
+SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');

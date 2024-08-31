@@ -184,10 +184,47 @@ export class LACLoanDispatchReport extends BaseHook {
                                 )
                             ) AS total_file_charge,
                             
-                            ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) AS insurance_processing_fees,
-                            ROUND(ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) * 0.09, 2) AS cgst,
-                            ROUND(ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) * 0.09, 2) AS sgst,
-                            
+                            -- ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) AS insurance_processing_fees,
+                            -- ROUND(ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) * 0.09, 2) AS cgst,
+                            -- ROUND(ROUND(CAST(COALESCE(a.extra_info->>'$.sm_amount', '0') AS DECIMAL(10,2)) / 1.18, 2) * 0.09, 2) AS sgst,
+                            ROUND(
+                                CAST(
+                                    COALESCE(
+                                    a.extra_info->>'$.sm_amount',
+                                    a.extra_info->>'$.insurance_amount',
+                                    '0'
+                                    ) AS DECIMAL(10,2)
+                                ) / 1.18,
+                                2
+                                ) AS insurance_processing_fees,
+
+                                ROUND(
+                                ROUND(
+                                    CAST(
+                                    COALESCE(
+                                        a.extra_info->>'$.sm_amount',
+                                        a.extra_info->>'$.insurance_amount',
+                                        '0'
+                                    ) AS DECIMAL(10,2)
+                                    ) / 1.18,
+                                    2
+                                ) * 0.09,
+                                2
+                                ) AS cgst,
+
+                                ROUND(
+                                ROUND(
+                                    CAST(
+                                    COALESCE(
+                                        a.extra_info->>'$.sm_amount',
+                                        a.extra_info->>'$.insurance_amount',
+                                        '0'
+                                    ) AS DECIMAL(10,2)
+                                    ) / 1.18,
+                                    2
+                                ) * 0.09,
+                                2
+                                ) AS sgst,
                             
 
                             ts.cheque_amount,

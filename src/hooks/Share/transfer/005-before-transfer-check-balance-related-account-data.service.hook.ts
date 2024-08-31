@@ -122,6 +122,7 @@ export class CheckMinimumBalanceOfTransferInShareAccountData extends BaseHook {
                 ],
             });
         }
+        // throw new Error('005');
         // if (balance == previousData.data.Amount) {
         //     throw new ValidationException({
         //         Amount: [
