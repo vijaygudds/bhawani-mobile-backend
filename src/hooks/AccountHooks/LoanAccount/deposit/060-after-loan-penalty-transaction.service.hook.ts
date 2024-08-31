@@ -10,6 +10,8 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import { TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
+import { InjectModel } from '@nestjs/sequelize';
+import { AccountTransaction } from 'src/models/AccountTransaction';
 
 @Injectable()
 export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
@@ -19,6 +21,8 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        @InjectModel(AccountTransaction)
+        private transactionModel: typeof AccountTransaction,
     ) {
         super();
     }
@@ -36,7 +40,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         await this._validateData(previousData.data, AccountDepositDataDTO);
         if (!previousData.data.penalty) return previousData;
         console.log('penalty => previousData => ', previousData);
-        await this.accountService.penalty(
+        const penalty = await this.accountService.penalty(
             previousData.data.penalty,
             TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
             previousData.modelInstance,
@@ -48,6 +52,15 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
             previousData.data.transaction_uuid,
         );
         await previousData.modelInstance.reload({ transaction });
+        const trn = await this.transactionModel.findOne({
+            where: { id: penalty },
+            transaction,
+        });
+        if (!previousData.data.Amount) {
+            previousData.data.transaction_id = trn.id;
+            previousData.data.transaction_uuid = trn.uuid;
+        }
+
         return previousData;
     }
 }

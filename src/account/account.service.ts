@@ -468,7 +468,8 @@ export class AccountService {
         await trans.addCreditAccount(creditAccount.AccountNumber, amount);
         console.log('narration =>', narration);
         console.log('debit Account =>', debitAccount);
-        await trans.execute();
+
+        return await trans.execute();
     }
     public async lockAccount(
         account_id: number,

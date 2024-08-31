@@ -48,6 +48,7 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
         if (!previousData.files || previousData.files.length == 0)
             return previousData;
         console.log('previousData', previousData.files);
+        console.log('previousData.data.Amount  ', previousData.data.Amount);
         console.log(
             'after 90 update images  ',
             previousData.data.transaction_id,
@@ -76,7 +77,7 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
                 await tr.save({ transaction });
             }
         }
-
+        // throw new Error('Could not');
         return previousData;
     }
 }
