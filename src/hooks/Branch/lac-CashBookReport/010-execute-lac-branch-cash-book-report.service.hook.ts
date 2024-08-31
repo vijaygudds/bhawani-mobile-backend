@@ -21,7 +21,7 @@ export class LACBranchCASHBookReport extends BaseHook {
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'];
-        const branch_id = previousData.fetchOptions['branch_id'].id;
+        const branch_id = previousData.fetchOptions['branch_id'];
 
         console.log(`Executing`, branch_id);
         const conditions = [];
