@@ -53,40 +53,35 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         // console.log('previousData-General-GSTdeposit  031 file=> ');
         // console.log('previousData.files==>  ', previousData.files);
 
-        if (
-            !previousData.data.gstEntry &&
-            previousData.data.staff === undefined
-        ) {
-            if (!previousData.files || previousData.files.length == 0)
-                return previousData;
-            console.log('previousData', previousData.files);
-            console.log(
-                'after 90 update images  ',
-                previousData.data.transaction_id,
-            );
-            console.log(
-                'after 90 update images  ',
-                previousData.data.transaction_uuid,
-            );
+        if (!previousData.files || previousData.files.length == 0)
+            return previousData;
+        console.log('previousData', previousData.files);
+        console.log(
+            'after 90 update images  ',
+            previousData.data.transaction_id,
+        );
+        console.log(
+            'after 90 update images  ',
+            previousData.data.transaction_uuid,
+        );
 
-            const trModel = await this.transactionModel.findAll({
-                where: {
-                    uuid: previousData.data.transaction_uuid,
-                },
-                transaction,
-            });
-            console.log('trModel', trModel);
-            const receiptImagePath = await this.fileService.uploadFile(
-                `uploads/AccountTransaction/${previousData.data.transaction_id}`,
-                'deposit_receipt',
-                previousData.files[0],
-            );
-            console.log('files Path', receiptImagePath);
-            if (trModel.length > 0) {
-                for (const tr of trModel) {
-                    tr.receipt_image = receiptImagePath;
-                    await tr.save({ transaction });
-                }
+        const trModel = await this.transactionModel.findAll({
+            where: {
+                uuid: previousData.data.transaction_uuid,
+            },
+            transaction,
+        });
+        console.log('trModel', trModel);
+        const receiptImagePath = await this.fileService.uploadFile(
+            `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+            'deposit_receipt',
+            previousData.files[0],
+        );
+        console.log('files Path', receiptImagePath);
+        if (trModel.length > 0) {
+            for (const tr of trModel) {
+                tr.receipt_image = receiptImagePath;
+                await tr.save({ transaction });
             }
         }
         // throw new Error('image file not found');

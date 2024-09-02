@@ -132,6 +132,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 'previousData.data.gstEntry 12313 ===  ',
                 previousData.data.gstEntry,
             );
+            previousData.data.transaction_uuid = gstTrans.uuid;
             previousData.data.transaction_id = await gstTrans.execute();
         }
 

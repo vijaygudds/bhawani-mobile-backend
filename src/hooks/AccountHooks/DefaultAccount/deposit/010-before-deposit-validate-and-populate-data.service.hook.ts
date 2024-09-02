@@ -97,8 +97,8 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
                 creditAccount.AccountNumber,
                 previousData.data.Amount,
             );
-
-            await trans.execute();
+            previousData.data.transaction_uuid = trans.uuid;
+            previousData.data.transaction_id = await trans.execute();
         }
         // throw new Error('file 010');
         return previousData;

@@ -54,7 +54,7 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             previousData.data.transaction_id,
         );
         console.log(
-            'after 90 update images  ',
+            'after 90 update imagescfffff  ',
             previousData.data.transaction_uuid,
         );
 

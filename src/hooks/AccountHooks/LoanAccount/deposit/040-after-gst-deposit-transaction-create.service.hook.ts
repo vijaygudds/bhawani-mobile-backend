@@ -184,6 +184,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             );
 
             gstTrans.setInvoiceNumber(newInvoiceNo, true);
+            previousData.data.transaction_uuid = gstTrans.uuid;
             previousData.data.transaction_id = await gstTrans.execute();
 
             if (currentBranch.id != accountBranch.id) {
@@ -209,6 +210,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                         previousData.modelInstance.id,
                         previousData.data.transaction_reference_type,
                         previousData.data.transaction_reference,
+                        previousData.data.transaction_uuid,
                     );
                 if (previousData.data.debit_account) {
                     await tranDivision.addDebitAccount(
@@ -260,6 +262,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                         previousData.modelInstance.id,
                         previousData.data.transaction_reference_type,
                         previousData.data.transaction_reference,
+                        previousData.data.transaction_uuid,
                     );
 
                 const currentBranchDeviationAccountNumber = `${currentBranch.Code} BRANCH & DIVISIONS FOR ${accountBranch.Code}`;
@@ -305,6 +308,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.modelInstance.id,
                     previousData.data.transaction_reference_type,
                     previousData.data.transaction_reference,
+                    previousData.data.transaction_uuid,
                 );
 
                 if (previousData.data.debit_account) {
