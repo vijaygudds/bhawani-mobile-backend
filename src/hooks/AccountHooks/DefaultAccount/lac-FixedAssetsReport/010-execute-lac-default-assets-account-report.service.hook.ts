@@ -91,20 +91,19 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                         WHEN tr.created_at BETWEEN '${octStartDate}' AND '${financialYearEndDate}' AND tr.transaction_type_id NOT IN (15) 
                         THEN (tr.amountDr - tr.amountCr) 
                         ELSE 0 
-                    END)  AS wdv_half_rate,
-                    SUM(CASE 
-                            WHEN tr.created_at BETWEEN '${octStartDate}' AND '${financialYearEndDate}' AND t.is_sale_invoice = 1 
-                            THEN tr.amountCr 
-                            ELSE 0 
-                        END) AS sale
+                    END)  AS wdv_half_rate
+                    -- SUM(CASE 
+                    --         WHEN tr.created_at BETWEEN '${octStartDate}' AND '${financialYearEndDate}' AND t.is_sale_invoice = 1 
+                    --         THEN tr.amountCr 
+                    --         ELSE 0 
+                    --     END) AS sale
                 FROM 
                     accounts AS a
                 LEFT JOIN 
                     branches b ON b.id = a.branch_id
                 LEFT JOIN 
                     transaction_row tr ON a.id = tr.account_id
-                LEFT JOIN
-                    transactions t ON tr.transaction_id = t.id    
+                    
                     
                 WHERE 
                     a.account_type = 'Default'
@@ -124,7 +123,7 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                     applicable_full_rate,
                     applicable_half_rate,
                     OP_wdv,
-                    sale,
+                    0 As sale,
                     purchase_full_rate,
                     purchase_half_rate,
                     (OP_wdv + wdv_full_rate_Dr - wdv_full_rate_Cr) AS wdv_full_rate,
@@ -134,7 +133,6 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                     ROUND((wdv_half_rate * applicable_half_rate / 100)) AS dep_half_rate
                 FROM 
                     BaseData
-                    LEFT JOIN transactions t ON t.id = tr.transaction_id
             )
             SELECT 
                 *,
