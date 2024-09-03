@@ -15,14 +15,20 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
         console.log('previousData', previousData.fetchOptions);
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'];
-        const agent_id = previousData.fetchOptions['agent_id'];
         const branch_id = previousData.fetchOptions['branch_id'];
         const minSelfBusiness =
             previousData.fetchOptions['minSelfBusiness'] || 5000;
         const minTeamBusiness =
             previousData.fetchOptions['minTeamBusiness'] || 5000;
 
-        const agentCondition = agent_id ? `AND ag.id = ${agent_id}` : '';
+        const agent_id = previousData.fetchOptions['agent_id'];
+        const sponsor_id = previousData.fetchOptions['sponsor_id'];
+        let agentCondition = '';
+        if (agent_id) {
+            agentCondition = `AND ag.id = ${agent_id}`;
+        } else if (sponsor_id) {
+            agentCondition = `AND ag.sponsor_id = ${sponsor_id}`;
+        }
         const branchCondition = branch_id
             ? `AND EXISTS (SELECT 1 FROM accounts a WHERE a.agent_id = ag.id AND a.branch_id = ${branch_id})`
             : '';
@@ -122,6 +128,7 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
                 ag.id,
                 ag.AccountNumber,
                 ag.code_no,
+                ag.created_at,
                 (SELECT name FROM cadres WHERE cadres.id = ag.cadre_id) AS cadre_name,
                 (SELECT name FROM cadres WHERE cadres.id = (SELECT nextcadre_id FROM cadres WHERE cadres.id = ag.cadre_id)) AS next_cadre,
                 (SELECT name FROM members WHERE members.id = ag.member_id) AS member_name,

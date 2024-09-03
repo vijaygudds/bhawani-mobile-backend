@@ -36,6 +36,8 @@ export class LACTDSEntryReport extends BaseHook {
                 SELECT 
                     b.name AS branch,
                     ag.code_no,
+                    at.agent_id,
+                    at.account_id,
                     m.name AS member_name,
                     s.name AS supplier_name,
                     s.pan_no AS supplier_pan,
