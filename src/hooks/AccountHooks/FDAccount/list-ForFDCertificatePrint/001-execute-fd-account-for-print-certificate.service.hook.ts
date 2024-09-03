@@ -17,7 +17,7 @@ import JointMember from 'src/models/JointMember';
 @Injectable()
 export class FDAccountCertificateForPrint extends BaseHook {
     constructor(
-        @InjectModel(FDAccount) private accountModel: typeof FDAccount,
+        @InjectModel(Account) private accountModel: typeof Account,
         @InjectModel(Member) private memberModel: typeof Member,
         @InjectModel(JointMember) private joinMemberModel: typeof JointMember,
         private accountService: AccountService,
@@ -79,6 +79,7 @@ export class FDAccountCertificateForPrint extends BaseHook {
             ],
             where: {
                 id: accountId,
+                Group: 'FixedAndMis',
             },
         });
         let jointMemberArray = {};
