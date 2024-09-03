@@ -327,7 +327,7 @@ export class AccountService {
             user.id,
             false,
             transaction,
-            user.id,
+            creditAccount.id,
         );
 
         await trans.addDebitAccount(debitAccount.AccountNumber, amount);
@@ -416,7 +416,7 @@ export class AccountService {
             user.id,
             false,
             transaction,
-            user.id,
+            creditAccount.id,
         );
 
         await trans.addDebitAccount(debitAccount.AccountNumber, amount);

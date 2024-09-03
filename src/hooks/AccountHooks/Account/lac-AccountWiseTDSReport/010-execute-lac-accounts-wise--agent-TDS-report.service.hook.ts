@@ -62,9 +62,7 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
             const conditions = [];
 
             if (agent_id) {
-                conditions.push(`
-                    (a.agent_id = ${agent_id} OR sponsor.id = ${agent_id})
-                `);
+                conditions.push(`a.agent_id = ${agent_id}`);
             }
 
             if (from_date && to_date) {
@@ -100,7 +98,6 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
                     agent_tds AS at
                 JOIN accounts AS a ON a.id = at.related_account_id
                 JOIN agents AS ag ON ag.id = a.agent_id
-                LEFT JOIN agents AS sponsor ON sponsor.id = ag.sponsor_id
                 JOIN members AS am ON am.id = ag.member_id
                 JOIN members AS accm ON accm.id = a.member_id
                 JOIN branches AS b ON b.id = a.branch_id
