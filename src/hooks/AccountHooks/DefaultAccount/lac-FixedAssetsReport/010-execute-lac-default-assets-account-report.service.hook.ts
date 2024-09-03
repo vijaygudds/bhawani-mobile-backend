@@ -18,6 +18,8 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
         try {
             const branch_id = previousData.fetchOptions['branch_id'];
+            const fixed_assets_type =
+                previousData.fetchOptions['fixed_assets_type'];
             // const from_date = previousData.fetchOptions['from_date'];
             const to_date =
                 new MyDate(previousData.fetchOptions['to_date']).toString() +
@@ -42,12 +44,31 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
             const previousFinancialYearEndDate =
                 new MyDate(financialYearStartDate).addDays(-1).toString() +
                 ' 23:59:59';
+            let assets_type: string[] = [];
 
             // throw new Error('vljsdflkjfl');
             const conditions = [];
             if (branch_id) {
                 conditions.push(`a.branch_id = ${branch_id}`);
             }
+
+            if (fixed_assets_type !== 'All') {
+                // assets_type = [
+                //     'All',
+                //     'Fixed Assets',
+                //     'plant & machionary',
+                //     'computer & printer',
+                //     'furniture & fix',
+                // ];
+                assets_type = [fixed_assets_type];
+            }
+
+            if (assets_type.length > 0) {
+                conditions.push(
+                    `a.SchemeGroup IN ('${assets_type.join(',')}')`,
+                );
+            }
+
             const conditionString = conditions.length
                 ? `AND ${conditions.join(' AND ')}`
                 : '';
@@ -110,6 +131,7 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                     
                 WHERE 
                     a.account_type = 'Default'
+                    AND a.branch_id != 7
                     AND a.ActiveStatus = TRUE
                     AND a.scheme_json->'$.isDepriciable' = 1
                     ${conditionString}
