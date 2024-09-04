@@ -6,7 +6,13 @@ import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { MyDate } from 'src/helper/my-date';
 import { TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
-
+interface ReportRow {
+    DailyMonthlyDeposit: number;
+    total_deposit: number;
+    total_due_till_date: number;
+    due_amount: number;
+    // Add other fields if necessary
+}
 @Injectable()
 export class LACDDSAccountEmiDueListReport extends BaseHook {
     constructor(private sequelize: Sequelize) {
@@ -54,9 +60,10 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                     a.created_at,
                     (SELECT MAX(tr.created_at) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) AS last_transaction_date,
                     m.name AS member_name,
+                    m.member_no,
                     m.FatherName,
                     m.PhoneNos,
-                    -- m.CurrentAddress,
+                    m.CurrentAddress,
                     -- m.landmark,
                     a.Amount AS DailyMonthlyDeposit,
                     (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) AS total_deposit,
@@ -83,14 +90,41 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
             // HAVING
             //     ${reportCondition}
 
-            const data = await this.sequelize.query(sql, {
+            // const data = await this.sequelize.query(sql, {
+            //     type: QueryTypes.SELECT,
+            // });
+            const data: ReportRow[] = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
+
+            // Calculate total sums
+            const totalSums = data.reduce(
+                (acc, row) => {
+                    acc.totalDailyMonthlyDeposit +=
+                        row.DailyMonthlyDeposit || 0;
+                    acc.totalDeposit += row.total_deposit || 0;
+                    acc.totalDueTillDate += row.total_due_till_date || 0;
+                    acc.totalDueAmount += row.due_amount || 0;
+                    return acc;
+                },
+                {
+                    totalDailyMonthlyDeposit: 0,
+                    totalDeposit: 0,
+                    totalDueTillDate: 0,
+                    totalDueAmount: 0,
+                },
+            );
 
             return {
                 count: data.length,
                 rows: data,
+                totals: totalSums,
             };
+
+            // return {
+            //     count: data.length,
+            //     rows: data,
+            // };
         } catch (error) {
             console.error('Error executing report:', error.message);
             throw error;
