@@ -41,6 +41,7 @@ export class CreateForCloseTransactionOnLoanAccount extends BaseHook {
             previousData.user,
             transaction,
         );
+        await previousData.modelInstance.reload({ transaction });
         return previousData;
     }
 }
