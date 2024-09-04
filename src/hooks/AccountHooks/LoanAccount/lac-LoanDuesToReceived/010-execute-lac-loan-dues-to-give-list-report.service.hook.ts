@@ -144,10 +144,29 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
                     repayment_mode,
                 },
             });
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: {
+                    dealer_id,
+                    from_date,
+                    to_date,
+                    status,
+                    repayment_mode,
+                },
+            });
 
             return {
                 count: data.length,
                 rows: data,
+                totals: totals[0], // return the calculated sums
             };
         } catch (error) {
             console.error('Error executing report:', error.message);

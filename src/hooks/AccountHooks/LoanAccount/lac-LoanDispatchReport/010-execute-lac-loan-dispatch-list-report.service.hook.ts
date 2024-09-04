@@ -8,7 +8,17 @@ import { InjectModel } from '@nestjs/sequelize';
 import { BhawaniConfig } from 'src/models/BhawaniConfig';
 import AccountDocuments from 'src/models/AccountDocuments';
 import Document from 'src/models/Document';
+interface ReportRow {
+    loan_amount: number;
+    pre_interest_amount: number;
+    total_file_charge: number;
+    insurance_processing_fees: number;
+    cheque_amount: number;
+    emi_amount: number;
+    total: number;
 
+    // Add other fields if necessary
+}
 @Injectable()
 export class LACLoanDispatchReport extends BaseHook {
     constructor(
@@ -258,11 +268,44 @@ export class LACLoanDispatchReport extends BaseHook {
                             }
                     `;
 
-            const data = await this.sequelize.query(sql, {
+            // const data = await this.sequelize.query(sql, {
+            //     type: QueryTypes.SELECT,
+            //     replacements: { dealer_id, from_date, to_date },
+            // });
+            const data: ReportRow[] = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
-                replacements: { dealer_id, from_date, to_date },
             });
 
+            // Calculate total sums
+            const totalSums = data.reduce(
+                (acc, row) => {
+                    acc.loan_amount += Number(row.loan_amount) || 0;
+                    // acc.pre_interest_amount +=
+                    //     Number(row.pre_interest_amount) || 0;
+                    acc.total_file_charge += Number(row.total_file_charge) || 0;
+                    acc.insurance_processing_fees +=
+                        Number(row.insurance_processing_fees) || 0;
+                    acc.cheque_amount += Number(row.cheque_amount) || 0;
+                    acc.emi_amount += Number(row.emi_amount) || 0;
+                    acc.total += Number(row.total) || 0;
+                    return acc;
+                },
+                {
+                    loan_amount: 0,
+                    // pre_interest_amount: 0,
+                    total_file_charge: 0,
+                    insurance_processing_fees: 0,
+                    cheque_amount: 0,
+                    emi_amount: 0,
+                    total: 0,
+                },
+            );
+
+            return {
+                count: data.length,
+                rows: data,
+                totals: totalSums,
+            };
             return {
                 count: data.length,
                 rows: data,

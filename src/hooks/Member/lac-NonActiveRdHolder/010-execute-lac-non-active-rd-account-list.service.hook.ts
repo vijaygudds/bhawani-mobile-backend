@@ -9,7 +9,10 @@ import { InjectModel } from '@nestjs/sequelize';
 import { AccountService } from 'src/account/account.service';
 import RDAccount from 'src/models/Accounts/RD/RDAccount';
 import { Member } from 'src/models/Member';
-
+interface ReportRow {
+    sum_inactive_rd_account_amount: number;
+    // Add other fields if necessary
+}
 @Injectable()
 export class LACDepositDuesToGiveAddSums extends BaseHook {
     constructor(
@@ -55,14 +58,29 @@ export class LACDepositDuesToGiveAddSums extends BaseHook {
             OFFSET ${offset}    
             `;
 
-        const data = await this.sequelize.query(sql, {
+        // const data = await this.sequelize.query(sql, {
+        //     type: QueryTypes.SELECT,
+        //     transaction, // Ensure the transaction is passed to maintain atomicity
+        // });
+        const data: ReportRow[] = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
-            transaction, // Ensure the transaction is passed to maintain atomicity
         });
+        // Calculate total sums
+        const totalSums = data.reduce(
+            (acc, row) => {
+                acc.sum_inactive_rd_account_amount +=
+                    Number(row.sum_inactive_rd_account_amount) || 0;
+                return acc;
+            },
+            {
+                sum_inactive_rd_account_amount: 0,
+            },
+        );
 
         return {
             count: data.length,
             rows: data,
+            totals: totalSums,
         };
 
         return previousData;
