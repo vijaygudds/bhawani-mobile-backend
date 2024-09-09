@@ -8,6 +8,7 @@ import Account from 'src/models/Account';
 import { InjectModel } from '@nestjs/sequelize';
 import { BhawaniQnatkService } from '../../../../bhawani-qnatk.service';
 import { AccountService } from 'src/account/account.service';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class LACDepositDuesToGiveAddSums extends BaseHook {
@@ -29,23 +30,21 @@ export class LACDepositDuesToGiveAddSums extends BaseHook {
         //     previousData.rows,
         // );
         // const accountData = previousData.rows.map((account) => account.dataValues;
-        // console.log(
-        //     'previousData after',
-        //     previousData.rows.map((account) => account.dataValues),
-        // );
-
+        // const maturity_date = new MyDate(
+        //     (previousData.fetchOptions.where as any).maturity_date,
+        // ).addDays;
         console.log('previousData.fetchOptions.where', previousData);
         for (const account of previousData.rows) {
             account.dataValues['paidPremium'] =
                 await this.accountService.getPaidPremiumsCount(
                     account,
-                    (previousData.fetchOptions.where as any).maturity_date.$lte,
+                    (previousData.fetchOptions.where as any).maturity_date.$lt,
                     transaction,
                 );
             account.dataValues['duePremium'] =
                 await this.accountService.getDuePremiumsCount(
                     account,
-                    (previousData.fetchOptions.where as any).maturity_date.$lte,
+                    (previousData.fetchOptions.where as any).maturity_date.$lt,
                 );
             const loanAgainstAccounts = await this.accountModel.findAll({
                 where: {

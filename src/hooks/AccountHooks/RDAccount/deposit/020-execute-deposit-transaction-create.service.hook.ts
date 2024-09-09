@@ -40,7 +40,6 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
             previousData.data.Amount,
         );
 
-        await this.validateData(previousData.data, AccountDepositDataDTO);
         let narration = previousData.data.narration;
         if (!narration)
             narration =
@@ -79,7 +78,7 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
         );
 
         previousData.data.transaction_uuid = trans.uuid;
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
         await previousData.modelInstance.reload({ transaction });
         return previousData;
     }

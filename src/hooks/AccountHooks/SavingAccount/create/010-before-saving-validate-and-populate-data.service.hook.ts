@@ -36,7 +36,7 @@ export class ValidateSavingAccountData extends BaseHook {
                 transaction,
             );
         console.log('previousData for saving => ', previousData);
-        const accountDataDto = await this.validateData(
+        const accountDataDto = await this._validateData(
             previousData.data,
             SavingAccountCreateDataDTO,
         );

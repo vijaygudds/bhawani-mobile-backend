@@ -13,7 +13,8 @@ export class ExecuteStaffEditHook extends BaseHook {
         extraInfo: any,
         passedExtraData: Record<string, any> | undefined,
     ): Promise<any> {
-        previousData.modelInstance.name = previousData.data.record.name;
+        console.log('Executing ', previousData.data);
+        previousData.modelInstance.name = previousData.data.name;
         await previousData.modelInstance.save({ transaction });
         return previousData;
     }

@@ -22,7 +22,7 @@ export class CheckExistingCircularImageOnDocument extends BaseHook {
         previousData: BeforeHookParamsWithFiles<any>,
         transaction: Transaction,
     ): Promise<BeforeHookParamsWithFiles<any>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         console.log('delete previous', previousData.data);
         const circular = await this.circularModel.findOne({
             where: {

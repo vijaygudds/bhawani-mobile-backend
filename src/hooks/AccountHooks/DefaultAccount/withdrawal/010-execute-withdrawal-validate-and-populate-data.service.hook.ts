@@ -38,7 +38,7 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         >
     > {
         console.log('previousData-bank-withdrawl => ', previousData.data);
-        await this.validateData(
+        await this._validateData(
             previousData.data,
             DefaultAccountWithDrawalDataDTO,
         );

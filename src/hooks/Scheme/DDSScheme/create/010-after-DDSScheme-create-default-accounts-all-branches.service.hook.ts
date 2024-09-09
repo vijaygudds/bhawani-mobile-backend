@@ -36,7 +36,7 @@ export class CreateDefaultAccountOnDDSSchemeCreate extends BaseHook {
         console.log('entrt in Scheme Default AccountHopojsdfdfjlfsjfls');
         // previousData.data.member_no =
         // await this.memberService.generateNextMemberNumber();
-        // this.validateData(previousData.data, CreateMemberDTO);
+        // this._validateData(previousData.data, CreateMemberDTO);
         try {
             const branches = await this.branchModel.findAll({ transaction });
             console.log('entrt in Scheme Default Account Creatre');

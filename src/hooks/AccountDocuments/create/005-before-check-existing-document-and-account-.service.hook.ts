@@ -22,7 +22,7 @@ export class CheckExistingDocumentOnAccount extends BaseHook {
         previousData: BeforeHookParamsWithFiles<AccountDocumentsDataDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParamsWithFiles<AccountDocumentsDataDTO>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         const existing_documentAndOnAccount = await this.documentModel.findOne({
             where: {
                 [previousData.data.id_field]: previousData.data.id_value,

@@ -1539,3 +1539,60 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
 -- -- Drop the temporary table
 -- DROP TEMPORARY TABLE temp_account_balances;
+
+
+-- SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
+
+
+ALTER TABLE transactions ADD COLUMN receipt_image VARCHAR(255);
+
+UPDATE transaction_row tr
+JOIN transactions t ON tr.transaction_id = t.id
+SET tr.reference_account_id = t.reference_id WHERE tr.reference_account_id is null;
+
+CREATE TABLE transaction_gst_inward (
+  id INT NOT NULL AUTO_INCREMENT,
+  transaction_type_id INT,
+  transaction_id INT,
+  transaction_row_id INT,
+  account_id INT,
+  supplier_id INT,
+  taxable_amount DECIMAL(20, 3) DEFAULT 0,
+  cgst DECIMAL(20, 3) DEFAULT 0,
+  sgst DECIMAL(20, 3) DEFAULT 0,
+  igst DECIMAL(20, 3) DEFAULT 0,
+  total_gst DECIMAL(20, 3) DEFAULT 0,
+  total_amount DECIMAL(20, 3) DEFAULT 0,
+  transaction_created_at DATETIME,
+  branch_id INT,
+  scheme_id INT,
+  balance_sheet_id INT,
+  invoice_no INT,
+  Narration TEXT,
+  status VARCHAR(10),
+  tax_rate VARCHAR(10),
+  created_at DATETIME,
+  updated_at DATETIME,
+  allow_date DATETIME,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+WITH CTE AS (
+    SELECT
+        t.id,
+        ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num
+    FROM transactions t
+    WHERE t.id > 3756913 AND t.branch_id = 5
+)
+UPDATE transactions t
+JOIN CTE ON t.id = CTE.id
+JOIN transaction_row tr ON tr.transaction_id = t.id
+SET t.voucher_no = 28518 + CTE.row_num - 1,
+    tr.voucher_no = 28518 + CTE.row_num - 1
+WHERE t.branch_id = 5;
+
+ALTER TABLE `accounts` CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
+
+SET sql_mode = REPLACE ( @@sql_mode, 'NO_ZERO_DATE', '' );
+ALTER TABLE transactions MODIFY COLUMN invoice_no VARCHAR(50);
+SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');

@@ -12,6 +12,8 @@ import { Op, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
+import { AccountArn } from 'aws-sdk/clients/organizations';
+import { AccountDepositDataDTO } from '../../account-deposit.dto';
 
 @Injectable()
 export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook {
@@ -29,12 +31,22 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
     }
 
     async execute(
-        previousData: BeforeActionExecuteParams<LoanAccount, any, UserDTO>,
+        previousData: BeforeActionExecuteParams<
+            LoanAccount,
+            AccountDepositDataDTO,
+            UserDTO
+        >,
         transaction: Transaction,
     ) {
-        console.log(
-            'previousData.modelInstance.is_given_for_legal_process',
-            previousData.modelInstance.is_given_for_legal_process,
+        console.log('previousData.debit account', previousData.data);
+        if (typeof previousData.data.debit_account === 'string') {
+            previousData.data.debit_account = JSON.parse(
+                previousData.data.debit_account,
+            );
+        }
+        previousData.data = await this._validateData(
+            previousData.data,
+            AccountDepositDataDTO,
         );
         if (previousData.modelInstance.is_given_for_legal_process == true) {
             throw new ValidationException({

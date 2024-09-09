@@ -106,7 +106,13 @@ export class ExecuteAccountStatementHook extends BaseHook {
                 {
                     model: AccountTransaction,
                     as: 'transaction',
-                    attributes: ['id', 'invoice_no', 'narration', 'voucher_no'],
+                    attributes: [
+                        'id',
+                        'invoice_no',
+                        'narration',
+                        'voucher_no',
+                        'receipt_image',
+                    ],
                 },
             ],
             where: {

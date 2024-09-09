@@ -48,6 +48,7 @@ export class LACMatureAccountWithCRBalance extends BaseHook {
         const sql = `
             SELECT
                 a.AccountNumber,
+                sl.AccountNumber AS loan_against_deposit,
                 a.ActiveStatus,
                 a.scheme_type,
                 a.maturity_date,
@@ -67,6 +68,7 @@ export class LACMatureAccountWithCRBalance extends BaseHook {
                 accounts AS a
             LEFT JOIN agents ag ON ag.id = a.agent_id
             LEFT JOIN members m ON m.id = a.member_id
+            LEFT JOIN accounts sl ON sl.id = a.LoanAgainstAccount_id
             WHERE
             ${accountConditions}
             AND a.DefaultAC = FALSE

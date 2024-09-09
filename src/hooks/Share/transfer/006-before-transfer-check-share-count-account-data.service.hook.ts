@@ -100,6 +100,7 @@ export class CheckShareCountOfTransferInShareAccountData extends BaseHook {
         //     });
         // }
         console.log('Count Share Ok ');
+        throw new Error('006 ');
         return previousData;
         // transactions: accountTransactions,
     }

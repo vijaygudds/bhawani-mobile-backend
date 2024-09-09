@@ -23,7 +23,7 @@ export class CheckMemberExistingAgent extends BaseHook {
         previousData: BeforeHookParams<AgentCreateDataDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParams<AgentCreateDataDTO>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         console.log('data-member-id==<> ', previousData.data.member_id);
         const member_existing_agent = await this.agentModel.findOne({
             where: {

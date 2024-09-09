@@ -38,7 +38,7 @@ export class ValidateSMAccountData extends BaseHook {
                 transaction,
             );
 
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             CurrentAccountCreateDataDTO,
         );

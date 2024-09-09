@@ -34,7 +34,7 @@ export class UpdateAgentInTableOnDDSAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<DDSAccount, DDSAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, DDSAccountCreateDataDTO);
+        await this._validateData(previousData.data, DDSAccountCreateDataDTO);
         // const agent = previousData.data.agent_id;
 
         const crpb = previousData.modelInstance.scheme_json.CRPB as number;

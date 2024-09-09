@@ -20,7 +20,7 @@ export class ValidateSMAccountData extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         previousData.data.code_no =
             await this.agnetCadreService.generateNextAgentCode();
-        const data = await this.validateData(
+        const data = await this._validateData(
             previousData.data,
             AgentCreateDataDTO,
         );

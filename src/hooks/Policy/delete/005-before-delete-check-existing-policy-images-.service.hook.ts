@@ -21,7 +21,7 @@ export class CheckExistingPolicyImageOnDocument extends BaseHook {
         previousData: BeforeHookParamsWithFiles<any>,
         transaction: Transaction,
     ): Promise<BeforeHookParamsWithFiles<any>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         console.log('delete previous', previousData.data);
         const policy = await this.policyModel.findOne({
             where: {

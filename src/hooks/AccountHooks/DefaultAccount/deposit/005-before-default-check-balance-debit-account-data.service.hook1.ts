@@ -12,6 +12,7 @@ import { Op, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
+import { DefaultAccountDepositDataDTO } from './default-account-deposit.dto';
 
 @Injectable()
 export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseHook {
@@ -29,12 +30,20 @@ export class CheckMinimumBalanceOfDebitAccountInDefaultAccountData extends BaseH
     }
 
     async execute(
-        previousData: BeforeActionExecuteParams<DefaultAccount, any, UserDTO>,
+        previousData: BeforeActionExecuteParams<
+            DefaultAccount,
+            DefaultAccountDepositDataDTO,
+            UserDTO
+        >,
         transaction: Transaction,
     ) {
+        console.log('005 files before ===>  ', previousData);
+
+        console.log('005 files after ===>  ', previousData.data);
         // if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
         //     return previousData;
         // }
+        // throw new Error('lkjdslf');
         const debit_account = await this.accountModel.findOne({
             where: {
                 id: previousData.modelInstance.id,

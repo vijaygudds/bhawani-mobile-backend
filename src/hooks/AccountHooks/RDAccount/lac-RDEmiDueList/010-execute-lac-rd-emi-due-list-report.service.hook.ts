@@ -5,7 +5,11 @@ import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { MyDate } from 'src/helper/my-date';
-
+interface ReportRow {
+    premium_amount: number;
+    total_amount: number;
+    // Add other fields if necessary
+}
 @Injectable()
 export class LACRDAccountEmiDueListReport extends BaseHook {
     constructor(private sequelize: Sequelize) {
@@ -54,8 +58,10 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                     a.AccountNumber,
                     a.created_at,
                     m.name AS member_name,
+                    m.member_no,
                     m.FatherName,
                     m.PhoneNos,
+                    m.CurrentAddress,
                     am.name AS Agent,
                     ag.code_no AS agent_code,
                     am.PhoneNos AS agent_phone,
@@ -68,12 +74,17 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                         AND tr.amountCr > 0 
                         AND tr.transaction_type_id IN ('${transactionType}') 
                     ) AS last_transaction_date,
-                    (SELECT p1.Amount 
+                    -- (SELECT p1.Amount 
+                    --     FROM premiums p1 
+                    --     WHERE p1.account_id = a.id 
+                    --     ORDER BY p1.id DESC LIMIT 1
+                    -- ) AS premium_amount,
+                    CAST((SELECT p1.Amount 
                         FROM premiums p1 
                         WHERE p1.account_id = a.id 
                         ORDER BY p1.id DESC LIMIT 1
-                    ) AS premium_amount,
-                    SUM(CASE WHEN p.DueDate <= '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN p.Amount ELSE 0 END) AS total
+                    ) AS DECIMAL(10, 2)) AS premium_amount,
+                    SUM(CASE WHEN p.DueDate <= '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN p.Amount ELSE 0 END) AS total_amount
                 FROM 
                     accounts a
                 LEFT JOIN premiums p ON a.id = p.account_id
@@ -85,14 +96,35 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                 HAVING ${reportCondition} AND due_premium_count > 0
             `;
 
-            const data = await this.sequelize.query(sql, {
+            // const data = await this.sequelize.query(sql, {
+            //     type: QueryTypes.SELECT,
+            // });
+            const data: ReportRow[] = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
+
+            // Calculate total sums
+            const totalSums = data.reduce(
+                (acc, row) => {
+                    acc.premium_amount += Number(row.premium_amount) || 0;
+                    acc.total += Number(row.total_amount) || 0;
+                    return acc;
+                },
+                {
+                    premium_amount: 0,
+                    total: 0,
+                },
+            );
 
             return {
                 count: data.length,
                 rows: data,
+                totals: totalSums,
             };
+            // return {
+            //     count: data.length,
+            //     rows: data,
+            // };
         } catch (error) {
             console.error('Error executing report:', error.message);
             throw error;

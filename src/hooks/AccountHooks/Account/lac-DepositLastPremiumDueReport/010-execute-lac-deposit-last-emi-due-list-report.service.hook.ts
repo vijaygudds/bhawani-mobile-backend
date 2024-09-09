@@ -4,7 +4,11 @@ import { QueryTypes } from 'sequelize';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
-
+interface ReportRow {
+    premium_amount: number;
+    total_due_amount: number;
+    // Add other fields if necessary
+}
 @Injectable()
 export class LACDepositAccountLastEmiDueListReport extends BaseHook {
     constructor(private sequelize: Sequelize) {
@@ -52,6 +56,7 @@ export class LACDepositAccountLastEmiDueListReport extends BaseHook {
                     m.name AS member_name,
                     m.FatherName,
                     m.PhoneNos,
+                    m.CurrentAddress,
                     am.name AS Agent,
                     ag.code_no AS agent_code,
                     am.PhoneNos AS agent_phone,
@@ -104,13 +109,30 @@ export class LACDepositAccountLastEmiDueListReport extends BaseHook {
                 HAVING last_emi_date BETWEEN '${from_date}' AND '${to_date}'
             `;
 
-            const data = await this.sequelize.query(sql, {
+            // const data = await this.sequelize.query(sql, {
+            //     type: QueryTypes.SELECT,
+            // });
+            const data: ReportRow[] = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
+
+            // Calculate total sums
+            const totalSums = data.reduce(
+                (acc, row) => {
+                    acc.premium_amount += Number(row.premium_amount) || 0;
+                    acc.total_due_amount += Number(row.total_due_amount) || 0;
+                    return acc;
+                },
+                {
+                    premium_amount: 0,
+                    total_due_amount: 0,
+                },
+            );
 
             return {
                 count: data.length,
                 rows: data,
+                totals: totalSums,
             };
         } catch (error) {
             console.error('Error executing report:', error.message);

@@ -36,12 +36,15 @@ export class LACTDSEntryReport extends BaseHook {
                 SELECT 
                     b.name AS branch,
                     ag.code_no,
+                    at.agent_id,
+                    at.account_id,
                     m.name AS member_name,
                     s.name AS supplier_name,
                     s.pan_no AS supplier_pan,
                     at_acc_m.name AS saving_name,
                     at_acc_m.PanNO AS saving_pan,
                     at_acc.pan_no AS ledger_pan,
+                    acc_branch.name AS account_branch,
                     at_acc.AccountNumber AS ledger_AccountNumber,
                     m.PanNo AS pan_no,
                     SUM(CASE WHEN at.created_at BETWEEN '${from_date}' AND '${to_date}' THEN at.total_commission ELSE 0 END) AS total_commission,
@@ -50,6 +53,7 @@ export class LACTDSEntryReport extends BaseHook {
                     agent_tds AS at
                 LEFT JOIN agents ag ON ag.id = at.agent_id
                 LEFT JOIN accounts at_acc ON at_acc.id = at.account_id
+                LEFT JOIN branches acc_branch ON acc_branch.id = at_acc.branch_id
                 LEFT JOIN members at_acc_m ON at_acc_m.id = at_acc.member_id
                 LEFT JOIN supplier s ON s.id = at_acc.related_type_id
                 LEFT JOIN accounts a ON a.id = ag.account_id
@@ -59,6 +63,8 @@ export class LACTDSEntryReport extends BaseHook {
                     at.created_at BETWEEN '${from_date}' AND '${to_date}'
                 GROUP BY 
                     at.agent_id, at.account_id
+                ORDER BY 
+                    at_acc.pan_no,m.PanNo DESC  
             `;
 
             const data = await this.sequelize.query(sql, {

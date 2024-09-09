@@ -27,7 +27,7 @@ export class DoEntryInJoinMemerTableOnCurrentAccountCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             CurrentAccountCreateDataDTO,
         );

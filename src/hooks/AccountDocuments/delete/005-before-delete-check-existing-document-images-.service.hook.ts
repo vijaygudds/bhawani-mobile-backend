@@ -24,7 +24,7 @@ export class CheckExistingDocumentImageOnDocument extends BaseHook {
         previousData: BeforeHookParamsWithFiles<AccountDocumentsDataDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParamsWithFiles<AccountDocumentsDataDTO>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         console.log('delete previous', previousData.data);
         const findRelatedDocumentRow = await this.documentModel.findOne({
             where: {

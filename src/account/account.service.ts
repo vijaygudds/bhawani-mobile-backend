@@ -327,7 +327,7 @@ export class AccountService {
             user.id,
             false,
             transaction,
-            user.id,
+            creditAccount.id,
         );
 
         await trans.addDebitAccount(debitAccount.AccountNumber, amount);
@@ -416,7 +416,7 @@ export class AccountService {
             user.id,
             false,
             transaction,
-            user.id,
+            creditAccount.id,
         );
 
         await trans.addDebitAccount(debitAccount.AccountNumber, amount);
@@ -434,6 +434,7 @@ export class AccountService {
         transaction?: Transaction,
         transaction_reference_type?: 'cash' | 'online' | 'cheque',
         transaction_reference?: string,
+        transaction_uuid?: string,
     ) /* : Promise<number> */ {
         if (!creditAccount) throw new Error('Account Not Found');
         const branchCode = (await creditAccount.$get('branch')).Code;
@@ -460,13 +461,15 @@ export class AccountService {
             user.id,
             transaction_reference_type,
             transaction_reference,
+            transaction_uuid,
         );
 
         await trans.addDebitAccount(debitAccountNumber, amount);
         await trans.addCreditAccount(creditAccount.AccountNumber, amount);
         console.log('narration =>', narration);
         console.log('debit Account =>', debitAccount);
-        await trans.execute();
+
+        return await trans.execute();
     }
     public async lockAccount(
         account_id: number,
@@ -1233,7 +1236,7 @@ export class AccountService {
         const paidPremium = paidPremiumCount * premiumAmount;
         const otherReceived = amountCr - paidPremium;
         // return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
-        return otherReceived || 0; // Return paidPremium if amountCr is null or 0
+        return Math.abs(otherReceived) || 0; // Return paidPremium if amountCr is null or 0
     }
     public async getFDAmountForInterest(
         account: Account,

@@ -45,7 +45,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
     ): Promise<
         AfterHookParams<LoanAccount, PendingLoanAccountCreateDataDTO, UserDTO>
     > {
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             PendingLoanAccountCreateDataDTO,
         );

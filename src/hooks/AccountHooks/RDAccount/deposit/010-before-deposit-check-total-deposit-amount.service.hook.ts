@@ -12,6 +12,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import { HelperService } from '../../../../helper/helper.service';
 import RDAccount from 'src/models/Accounts/RD/RDAccount';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class CheckTotalDepositAmountForRD extends BaseHook {
@@ -60,32 +61,54 @@ export class CheckTotalDepositAmountForRD extends BaseHook {
             );
 
         const totalDepositAmount =
-            totalCrBalance + previousData.data.Amount - total_interest_paid;
+            previousData.modelInstance.CurrentBalanceCr +
+            previousData.data.Amount -
+            total_interest_paid;
+        // const totalDepositAmount =
+        //     totalCrBalance + previousData.data.Amount - total_interest_paid;
+        // const totalDepositAmount = totalCrBalance + previousData.data.Amount;
 
         const NumberOfPremiums = previousData.modelInstance.scheme_json[
             'NumberOfPremiums'
         ] as number;
 
+        // const totalAllowedAmount =
+        //     NumberOfPremiums * previousData.modelInstance.Amount +
+        //     total_interest_paid;
         const totalAllowedAmount =
-            NumberOfPremiums * previousData.modelInstance.Amount +
-            total_interest_paid;
+            NumberOfPremiums * previousData.modelInstance.Amount;
+        console.log(
+            'previousData.modelInstance.CurrentBalanceCr',
+            previousData.modelInstance.CurrentBalanceCr,
+        );
         console.log('totalCrBalance', totalCrBalance);
         console.log('previousData.data.Amount', previousData.data.Amount);
         console.log('NumberOfPremiums', NumberOfPremiums);
         console.log('total_interest_paid', total_interest_paid);
         console.log('totalDepositAmount', totalDepositAmount);
         console.log('totalAllowedAmount', totalAllowedAmount);
-        if (totalDepositAmount > totalAllowedAmount) {
-            throw new Error(
-                "Can't deposit more than allowed amount or " +
-                    (await this.accountService.getDuePremiums(
-                        previousData.modelInstance,
-                        previousData.user.workingDate.toString(),
-                    )) +
-                    ' premiums',
-            );
-        }
 
+        if (totalDepositAmount > totalAllowedAmount) {
+            throw new ValidationException({
+                deposit_in_account: [
+                    "Can't deposit more than allowed amount or " +
+                        (await this.accountService.getDuePremiums(
+                            previousData.modelInstance,
+                            previousData.user.workingDate.toString(),
+                        )) +
+                        ' premiums',
+                ],
+            });
+            // throw new Error(
+            //     "Can't deposit more than allowed amount or " +
+            //         (await this.accountService.getDuePremiums(
+            //             previousData.modelInstance,
+            //             previousData.user.workingDate.toString(),
+            //         )) +
+            //         ' premiums',
+            // );
+        }
+        // throw new Error('vxlkvjlkjsd');
         return previousData;
     }
 }

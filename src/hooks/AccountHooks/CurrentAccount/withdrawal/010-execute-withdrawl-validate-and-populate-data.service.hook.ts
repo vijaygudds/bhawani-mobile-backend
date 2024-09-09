@@ -38,7 +38,7 @@ export class ValidateCurrentAccountDataAndCreateWithdrawalTransaction extends Ba
         >
     > {
         console.log('previousData-Withdrawal => ', previousData.data);
-        await this.validateData(previousData.data, AccountWithdrawlDataDTO);
+        await this._validateData(previousData.data, AccountWithdrawlDataDTO);
         // console.log(
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,

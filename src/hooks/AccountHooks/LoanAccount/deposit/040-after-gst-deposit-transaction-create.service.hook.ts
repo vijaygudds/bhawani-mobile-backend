@@ -43,10 +43,10 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
     ): Promise<
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        await this._validateData(previousData.data, AccountDepositDataDTO);
         console.log('previousData-GSTdeposit => ', previousData.data);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
-        if (previousData.data.gstEntry) {
+        if (previousData.data.gstEntry > 0) {
             const currentBranch = await this.branchModel.findOne({
                 where: { id: previousData.user.branch_id },
             });
@@ -166,7 +166,6 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             );
             console.log('totalsgstAmount =>>>', totalsgstAmount);
             console.log('totalcgstAmount =>>>>', totalcgstAmount);
-            gstTrans.setInvoiceNumber(newInvoiceNo, true);
             await gstTrans.addDebitAccount(
                 previousData.modelInstance.AccountNumber,
                 previousData.data.Amount,
@@ -183,7 +182,10 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 cgstAccount.AccountNumber,
                 totalcgstAmount,
             );
-            await gstTrans.execute();
+
+            gstTrans.setInvoiceNumber(newInvoiceNo, true);
+            previousData.data.transaction_uuid = gstTrans.uuid;
+            previousData.data.transaction_id = await gstTrans.execute();
 
             if (currentBranch.id != accountBranch.id) {
                 console.log(
@@ -208,6 +210,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                         previousData.modelInstance.id,
                         previousData.data.transaction_reference_type,
                         previousData.data.transaction_reference,
+                        previousData.data.transaction_uuid,
                     );
                 if (previousData.data.debit_account) {
                     await tranDivision.addDebitAccount(
@@ -259,6 +262,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                         previousData.modelInstance.id,
                         previousData.data.transaction_reference_type,
                         previousData.data.transaction_reference,
+                        previousData.data.transaction_uuid,
                     );
 
                 const currentBranchDeviationAccountNumber = `${currentBranch.Code} BRANCH & DIVISIONS FOR ${accountBranch.Code}`;
@@ -304,6 +308,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.modelInstance.id,
                     previousData.data.transaction_reference_type,
                     previousData.data.transaction_reference,
+                    previousData.data.transaction_uuid,
                 );
 
                 if (previousData.data.debit_account) {
@@ -327,6 +332,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.modelInstance.AccountNumber,
                     previousData.data.Amount,
                 );
+                // trans.setInvoiceNumber(newInvoiceNo, true);
                 await trans.execute();
                 // this.accountModel.create({
                 //     previousData.modelInstance[`is_${previousData.data.transaction_type}`] = true;

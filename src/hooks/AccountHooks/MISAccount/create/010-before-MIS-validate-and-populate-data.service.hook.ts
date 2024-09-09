@@ -39,7 +39,7 @@ export class ValidateMISAccountData extends BaseHook {
             'Prevous Account number => ',
             previousData.data.AccountNumber,
         );
-        const accountDataDto = await this.validateData(
+        const accountDataDto = await this._validateData(
             previousData.data,
             MisAccountCreateDataDTO,
         );

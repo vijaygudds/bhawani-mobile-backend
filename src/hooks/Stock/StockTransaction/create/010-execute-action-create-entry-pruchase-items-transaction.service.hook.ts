@@ -49,7 +49,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 'Prucase Data Items ===>>>>> ',
                 previousData.data.items,
             );
-            previousData.data = await this.validateData(
+            previousData.data = await this._validateData(
                 previousData.data,
                 StockPurchaseTransaction,
             );

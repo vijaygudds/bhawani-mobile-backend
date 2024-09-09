@@ -27,6 +27,7 @@ import JointMember from './JointMember';
 import AccountGuarantors from './AccountGuarantor';
 import AccountDocuments from './AccountDocuments';
 import { MemorandumTransactionRow } from './Memorandum/MemorandumTransactionRow';
+import Supplier from './Memorandum/Supplier';
 
 @Scopes(() => ({
     active: {
@@ -590,6 +591,8 @@ export default class Account extends Model {
     related_type: string;
     @Column
     related_type_id: number;
+    @BelongsTo(() => Supplier, 'related_type_id')
+    relatedType: Supplier;
 
     @Column
     maturity_date: Date;

@@ -39,7 +39,7 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
     ): Promise<
         AfterActionExecuteParams<LoanAccount, NewOrRenewLoanAccountDTO, UserDTO>
     > {
-        await this.validateData(previousData.data, NewOrRenewLoanAccountDTO);
+        await this._validateData(previousData.data, NewOrRenewLoanAccountDTO);
         console.log(
             'Loan Member Insurance => previousData => ',
             previousData.data,

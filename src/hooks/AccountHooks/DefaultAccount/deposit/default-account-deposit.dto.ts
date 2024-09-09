@@ -69,6 +69,7 @@ export class DefaultAccountDepositDataDTO {
     staff: Staff;
 
     @IsNumber()
+    @Type(() => Number)
     gstEntry: number;
     @IsString()
     transaction_reference: string;
@@ -99,4 +100,7 @@ export class DefaultAccountDepositDataDTO {
 
     @ValidateNested({ each: true })
     debit_account: DebitAccount;
+
+    transaction_id?: number;
+    transaction_uuid?: string;
 }

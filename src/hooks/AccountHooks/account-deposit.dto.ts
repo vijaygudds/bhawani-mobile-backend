@@ -35,7 +35,7 @@ export interface Member {
     value: number;
 }
 
-export interface DebitAccount {
+export class DebitAccount {
     id: number;
     AccountNumber: string;
     scheme_name: string;
@@ -99,7 +99,8 @@ export class AccountDepositDataDTO {
     // )
     // branch_id?: number | null;
 
-    @ValidateNested({ each: true })
+    @ValidateNested()
+    @Type(() => DebitAccount)
     debit_account: DebitAccount;
 
     transaction_id?: number;

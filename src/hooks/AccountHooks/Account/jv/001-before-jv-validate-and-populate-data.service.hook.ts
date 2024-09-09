@@ -27,7 +27,10 @@ export class ValidateJVAccountTransactionData extends BaseHook {
         BeforeHookParamsWithFiles<JVAccountTransactionDataDTO, UserDTO>
     > {
         console.log('JV Data ', previousData.data.items);
-        await this.validateData(previousData.data, JVAccountTransactionDataDTO);
+        await this._validateData(
+            previousData.data,
+            JVAccountTransactionDataDTO,
+        );
 
         const allDebitAccounts = [];
         const allCreditAccounts = [];

@@ -10,6 +10,8 @@ import { SPACE, TRA_SM_ACCOUNT_DEPOSIT_ENTRY } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import { Member } from 'src/models/Member';
 
 @Injectable()
 export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHook {
@@ -19,6 +21,8 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        @InjectModel(Member)
+        private memberModel: typeof Member,
     ) {
         super();
     }
@@ -34,18 +38,27 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
         AfterActionExecuteParams<SMAccount, AccountDepositDataDTO, UserDTO>
     > {
         console.log('previousData-deposit => ', previousData.data);
-        await this.validateData(previousData.data, AccountDepositDataDTO);
+        // await this._validateData(previousData.data, AccountDepositDataDTO);
         console.log(
             'previousModelInstance-deposit => ',
             previousData.modelInstance,
         );
-
+        const member = await this.memberModel.findOne({
+            where: { id: previousData.modelInstance.member_id },
+            transaction,
+        });
         let narration = previousData.data.narration;
-        if (!narration)
+        if (!narration) {
             narration =
                 'Default SM Deposit Entry In ' +
                 SPACE +
                 previousData.modelInstance.AccountNumber;
+        }
+        narration =
+            narration +
+            SPACE +
+            member?.name +
+            `[ ${member.FatherOrHusbandName} ]`;
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 previousData.data.transaction_type
@@ -75,8 +88,8 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
             previousData.modelInstance.AccountNumber,
             previousData.data.Amount,
         );
-
-        await trans.execute();
+        previousData.data.transaction_uuid = trans.uuid;
+        previousData.data.transaction_id = await trans.execute();
         return previousData;
     }
 }

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import { Transaction } from 'sequelize';
-import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { AfterHookParamsWithFiles } from 'src/qnatk/src';
 import { SmsService } from 'src/sms/sms.service';
+import DDSAccount from 'src/models/Accounts/DDS/DDSAccount';
 
 @Injectable()
 export class AfterActionSendSMS extends BaseHook {
@@ -14,7 +14,7 @@ export class AfterActionSendSMS extends BaseHook {
     }
 
     async execute(
-        previousData: AfterHookParamsWithFiles<DefaultAccount>,
+        previousData: AfterHookParamsWithFiles<DDSAccount>,
         transaction: Transaction,
         // extraInfo: any,
         // passedExtraData: Record<string, any> | undefined,

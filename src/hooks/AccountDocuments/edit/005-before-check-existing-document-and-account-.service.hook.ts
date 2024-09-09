@@ -22,7 +22,7 @@ export class CheckExistingDocumentOnAccountEdit extends BaseHook {
         previousData: BeforeHookParamsWithFiles<AccountDocumentsDataDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParamsWithFiles<AccountDocumentsDataDTO>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         console.log('edit document previousData', previousData.data);
         // Fetch the existing document for comparison
         // Fetch the existing document entry for comparison

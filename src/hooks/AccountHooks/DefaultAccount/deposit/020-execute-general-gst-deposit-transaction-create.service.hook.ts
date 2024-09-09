@@ -39,11 +39,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             UserDTO
         >
     > {
-        if (previousData.data.gstEntry) {
-            await this.validateData(
-                previousData.data,
-                DefaultAccountDepositDataDTO,
-            );
+        if (previousData.data.gstEntry > 0) {
             console.log(
                 'previousData-General-GSTdeposit => ',
                 previousData.data,
@@ -132,7 +128,12 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 cgstAccount.AccountNumber,
                 totalcgstAmount,
             );
-            await gstTrans.execute();
+            console.log(
+                'previousData.data.gstEntry 12313 ===  ',
+                previousData.data.gstEntry,
+            );
+            previousData.data.transaction_uuid = gstTrans.uuid;
+            previousData.data.transaction_id = await gstTrans.execute();
         }
 
         return previousData;

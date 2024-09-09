@@ -40,7 +40,7 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         // previousData.data.member_no =
         // await this.memberService.generateNextMemberNumber();
-        // this.validateData(previousData.data, CreateMemberDTO);
+        // this._validateData(previousData.data, CreateMemberDTO);
         console.log('previous Supplier Data => ', previousData);
         try {
             const branch = await this.branchModel.findOne({

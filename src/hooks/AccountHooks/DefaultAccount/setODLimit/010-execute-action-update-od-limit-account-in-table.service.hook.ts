@@ -32,7 +32,7 @@ export class UpdateODLimitInBankODAccountActionExecute extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         // console.log('Prucase Data Debug ===>>>>> ', previousData.data);
         // console.log('Prucase Data Items ===>>>>> ', previousData.data.items);
-        // previousData.data = await this.validateData(previousData.data);
+        // previousData.data = await this._validateData(previousData.data);
         console.log('Update OD Limit', previousData.data);
         previousData.modelInstance.bank_account_limit =
             previousData.data.new_od_limit;

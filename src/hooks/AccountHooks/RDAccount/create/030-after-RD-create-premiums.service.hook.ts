@@ -35,7 +35,7 @@ export class CreatePremiumsInTableOnRDAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<RDAccount, RDAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, RDAccountCreateDataDTO);
+        await this._validateData(previousData.data, RDAccountCreateDataDTO);
         // const applicableDateDay = new Date().getDate();
         const applicableDate = previousData.user.workingDate;
         const dayOfMonth = new Date(applicableDate);

@@ -35,7 +35,7 @@ export class CreateSavingSchemeOnSavingSchemeCreate extends BaseHook {
     ): Promise<BeforeHookParams<any>> {
         // previousData.data.member_no =
         // await this.memberService.generateNextMemberNumber();
-        // this.validateData(previousData.data, CreateMemberDTO);
+        // this._validateData(previousData.data, CreateMemberDTO);
         const scheme = await this.schemeModel.findOne({
             where: { id: previousData.data.id },
             transaction,

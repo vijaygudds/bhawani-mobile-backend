@@ -66,14 +66,15 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
 
             const sql = `
                 SELECT 
-                    tele_asso.from_date AS from_date,
-                    tele_asso.final_to_date AS to_date,
-                    t.id AS telecaller_id,
                     t.name AS teleCaller_name,
-                    a.id AS account_id,
-                    a.telecaller_id AS telecaller_id,
                     a.AccountNumber,
                     a.created_at AS account_opening_date,
+                    CONCAT(m.name, ' [', m.FatherName, ']') AS account_holder,
+                    tele_asso.from_date AS from_date,
+                    tele_asso.final_to_date AS to_date,
+                    -- t.id AS telecaller_id,
+                    -- a.id AS account_id,
+                    -- a.telecaller_id AS telecaller_id,
                     
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
@@ -124,6 +125,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     telecaller_account_history tele_asso
                     LEFT JOIN telecaller t ON t.id = tele_asso.telecaller_id
                     LEFT JOIN accounts a ON a.id = tele_asso.account_id 
+                    LEFT JOIN members m ON m.id = a.member_id 
                     JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
                     tele_asso.from_date >= '${from_date}'

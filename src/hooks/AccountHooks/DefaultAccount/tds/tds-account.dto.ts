@@ -117,6 +117,9 @@ export class DefaultAccountTDSDataDTO {
     @IsOptional()
     tax: TaxDTO[];
 
+    @IsOptional()
+    invoice_no: number | null;
+
     @IsNumber()
     @IsOptional()
     gst_amount: number;

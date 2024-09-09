@@ -19,7 +19,7 @@ export class CheckExistingSMAccount extends BaseHook {
         previousData: BeforeHookParamsWithFiles<SMAccountDataDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParamsWithFiles<SMAccountDataDTO>> {
-        // await this.validateData(previousData.data, SMAccountDataDTO);
+        // await this._validateData(previousData.data, SMAccountDataDTO);
         const existing_sm_account = await this.accountModel.findOne({
             where: {
                 account_type: 'SM',

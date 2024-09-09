@@ -32,28 +32,18 @@ export class LACAccountClosedReportReport extends BaseHook {
             conditions.push(`a.account_type = '${account_type}'`);
         }
 
-        // conditions.push(
-        //     `tr.created_at BETWEEN '${from_date}' AND '${to_date}'`,
-        // );
-
         const accountConditions =
             conditions.length > 0 ? ` AND ${conditions.join(' AND ')}` : '';
-
-        // const accountConditions =
-        //     conditions.length > 0 ? ` ${conditions.join(' AND ')}` : '1=1';
-
-        // const accountConditions =
-        //     conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
         const sql = `
                 SELECT
                     a.id,
                     a.AccountNumber,
+                    COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
                     a.created_at,
-                    a.updated_at,
+                    a.updated_at AS closed_date,
                     a.ActiveStatus,
                     a.MaturedStatus,
-                    COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
                     COALESCE(m.PanNo, 'N/A') AS PanNo,
                     CONCAT(
                         'BCCSAG ',  -- Prefix added here
@@ -72,6 +62,7 @@ export class LACAccountClosedReportReport extends BaseHook {
                     AND a.ActiveStatus = false  AND a.MaturedStatus = true
                     ${accountConditions}
                     AND a.DefaultAC = 0
+                    AND (a.CurrentBalanceCr - a.CurrentBalanceDr) = 0
                 ORDER BY 
                     a.updated_at DESC, a.AccountNumber
             `;
@@ -79,28 +70,6 @@ export class LACAccountClosedReportReport extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
-
-        // const totalBalanceSql = `
-        //     SELECT
-        //         SUM(a.CurrentBalanceCr - a.CurrentBalanceDr) AS total_balance
-        //     FROM
-        //         accounts AS a
-        //     WHERE
-        //         ${accountConditions}
-        //         AND a.DefaultAC = FALSE
-        //         AND a.scheme_type != 'Loan'
-        //         AND a.maturity_date BETWEEN '${from_date}' AND '${to_date}'
-        //         AND (a.CurrentBalanceCr - a.CurrentBalanceDr) != 0
-        // `;
-
-        // const totalBalanceResult = (await this.sequelize.query(
-        //     totalBalanceSql,
-        //     {
-        //         type: QueryTypes.SELECT,
-        //     },
-        // )) as { total_balance: number }[]; // Type assertion
-
-        // const totalBalance = totalBalanceResult[0]?.total_balance || 0;
 
         return {
             count: data.length,

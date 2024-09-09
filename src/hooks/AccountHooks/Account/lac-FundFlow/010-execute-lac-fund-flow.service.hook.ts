@@ -89,32 +89,32 @@ export class LACFundFlowReport extends BaseHook {
             type: QueryTypes.SELECT,
         });
 
-        // const totalBalanceSql = `
-        //     SELECT
-        //         SUM(a.CurrentBalanceCr - a.CurrentBalanceDr) AS total_balance
-        //     FROM
-        //         accounts AS a
-        //     WHERE
-        //         ${accountConditions}
-        //         AND a.DefaultAC = FALSE
-        //         AND a.scheme_type != 'Loan'
-        //         AND a.maturity_date BETWEEN '${from_date}' AND '${to_date}'
-        //         AND (a.CurrentBalanceCr - a.CurrentBalanceDr) != 0
-        // `;
+        const totalBalanceSql = `
+            SELECT
+                SUM(a.CurrentBalanceCr - a.CurrentBalanceDr) AS total_balance
+            FROM
+                accounts AS a
+            WHERE
+                a.created_at BETWEEN '${from_date}' AND '${to_date}'
+                ${accountConditions}
+                AND a.DefaultAC = FALSE
+                AND a.scheme_type != 'Loan'
+                AND (a.CurrentBalanceCr - a.CurrentBalanceDr) != 0
+        `;
 
-        // const totalBalanceResult = (await this.sequelize.query(
-        //     totalBalanceSql,
-        //     {
-        //         type: QueryTypes.SELECT,
-        //     },
-        // )) as { total_balance: number }[]; // Type assertion
+        const totalBalanceResult = (await this.sequelize.query(
+            totalBalanceSql,
+            {
+                type: QueryTypes.SELECT,
+            },
+        )) as { total_balance: number }[]; // Type assertion
 
-        // const totalBalance = totalBalanceResult[0]?.total_balance || 0;
+        const totalBalance = totalBalanceResult[0]?.total_balance || 0;
 
         return {
             count: data.length,
             rows: data,
-            // totalBalance,
+            totalBalance,
         };
 
         // return {

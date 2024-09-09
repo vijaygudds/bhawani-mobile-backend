@@ -63,6 +63,8 @@ import Premium from 'src/models/Premium';
 import { PremiumActions } from './premium-actions';
 import { LegalAccountInfo } from 'src/models/Legal/LegalAccountInfo';
 import { LegalAccountInfoActions } from './legalcase-account-info-actions';
+import GstInwardTransactionRow from 'src/models/GstInwardTransactionRow';
+import { GSTInwardTransactionRowActions } from './gst-inward-transaction-row-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -140,4 +142,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     QRoles: QRoleActions,
     Premium: PremiumActions,
     LegalAccountInfo: LegalAccountInfoActions,
+    GstInwardTransactionRow: GSTInwardTransactionRowActions,
 };

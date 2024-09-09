@@ -32,7 +32,7 @@ export class GenerateShareCertificateAndValidateDataBeforePurchaseShare extends 
                 previousData.user,
                 transaction,
             );
-        previousData.data = await this.validateData(
+        previousData.data = await this._validateData(
             previousData.data,
             SharePurchaseDataDTO,
         );

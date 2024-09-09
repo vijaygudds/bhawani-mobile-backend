@@ -34,7 +34,7 @@ export class UpdateAgentInTableOnMISAccountOnCreate extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<MISAccount, MisAccountCreateDataDTO>> {
-        await this.validateData(previousData.data, MisAccountCreateDataDTO);
+        await this._validateData(previousData.data, MisAccountCreateDataDTO);
         // const agent = previousData.data.agent_id;
 
         const crpb = previousData.modelInstance.scheme_json.CRPB as number;
