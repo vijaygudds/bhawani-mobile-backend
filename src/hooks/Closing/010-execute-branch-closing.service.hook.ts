@@ -476,44 +476,29 @@ export class BranchClosingHook extends BaseHook {
 
         const branchId = branchClosing.branch.id;
 
+        // Fetch the current next_voucher_no from the branch
+        const [branchResult] = (await this.sequelize.query(
+            `SELECT next_voucher_no FROM branches WHERE id = ${branchId}`,
+            { transaction },
+        )) as any;
+        const nextVoucherNo = branchResult[0].next_voucher_no;
+
         await this.sequelize.query(
             `
-                -- Get the last voucher number for the specified branch_id
-                SET @last_voucher_number = (
-                    SELECT COALESCE(MAX(voucher_no), 0)
-                    FROM transactions
-                    WHERE branch_id = ${branchId} AND created_at >= '${currentFinancialStartDate}'
-                );
+            -- Use the branch's next_voucher_no as the starting point
+            SET @next_voucher_number = ${nextVoucherNo};
 
-                -- Get the maximum ID for transactions that have a defined voucher number (not null or zero) for the specified branch_id
-                SET @last_transaction_id = (
-                    SELECT COALESCE(MAX(id), 0)
-                    FROM transactions
-                    WHERE branch_id = ${branchId} AND voucher_no IS NOT NULL AND voucher_no != 0
-                );
+            -- Update the transactions table for the specified branch_id
+            UPDATE transactions t
+            SET t.voucher_no = (@next_voucher_number := @next_voucher_number + 1)
+            WHERE t.branch_id = ${branchId} AND (t.voucher_no IS NULL OR t.voucher_no = 0)
+            ORDER BY t.id;
 
-                -- Initialize the session variable for the voucher increment
-                SET @voucher_increment = 0;
-
-                -- Update the transactions table for the specified branch_id and transactions with ID greater than the last transaction ID
-                UPDATE transactions t
-                JOIN (
-                    SELECT t1.id,
-                        @voucher_increment := @voucher_increment + 1 AS new_voucher_number
-                    FROM transactions t1
-                    WHERE t1.branch_id = ${branchId} AND t1.id > @last_transaction_id AND (t1.voucher_no IS NULL OR t1.voucher_no = 0)
-                    ORDER BY t1.id
-                ) AS t2 ON t.id = t2.id
-                SET t.voucher_no = @last_voucher_number + t2.new_voucher_number
-                WHERE t.branch_id = ${branchId} AND t.id > @last_transaction_id AND (t.voucher_no IS NULL OR t.voucher_no = 0);
-
-
-                -- Update the next_voucher_number in the branch table
-                UPDATE branches
-                SET next_voucher_no = @last_voucher_number + @voucher_increment + 1
-                WHERE id = ${branchId};
-
-                `,
+            -- Update the next_voucher_number in the branch table
+            UPDATE branches
+            SET next_voucher_no = @next_voucher_number
+            WHERE id = ${branchId};
+            `,
             { transaction },
         );
     }
