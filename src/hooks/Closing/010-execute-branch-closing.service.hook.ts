@@ -85,7 +85,10 @@ export class BranchClosingHook extends BaseHook {
                 await this.doClosing(closing, previousData, transaction);
 
                 if (!isDryRun) {
-                    await this.updateCurrentBalance(transaction);
+                    await this.updateCurrentBalance(
+                        closing.branch.id,
+                        transaction,
+                    );
                     await transaction.commit();
                 } else {
                     await this.copyTransactionsToTempTables(
@@ -241,14 +244,11 @@ export class BranchClosingHook extends BaseHook {
         );
     }
 
-    async updateCurrentBalance(transaction) {
-        // First, let's get the value of @last_transaction_id
-        const [results] = await this.sequelize.query(
-            `SELECT @last_transaction_id AS last_transaction_id`,
-            { transaction },
+    async updateCurrentBalance(branch_id, transaction) {
+        this.eventsGateway.sendClosingEvent(
+            'Updating Current Balance, last transaction id: ' +
+                this.lastTransactionId,
         );
-
-        console.log('Value of @last_transaction_id:', results[0]);
 
         const [, metadata]: any = await this.sequelize.query(
             `
@@ -264,7 +264,8 @@ export class BranchClosingHook extends BaseHook {
                 ) tr ON a.id = tr.account_id
                 SET 
                     a.CurrentBalanceCr = a.CurrentBalanceCr + tr.totalCr,
-                    a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr;
+                    a.CurrentBalanceDr = a.CurrentBalanceDr + tr.totalDr
+                    WHERE a.branch_id = ${branch_id};
             `,
             { transaction },
         );
@@ -282,9 +283,9 @@ export class BranchClosingHook extends BaseHook {
         previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
         transaction: Transaction,
     ) {
-        const currentFinancialStartDate = this.helperService
-            .dateSystem(previousData.user.workingDate.getDate())
-            .getFinancialYear('start');
+        // const currentFinancialStartDate = this.helperService
+        //     .dateSystem(previousData.user.workingDate.getDate())
+        //     .getFinancialYear('start');
 
         const branchLastClosingDate = this.helperService.dateSystem(
             branchClosing.daily,

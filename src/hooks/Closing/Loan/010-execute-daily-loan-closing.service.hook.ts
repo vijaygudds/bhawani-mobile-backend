@@ -68,7 +68,7 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                 accounts.scheme_type AS scheme_type,
                 accounts.scheme_sub_type AS scheme_sub_type,
                 accounts.scheme_json->>'$.balance_sheet_id' AS balance_sheet_id,
-                accounts.extra_info->>'$.penalty' as account_penalty,
+                IFNULL(NULLIF(accounts.extra_info->>'$.penalty', 'null'), 0) as account_penalty,
                 pnt.id as pnt_account_id,
                 pnt.AccountNumber as pnt_AccountNumber,
                 pnt.scheme_id as pnt_scheme_id,
@@ -82,7 +82,7 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                 premiums.Paid AS Paid,
                 CASE
                     -- if we have a penalty in the account, we will use that otherwise scheme penalty
-                    WHEN accounts.extra_info->'$.penalty' IS NOT NULL THEN CAST(accounts.extra_info->'$.penalty' AS DECIMAL(10, 2))
+                    WHEN NULLIF(accounts.extra_info->>'$.penalty', 'null') IS NOT NULL THEN CAST(NULLIF(accounts.extra_info->>'$.penalty', 'null') AS DECIMAL(10, 2))
                     WHEN accounts.scheme_json->>'$.panelty' = 'null' THEN NULL
                     ELSE CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2))
                 END AS panelty,
@@ -122,8 +122,8 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
               AND premiums.Paid = FALSE
               AND premiums.PaneltyCharged = 0
               AND accounts.branch_id = @branch_id
-              AND accounts.is_in_arbitration = FALSE
-              AND accounts.is_in_legal = FALSE
+              -- AND accounts.is_in_arbitration = FALSE
+              AND accounts.is_given_for_legal_process = FALSE
              -- AND (accounts.LoanAgainstAccount_id IS NULL OR accounts.LoanAgainstAccount_id = 0)
               AND (accounts.scheme_json->>'$.panelty' != 'null' OR dealers.loan_panelty_per_day > 0 )
               AND accounts.ActiveStatus = TRUE
@@ -209,8 +209,8 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
             JOIN dealers d ON a.dealer_id = d.id
             WHERE 
                 a.branch_id = @branch_id
-                AND a.is_in_arbitration = FALSE
-                AND a.is_in_legal = FALSE
+               -- AND a.is_in_arbitration = FALSE
+                AND a.is_given_for_legal_process = 0
                 AND a.scheme_type = 'Loan'
                 AND a.ActiveStatus = TRUE
             ;

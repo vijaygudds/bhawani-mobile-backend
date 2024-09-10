@@ -119,7 +119,7 @@ export class ExecuteAccountStatementHook extends BaseHook {
                 account_id: account.id,
                 created_at: {
                     [Op.gte]: from_date,
-                    [Op.lt]: to_date + ' 23:59:59',
+                    [Op.lte]: to_date + ' 23:59:59',
                 },
             },
             order: [['created_at', 'ASC']],
