@@ -301,8 +301,13 @@ export class AuthService {
                 ...result,
                 workingDate: workingDateString,
             };
+            const secret =
+                this.configService.get<string>('JWT_SECRET') +
+                this.configService.get<string>('DB_HOST') +
+                this.configService.get<string>('DB_NAME');
 
-            const token = this.jwtService.sign(tokenData);
+            const token = this.jwtService.sign(tokenData, { secret });
+            // const token = this.jwtService.sign(tokenData);
             const permissions = [];
 
             return {
@@ -344,8 +349,14 @@ export class AuthService {
                 ...result,
                 workingDate: workingDateString,
             };
+            const secret =
+                this.configService.get<string>('JWT_SECRET') +
+                this.configService.get<string>('DB_HOST') +
+                this.configService.get<string>('DB_NAME');
 
-            const token = this.jwtService.sign(tokenData);
+            const token = this.jwtService.sign(tokenData, { secret });
+
+            // const token = this.jwtService.sign(tokenData);
             const permissions = [];
 
             return {
