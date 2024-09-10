@@ -13,9 +13,12 @@ export class ExecuteAgentEditHook extends BaseHook {
         extraInfo: any,
         passedExtraData: Record<string, any> | undefined,
     ): Promise<any> {
-        throw new Error(`Execute`);
-        previousData.modelInstance.member_id =
-            previousData.data.record.member_id;
+        // throw new Error(`Execute`);
+        console.log('previousData.modelInstance ', previousData.modelInstance);
+        console.log('previousData.data.record ', previousData.data);
+        previousData.modelInstance.member_id = previousData.data.member_id;
+        previousData.modelInstance.username = previousData.data.username;
+        previousData.modelInstance.password = previousData.data.password;
         await previousData.modelInstance.save({ transaction });
         return previousData;
     }

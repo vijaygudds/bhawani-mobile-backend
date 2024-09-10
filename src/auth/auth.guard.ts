@@ -55,6 +55,7 @@ export class AuthGuard implements CanActivate {
             }
 
             if (
+                user.userType === 'admin' &&
                 (await this.authService.getUserBranchAllowLogin(
                     user.branch.id,
                 )) === false &&
@@ -80,8 +81,8 @@ export class AuthGuard implements CanActivate {
             request['user'] = user;
 
             this.cls.set('user', user);
-        } catch {
-            console.log('some thing else ');
+        } catch (error) {
+            console.log('some thing else ', error);
             throw new UnauthorizedException();
         }
         return true;
