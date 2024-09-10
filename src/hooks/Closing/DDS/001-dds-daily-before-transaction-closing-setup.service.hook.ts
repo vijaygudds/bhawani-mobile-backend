@@ -89,10 +89,10 @@ export class DDSDailyCLosingSetup extends BaseHook {
                 dr_balance_sheet_id INT,
                 
                 total_paid_premiums_amount DECIMAL(10,2),
-                interest_due DECIMAL(10,2),
+                interest_due DECIMAL(10,3),
                 premium_mode VARCHAR(10),
                 matured_status BOOLEAN,
-                previously_paid_interest DECIMAL(10,2)  DEFAULT 0,
+                previously_paid_interest DECIMAL(10,3)  DEFAULT 0,
                 Amount DECIMAL(10,2),
                 maturity_date VARCHAR(20),
                 total_premiums_count INT,
@@ -142,7 +142,7 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField: 'amountCr',
                                         tableField: 'interest_due',
-                                        type: 'DECIMAL(10,2)',
+                                        type: 'DECIMAL(10,3)',
                                     },
                                     {
                                         transactionRowField: 'created_at',
@@ -221,7 +221,7 @@ export class DDSDailyCLosingSetup extends BaseHook {
                                     {
                                         transactionRowField: 'amountDr',
                                         tableField: 'interest_due',
-                                        type: 'DECIMAL(10,2)',
+                                        type: 'DECIMAL(10,3)',
                                     },
                                     {
                                         transactionRowField: 'created_at',
