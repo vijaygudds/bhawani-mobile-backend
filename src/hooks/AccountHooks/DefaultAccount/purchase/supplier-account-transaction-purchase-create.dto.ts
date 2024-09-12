@@ -19,6 +19,10 @@ export class ItemsDataDTO {
     item: ItemDTO;
     item_amount: number;
     tax: string;
+    cgst: number;
+    sgst: number;
+    igst: number;
+    tax_excluded: number;
     // @ValidateNested({ each: true })
     // tax: TaxDTO[];
 }

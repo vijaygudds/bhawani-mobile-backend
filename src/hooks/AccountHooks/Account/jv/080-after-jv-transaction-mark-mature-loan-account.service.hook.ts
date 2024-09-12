@@ -98,6 +98,35 @@ export class AfterJVtransactionCheckAndUpdateAccountStatus extends BaseHook {
             }
             console.log('drAccount', drAccount);
         }
+        for (const crAccount of allCreditAccounts) {
+            try {
+                const account = await this.accountModel.findOne({
+                    where: { id: crAccount.id, scheme_type: 'Loan' },
+                    transaction,
+                });
+
+                // console.log('account ===> ', account);
+                if (account) {
+                    const drBalance = account.CurrentBalanceDr;
+                    const crBalance = account.CurrentBalanceCr;
+                    const balance = drBalance - crBalance;
+                    console.log('drBalance  ', drBalance);
+                    console.log('crBalance  ', crBalance);
+                    console.log('balance  ', balance);
+
+                    if (balance === 0) {
+                        console.log(' in if balance');
+                        account.ActiveStatus = false;
+                        account.MaturedStatus = true;
+                        await account.save({ transaction });
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating account interest:', error);
+                throw new Error('Error updating account interest');
+            }
+            console.log('crAccount', crAccount);
+        }
 
         // throw new Error('loan account update not implemented');
 

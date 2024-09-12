@@ -69,21 +69,26 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
             let totalTaxAmount = 0;
             let totalsgstAmount = 0;
             let totalcgstAmount = 0;
-            totalCrAmount += item.item_amount;
+            totalCrAmount += Number(item.item_amount);
             if (item.tax) {
-                const taxExcludedAmount: number = parseFloat(
-                    (item.item_amount / (1 + item.tax['value'] / 100)).toFixed(
-                        2,
-                    ),
-                );
-                tdsEntryTotalCommission += taxExcludedAmount;
-                console.log('taxExcludedAmount =>>>>', taxExcludedAmount);
+                console.log('ItemAMouin ', typeof item.item_amount);
+                console.log('cgst ', typeof item.cgst);
+                console.log('sgst ', typeof item.sgst);
+                console.log('igst ', typeof item.igst);
+                console.log('tax exluded ', typeof item.tax_excluded);
+                // const taxExcludedAmount: number = parseFloat(
+                //     (item.item_amount / (1 + item.tax['value'] / 100)).toFixed(
+                //         2,
+                //     ),
+                // );
+                tdsEntryTotalCommission += Number(item.tax_excluded);
+                // console.log('taxExcludedAmount =>>>>', taxExcludedAmount);
 
                 await itemTrans.addDebitAccount(
                     item.item.AccountNumber,
-                    taxExcludedAmount,
+                    Number(item.tax_excluded),
                 );
-                totalDrAmount -= taxExcludedAmount;
+                totalDrAmount -= Number(item.tax_excluded);
                 console.log('totalDrAmount =>>>>', totalDrAmount);
                 // console.log('tax=== ', item.tax['label']);
                 const gstString = item.tax['label'].split(' ')[0];
@@ -119,47 +124,47 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                         );
                     // console.log('totalDrAmount =>>>>', totalDrAmount);
                     // console.log('totalDrAmount =>>>>', totalDrAmount);
-                    totalTaxAmount =
-                        Math.round(
-                            (item.item_amount - taxExcludedAmount) * 100,
-                        ) / 100;
-                    tdsEntryTotalGSt += totalTaxAmount;
-                    // const cgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
-                    // const sgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
-                    totalsgstAmount += parseFloat(
-                        (((totalTaxAmount / 2) * 100) / 100).toFixed(2),
-                    );
-                    totalcgstAmount += parseFloat(
-                        (((totalTaxAmount / 2) * 100) / 100).toFixed(2),
-                    );
+                    // totalTaxAmount =
+                    //     Math.round(
+                    //         (item.item_amount - taxExcludedAmount) * 100,
+                    //     ) / 100;
+                    tdsEntryTotalGSt += Number(item.cgst);
+                    tdsEntryTotalGSt += Number(item.sgst);
+                    // // const cgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
+                    // // const sgstAmount: number = Math.round((taxAmount / 2) * 100) / 100;
+                    // totalcgstAmount += Number(item.cgst);
+                    // totalsgstAmount += Number(item.sgst);
+                    // totalcgstAmount += parseFloat(
+                    //     (((totalTaxAmount / 2) * 100) / 100).toFixed(2),
+                    // );
                     // console.log('GST taxAmount =>>>>', totalTaxAmount);
                     await itemTrans.addDebitAccount(
                         sgstAccount.AccountNumber,
-                        totalsgstAmount,
+                        Number(item.sgst),
                     );
                     totalDrAmount -= totalsgstAmount;
                     console.log('totalsgstAmount =>>>>', totalsgstAmount);
                     console.log('totalDrAmount =>>>>', totalDrAmount);
                     await itemTrans.addDebitAccount(
                         cgstAccount.AccountNumber,
-                        totalcgstAmount,
+                        Number(item.cgst),
                     );
                     console.log('totalcgstAmount =>>>>', totalcgstAmount);
                     totalDrAmount -= totalcgstAmount;
                     console.log('totalDrAmount =>>>>', totalDrAmount);
                 } else if (gstString == 'IGST') {
-                    const taxExcludedAmount: number = parseFloat(
-                        (
-                            item.item_amount /
-                            (1 + item.tax['value'] / 100)
-                        ).toFixed(2),
-                    );
-                    totalTaxAmount =
-                        Math.round(
-                            (item.item_amount - taxExcludedAmount) * 100,
-                        ) / 100;
+                    // const taxExcludedAmount: number = parseFloat(
+                    //     (
+                    //         item.item_amount /
+                    //         (1 + item.tax['value'] / 100)
+                    //     ).toFixed(2),
+                    // );
+                    // totalTaxAmount =
+                    //     Math.round(
+                    //         (item.item_amount - taxExcludedAmount) * 100,
+                    //     ) / 100;
                     // console.log('IGST taxAmount =>>>>', totalTaxAmount);
-                    tdsEntryTotalGSt += totalTaxAmount;
+                    tdsEntryTotalGSt += Number(item.igst);
                     const igstAccountNumber: string =
                         branchCode +
                         SPACE +
@@ -175,7 +180,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                         );
                     await itemTrans.addDebitAccount(
                         IGSTAccount.AccountNumber,
-                        totalTaxAmount,
+                        Number(item.igst),
                     );
                     console.log('totalTaxAmount =>>>>', totalTaxAmount);
                     totalDrAmount -= totalTaxAmount;
@@ -184,10 +189,10 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 console.log('totalDrAmount =>>>>', totalDrAmount);
                 console.log('totalDrAmount=> ', totalDrAmount);
             } else {
-                await itemTrans.addDebitAccount(
-                    item.item.AccountNumber,
-                    totalDrAmount,
-                );
+                // await itemTrans.addDebitAccount(
+                //     item.item.AccountNumber,
+                //     totalDrAmount,
+                // );
             }
         }
         await itemTrans.addCreditAccount(
@@ -261,6 +266,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         // } catch (error) {
         //     throw error;
         // }
+        // throw new Error('Could');
         return previousData;
     }
 }
