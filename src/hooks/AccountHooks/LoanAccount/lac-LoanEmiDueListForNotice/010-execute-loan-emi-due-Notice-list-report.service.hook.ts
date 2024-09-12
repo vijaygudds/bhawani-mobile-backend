@@ -80,20 +80,15 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
             if (account_id) {
                 conditions.push(`a.id = :account_id`);
             }
-            // let bikeAndLegalCondition =
-            //     '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
-            // if (bike_surrendered === 'exclude') {
-            //     conditions.push(
-            //         '(a.is_bike_returned = true OR a.bike_surrendered = false)',
-            //     );
-            // }
+            if (bike_surrendered === 'exclude') {
+                conditions.push(
+                    '(a.is_bike_returned = true OR a.bike_surrendered = false)',
+                );
+            }
             // conditions.push(bikeAndLegalCondition);
-            // conditions.push(
-            //     `(a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false)`,
-            // );
-            // const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
-            // conditions.push(bikeAndLegalCondition);
-
+            conditions.push(
+                `(a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false)`,
+            );
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
@@ -112,6 +107,12 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                         (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') = 2
                         AND (a.society_notice_sent_on IS NULL OR a.society_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
                         AND (a.legal_notice_sent_on IS NULL OR a.legal_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
+                        AND NOT EXISTS (
+                            SELECT 1 FROM transaction_row tr
+                            WHERE tr.account_id = a.id
+                            AND tr.transaction_type_id = 18
+                            AND tr.amountCr > 0
+                            AND tr.created_at > DATE_SUB('${to_date}', INTERVAL 1 MONTH))
                     `);
                     break;
 
@@ -157,23 +158,30 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                                 MAX(Amount) AS emi_amount
                             FROM premiums
                             GROUP BY account_id
-                        )
-                        -- ,
-                        -- guarantor_info AS (
-                        --     SELECT 
-                        --         ag.account_id,
-                        --         m.name AS guarantor_name,
-                        --         m.PhoneNos AS guarantor_phno,
-                        --         m.PermanentAddress AS guarantor_address,
-                        --         m.FatherName AS guarantor_father
-                        --     FROM account_guarantors ag
-                        --     JOIN members m ON ag.member_id = m.id
-                        --     WHERE ag.id = (
-                        --         SELECT MIN(id) 
-                        --         FROM account_guarantors 
-                        --         WHERE account_id = ag.account_id
-                        --     )
-                        -- )
+                        ),
+                        transaction_stats AS (
+                            SELECT 
+                                account_id,
+                                MAX(CASE WHEN transaction_type_id = 18 THEN created_at ELSE NULL END) AS last_transaction_date
+                            FROM transaction_row
+                            GROUP BY account_id
+                        ),    
+                         
+                         guarantor_info AS (
+                             SELECT 
+                                 ag.account_id,
+                                 m.name AS guarantor_name,
+                                 m.PhoneNos AS guarantor_phno,
+                                 m.PermanentAddress AS guarantor_address,
+                                 m.FatherName AS guarantor_father
+                             FROM account_guarantors ag
+                             JOIN members m ON ag.member_id = m.id
+                             WHERE ag.id = (
+                                 SELECT MIN(id) 
+                                 FROM account_guarantors 
+                                 WHERE account_id = ag.account_id
+                             )
+                         )
                         SELECT 
                             a.AccountNumber,
                            -- ro.name as ro_name,
@@ -187,21 +195,21 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                             m.FatherName,
                             m.PhoneNos,
                             m.CurrentAddress,
-                            -- m.landmark,
-                            -- m.tehsil,
-                            -- m.district,
-                            -- m.city,
-                            -- m.pin_code,
-                            -- m.state,
+                            m.landmark,
+                            m.tehsil,
+                            m.district,
+                            m.city,
+                            m.pin_code,
+                            m.state,
                             -- d.name AS Dealer,
-                            -- g.guarantor_name,
-                            -- g.guarantor_phno,
-                            -- g.guarantor_address,
-                            -- g.guarantor_father,
+                            g.guarantor_name,
+                            g.guarantor_phno,
+                            g.guarantor_address,
+                            g.guarantor_father,
                             COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
                             COALESCE(ps.due_premium_count, 0) AS due_premium_count,
                             ps.due_emi_date,
-                           -- ts.last_transaction_date,
+                            ts.last_transaction_date,
                             COALESCE(ps.emi_amount, 0) AS emi_amount,
                             COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
                             a.society_notice_sent_on,
@@ -215,10 +223,10 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                         --     dealers d ON a.dealer_id = d.id
                         LEFT JOIN
                             premium_stats ps ON a.id = ps.account_id
-                        -- LEFT JOIN
-                        --     transaction_stats ts ON a.id = ts.account_id
-                        -- LEFT JOIN
-                        --     guarantor_info g ON a.id = g.account_id
+                        LEFT JOIN
+                            transaction_stats ts ON a.id = ts.account_id
+                        LEFT JOIN
+                            guarantor_info g ON a.id = g.account_id
                         -- LEFT JOIN 
                         --     mos AS ro ON a.mo_id = ro.id
                         WHERE 
