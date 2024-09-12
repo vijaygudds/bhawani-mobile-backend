@@ -186,7 +186,7 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                             m.name AS member_name,
                             m.FatherName,
                             m.PhoneNos,
-                            -- m.CurrentAddress,
+                            m.CurrentAddress,
                             -- m.landmark,
                             -- m.tehsil,
                             -- m.district,
