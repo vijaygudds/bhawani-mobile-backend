@@ -82,15 +82,15 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
             }
             // let bikeAndLegalCondition =
             //     '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
-            if (bike_surrendered === 'exclude') {
-                conditions.push(
-                    '(a.is_bike_returned = true OR a.bike_surrendered = false)',
-                );
-            }
+            // if (bike_surrendered === 'exclude') {
+            //     conditions.push(
+            //         '(a.is_bike_returned = true OR a.bike_surrendered = false)',
+            //     );
+            // }
             // conditions.push(bikeAndLegalCondition);
-            conditions.push(
-                `(a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false)`,
-            );
+            // conditions.push(
+            //     `(a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false)`,
+            // );
             // const bikeAndLegalCondition = `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`;
             // conditions.push(bikeAndLegalCondition);
 
@@ -98,26 +98,37 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
 
-            const otherChanges =
-                '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
-            const otherReceived =
-                '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
+            // const otherChanges =
+            //     '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
+            // const otherReceived =
+            //     '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
 
-            const AllTransactionTypesReceivedAmount =
-                '18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,  86, 87';
+            // const AllTransactionTypesReceivedAmount =
+            //     '18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,  86, 87';
 
             switch (report_type) {
                 case 'Society Notice':
                     conditions.push(`
-                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 2
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') = 2
+                        AND (a.society_notice_sent_on IS NULL OR a.society_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
+                        AND (a.legal_notice_sent_on IS NULL OR a.legal_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
                     `);
                     break;
+
                 case 'Legal Notice':
                     conditions.push(`
-                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') <= 4
-                        
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') >= 4
+                        AND NOT EXISTS (
+                            SELECT 1 FROM transaction_row tr
+                            WHERE tr.account_id = a.id
+                            AND tr.transaction_type_id = 18
+                            AND tr.amountCr > 0
+                            AND tr.created_at > DATE_SUB('${to_date}', INTERVAL 2 MONTH)
+                        )
+                        AND (a.legal_notice_sent_on IS NULL OR a.legal_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
                     `);
                     break;
+
                 // Add other cases as needed
             }
 
@@ -146,78 +157,70 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                                 MAX(Amount) AS emi_amount
                             FROM premiums
                             GROUP BY account_id
-                        ),
-                        transaction_stats AS (
-                            SELECT 
-                                account_id,
-                                MAX(CASE WHEN transaction_type_id IN (${AllTransactionTypesReceivedAmount}) THEN created_at ELSE NULL END) AS last_transaction_date
-                                -- SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
-                                -- SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
-                                -- SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
-                                -- SUM(CASE WHEN transaction_type_id NOT IN (${otherReceived}) THEN amountCr ELSE 0 END) AS ort
-                            FROM transaction_row
-                            GROUP BY account_id
-                        ),
-                        guarantor_info AS (
-                            SELECT 
-                                ag.account_id,
-                                m.name AS guarantor_name,
-                                m.PhoneNos AS guarantor_phno,
-                                m.PermanentAddress AS guarantor_address,
-                                m.FatherName AS guarantor_father
-                            FROM account_guarantors ag
-                            JOIN members m ON ag.member_id = m.id
-                            WHERE ag.id = (
-                                SELECT MIN(id) 
-                                FROM account_guarantors 
-                                WHERE account_id = ag.account_id
-                            )
                         )
+                        -- ,
+                        -- guarantor_info AS (
+                        --     SELECT 
+                        --         ag.account_id,
+                        --         m.name AS guarantor_name,
+                        --         m.PhoneNos AS guarantor_phno,
+                        --         m.PermanentAddress AS guarantor_address,
+                        --         m.FatherName AS guarantor_father
+                        --     FROM account_guarantors ag
+                        --     JOIN members m ON ag.member_id = m.id
+                        --     WHERE ag.id = (
+                        --         SELECT MIN(id) 
+                        --         FROM account_guarantors 
+                        --         WHERE account_id = ag.account_id
+                        --     )
+                        -- )
                         SELECT 
                             a.AccountNumber,
-                            ro.name as ro_name,
+                           -- ro.name as ro_name,
                             a.created_at,
                            -- a.maturity_date,
                             a.Amount AS loan_amount,
-                            JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
-                            a.CurrentBalanceDr - a.CurrentBalanceCr AS CurrentBalance,
+                            -- JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
+                           -- a.CurrentBalanceDr - a.CurrentBalanceCr AS CurrentBalance,
                            -- lca.legal_case_amount,
                             m.name AS member_name,
                             m.FatherName,
                             m.PhoneNos,
-                            m.CurrentAddress,
-                            m.landmark,
-                            m.tehsil,
-                            m.district,
-                            m.city,
-                            m.pin_code,
-                            m.state,
-                            d.name AS Dealer,
-                            g.guarantor_name,
-                            g.guarantor_phno,
-                            g.guarantor_address,
-                            g.guarantor_father,
+                            -- m.CurrentAddress,
+                            -- m.landmark,
+                            -- m.tehsil,
+                            -- m.district,
+                            -- m.city,
+                            -- m.pin_code,
+                            -- m.state,
+                            -- d.name AS Dealer,
+                            -- g.guarantor_name,
+                            -- g.guarantor_phno,
+                            -- g.guarantor_address,
+                            -- g.guarantor_father,
                             COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
                             COALESCE(ps.due_premium_count, 0) AS due_premium_count,
                             ps.due_emi_date,
-                            ts.last_transaction_date,
+                           -- ts.last_transaction_date,
                             COALESCE(ps.emi_amount, 0) AS emi_amount,
-                            COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount
+                            COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
+                            a.society_notice_sent_on,
+                            a.legal_notice_sent_on
                             ${documentFields}
                         FROM 
                             accounts AS a
                         JOIN 
                             members AS m ON a.member_id = m.id
-                        LEFT JOIN
-                            dealers d ON a.dealer_id = d.id
+                        -- LEFT JOIN
+                        --     dealers d ON a.dealer_id = d.id
                         LEFT JOIN
                             premium_stats ps ON a.id = ps.account_id
-                        LEFT JOIN
-                            transaction_stats ts ON a.id = ts.account_id
-                        LEFT JOIN
-                            guarantor_info g ON a.id = g.account_id
-                        LEFT JOIN 
-                            mos AS ro ON a.mo_id = ro.id
+                        -- LEFT JOIN
+                        --     transaction_stats ts ON a.id = ts.account_id
+                        -- LEFT JOIN
+                        --     guarantor_info g ON a.id = g.account_id
+                        -- LEFT JOIN 
+                        --     mos AS ro ON a.mo_id = ro.id
                         WHERE 
                         a.DefaultAC = false AND a.ActiveStatus = true
                         ${
