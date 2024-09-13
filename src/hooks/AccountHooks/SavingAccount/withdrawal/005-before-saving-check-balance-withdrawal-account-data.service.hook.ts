@@ -14,7 +14,7 @@ import Account from 'src/models/Account';
 import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
 
 @Injectable()
-export class CheckMinimumBalanceOfwithdrawalInSavingAccountData extends BaseHook {
+export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook {
     priority = 1;
 
     constructor(
