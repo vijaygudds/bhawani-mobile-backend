@@ -109,9 +109,24 @@ export class LACTDSEntryReport extends BaseHook {
                 type: QueryTypes.SELECT,
             });
 
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(total_commission AS DECIMAL(15,2)), 0)) AS total_commission_sum,
+                        SUM(COALESCE(CAST(agent_case_total_commission AS DECIMAL(15,2)), 0)) AS agent_case_total_commission_sum,
+                        SUM(COALESCE(CAST(total_tds AS DECIMAL(15,2)), 0)) AS total_tds_sum
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+            });
+
             return {
                 count: data.length,
                 rows: data,
+                totals: totals[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);

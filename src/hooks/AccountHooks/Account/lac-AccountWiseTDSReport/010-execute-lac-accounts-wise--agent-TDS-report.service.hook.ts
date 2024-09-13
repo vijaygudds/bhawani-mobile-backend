@@ -94,6 +94,7 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
                     at.gst,
                     (SELECT b.name FROM branches AS b WHERE b.id = a.branch_id) AS branch_name,
                     (SELECT a.account_type FROM accounts AS a WHERE a.id = at.related_account_id) AS account_type,
+                    (SELECT am.name FROM members AS am JOIN agents AS ag ON ag.member_id = am.id WHERE ag.id = a.agent_id) AS agent_name,
                     (SELECT am.PanNo FROM members AS am JOIN agents AS ag ON ag.member_id = am.id WHERE ag.id = a.agent_id) AS agent_pan_no
                 FROM 
                     agent_tds AS at
