@@ -55,7 +55,7 @@ export class MemberService {
                 AND p.DueDate BETWEEN :todayFormatted AND :threeDaysLaterFormatted
 
                 AND p.PaidOn IS NULL
-                LIMIT 2
+                
             `,
                 {
                     replacements: { todayFormatted, threeDaysLaterFormatted },

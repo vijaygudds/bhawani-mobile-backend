@@ -4,8 +4,8 @@ import { QueryTypes } from 'sequelize';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
-import { MyDate } from 'src/helper/my-date';
 import { TDS_ON_COMMISSION } from 'src/dto/constants';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class LACTDSEntryReport extends BaseHook {
@@ -20,27 +20,52 @@ export class LACTDSEntryReport extends BaseHook {
             const from_date = previousData.fetchOptions['from_date'];
             const to_date =
                 previousData.fetchOptions['to_date'].toString() + ' 23:59:59';
-            const agent_id = previousData.fetchOptions['agent_id'];
-            const account_id = previousData.fetchOptions['account_id'];
-            const member_id = previousData.fetchOptions['member_id'];
-            // const dealer_id = previousData.fetchOptions['dealer_id'];
-            // const supplier_id = previousData.fetchOptions['supplier_id'];
+            const financialYearStartDate = new MyDate(
+                previousData.user.workingDate
+                    .getFinancialYear('start')
+                    .toString(),
+            );
+            const report_type = previousData.fetchOptions['report_type'];
+            const agent_criteria = previousData.fetchOptions['agent_criteria'];
 
-            const conditions = [];
+            let groupBy = '';
+            let additionalWhere = '';
+            let havingClause = '';
 
-            if (agent_id) {
-                conditions.push(`at.agent_id = ${agent_id}`);
+            switch (report_type) {
+                case 'Agent':
+                    groupBy = 'at.agent_id';
+                    additionalWhere = `at.created_at BETWEEN '${financialYearStartDate}' AND '${to_date}' AND at.agent_id IS NOT NULL`;
+                    // Apply agent_criteria only for 'Agent' report type
+                    if (agent_criteria !== 'All') {
+                        if (agent_criteria === 'Above 15000') {
+                            havingClause = `HAVING agent_case_total_commission >= ${TDS_ON_COMMISSION}`;
+                        } else {
+                            havingClause = `HAVING agent_case_total_commission <= ${TDS_ON_COMMISSION}`;
+                        }
+                    }
+                    break;
+                case 'Member':
+                    groupBy = 'at_acc.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "TDS"`;
+                    break;
+                case 'Supplier':
+                    groupBy = 's.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND s.id IS NOT NULL`;
+                    break;
+                case 'Dealer':
+                    // Assuming dealers are a type of account or have a separate table
+                    groupBy = 'at_acc.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "DEALER PROVISION"`;
+                    break;
+                case 'Professional':
+                    // Assuming dealers are a type of account or have a separate table
+                    groupBy = 'at_acc.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "Sundry Creditor" AND at_acc.related_type_id IS NULL `;
+                    break;
+                default:
+                    throw new Error('Invalid report type');
             }
-            if (member_id) {
-                conditions.push(`at.member_id = ${member_id}`);
-            }
-            if (account_id) {
-                conditions.push(`at.account_id = ${account_id}`);
-            }
-
-            const conditionString = conditions.length
-                ? `AND ${conditions.join(' AND ')}`
-                : '';
 
             const sql = `
                 SELECT 
@@ -58,6 +83,7 @@ export class LACTDSEntryReport extends BaseHook {
                     at_acc.AccountNumber AS ledger_AccountNumber,
                     m.PanNo AS pan_no,
                     SUM(CASE WHEN at.created_at BETWEEN '${from_date}' AND '${to_date}' THEN at.total_commission ELSE 0 END) AS total_commission,
+                    SUM(CASE WHEN at.created_at BETWEEN '${financialYearStartDate}' AND '${to_date}' THEN at.total_commission ELSE 0 END) AS agent_case_total_commission,
                     SUM(CASE WHEN at.created_at BETWEEN '${from_date}' AND '${to_date}' THEN at.tds ELSE 0 END) AS total_tds
                 FROM 
                     agent_tds AS at
@@ -69,13 +95,14 @@ export class LACTDSEntryReport extends BaseHook {
                 LEFT JOIN accounts a ON a.id = ag.account_id
                 LEFT JOIN branches b ON b.id = a.branch_id
                 LEFT JOIN members m ON ag.member_id = m.id
-                WHERE 
-                    at.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    ${conditionString}
+                 WHERE 
+                    ${additionalWhere}
                 GROUP BY 
-                    at.agent_id, at.account_id
+                    ${groupBy}
+                ${havingClause}    
                 ORDER BY 
-                    at_acc.pan_no,m.PanNo DESC  
+                    at_acc.pan_no, m.PanNo DESC  
+                  
             `;
 
             const data = await this.sequelize.query(sql, {

@@ -43,7 +43,7 @@ export class SmsService {
         const url = `http://sms.stewindia.com/sms-panel/api/http/index.php?username=${user}&apikey=${apiKey}&apirequest=Text&sender=${senderId}&mobile=${no}&message=${msgEncoded}&route=TRANS&TemplateID=${templateId}&format=JSON`;
         console.log('url===.....>>>> ', url);
         // Using HttpService to make the GET request
-
+        // throw new Error('Invalid');
         try {
             const response = await firstValueFrom(this.httpService.get(url));
             return response.data; // Or handle the response as needed
