@@ -20,17 +20,27 @@ export class LACTDSEntryReport extends BaseHook {
             const from_date = previousData.fetchOptions['from_date'];
             const to_date =
                 previousData.fetchOptions['to_date'].toString() + ' 23:59:59';
-            // const agent_id = previousData.fetchOptions['agent_id'];
+            const agent_id = previousData.fetchOptions['agent_id'];
+            const account_id = previousData.fetchOptions['account_id'];
+            const member_id = previousData.fetchOptions['member_id'];
+            // const dealer_id = previousData.fetchOptions['dealer_id'];
+            // const supplier_id = previousData.fetchOptions['supplier_id'];
 
-            // const conditions = [];
+            const conditions = [];
 
-            // if (agent_id) {
-            //     conditions.push(`at.agent_id = ${agent_id}`);
-            // }
+            if (agent_id) {
+                conditions.push(`at.agent_id = ${agent_id}`);
+            }
+            if (member_id) {
+                conditions.push(`at.member_id = ${member_id}`);
+            }
+            if (account_id) {
+                conditions.push(`at.account_id = ${account_id}`);
+            }
 
-            // const conditionString = conditions.length
-            //     ? `AND ${conditions.join(' AND ')}`
-            //     : '';
+            const conditionString = conditions.length
+                ? `AND ${conditions.join(' AND ')}`
+                : '';
 
             const sql = `
                 SELECT 
@@ -61,6 +71,7 @@ export class LACTDSEntryReport extends BaseHook {
                 LEFT JOIN members m ON ag.member_id = m.id
                 WHERE 
                     at.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ${conditionString}
                 GROUP BY 
                     at.agent_id, at.account_id
                 ORDER BY 

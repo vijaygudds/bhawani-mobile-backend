@@ -62,7 +62,7 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
             const conditions = [];
 
             if (agent_id) {
-                conditions.push(`a.agent_id = ${agent_id}`);
+                conditions.push(`at.agent_id = ${agent_id}`);
             }
 
             if (from_date && to_date) {
@@ -84,26 +84,23 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
 
             const sql = `
                 SELECT 
-                    accm.name AS member_name,
-                    a.AccountNumber AS related_account,
+                    at.id AS tds_id,
+                    (SELECT accm.name FROM members AS accm WHERE accm.id = a.member_id) AS member_name,
+                    (SELECT a.AccountNumber FROM accounts AS a WHERE a.id = at.related_account_id) AS related_account,
                     at.created_at AS deposit_date,
                     at.total_commission,
                     at.tds,
                     at.net_commission,
                     at.gst,
-                    b.name AS branch,
-                    a.account_type,
-                    am.PanNo AS agent_pan_no
+                    (SELECT b.name FROM branches AS b WHERE b.id = a.branch_id) AS branch_name,
+                    (SELECT a.account_type FROM accounts AS a WHERE a.id = at.related_account_id) AS account_type,
+                    (SELECT am.PanNo FROM members AS am JOIN agents AS ag ON ag.member_id = am.id WHERE ag.id = a.agent_id) AS agent_pan_no
                 FROM 
                     agent_tds AS at
                 JOIN accounts AS a ON a.id = at.related_account_id
-                JOIN agents AS ag ON ag.id = a.agent_id
-                JOIN members AS am ON am.id = ag.member_id
-                JOIN members AS accm ON accm.id = a.member_id
-                JOIN branches AS b ON b.id = a.branch_id
                 ${accountConditions}
                 GROUP BY 
-                    at.id
+                    at.id;
             `;
 
             const data = await this.sequelize.query(sql, {
