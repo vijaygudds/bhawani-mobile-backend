@@ -76,6 +76,7 @@ export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends Bas
         );
 
         await trans.execute();
+        await previousData.modelInstance.reload({ transaction });
         return previousData;
     }
 }
