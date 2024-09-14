@@ -33,6 +33,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
             const bike_surrendered =
                 previousData.fetchOptions['bike_surrendered'];
             const legal_accounts = previousData.fetchOptions['legal_accounts'];
+            const legal_options = previousData.fetchOptions['legal_options'];
             // const documentIds = previousData.fetchOptions['documents'];
             console.log('data', previousData.fetchOptions);
             // const documents = await this.docModel.findAll({
@@ -81,33 +82,69 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
 
             switch (`${bike_surrendered}_${legal_accounts}`) {
                 case 'only_only':
-                    throw new Error('Please Select Only One Case In Only');
+                    if (legal_options === 'All') {
+                        bikeAndLegalCondition =
+                            'a.bike_surrendered = true AND a.is_bike_auctioned = false AND a.is_bike_returned = false AND (a.is_given_for_legal_process = true OR a.is_in_legal = true OR a.is_in_arbitration = true)';
+                    } else if (legal_options === 'IS In Legal') {
+                        bikeAndLegalCondition =
+                            'a.bike_surrendered = true AND a.is_bike_auctioned = false AND a.is_bike_returned = false AND a.is_in_legal = true AND a.is_in_arbitration = false';
+                    } else if (legal_options === 'Is Given For Legal Process') {
+                        bikeAndLegalCondition =
+                            'a.bike_surrendered = true AND a.is_bike_auctioned = false AND a.is_bike_returned = false AND a.is_given_for_legal_process = true AND a.is_in_arbitration = false AND a.is_in_legal = false';
+                    } else if (legal_options === 'Is In Arbitration') {
+                        bikeAndLegalCondition =
+                            'a.bike_surrendered = true AND a.is_bike_auctioned = false AND a.is_bike_returned = false AND a.is_in_arbitration = true';
+                    }
+                    break; // Missing break
+                // throw new Error('Please Select Only One Case In Only');
                 case 'only_exclude':
                     bikeAndLegalCondition =
-                        'a.bike_surrendered = true AND a.is_bike_returned = false';
+                        'a.bike_surrendered = true AND a.is_bike_auctioned =false AND a.is_bike_returned = false AND a.is_given_for_legal_process = false AND a.is_in_legal = false AND a.is_in_arbitration = false';
                     break;
                 case 'only_include':
-                    bikeAndLegalCondition = 'a.bike_surrendered = true';
+                    bikeAndLegalCondition =
+                        'a.bike_surrendered = true AND a.is_bike_auctioned =false AND a.is_bike_returned = false';
                     break;
                 case 'exclude_include':
                     bikeAndLegalCondition =
-                        '(a.is_bike_returned = true OR a.bike_surrendered = false)';
+                        '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true ))';
                     break;
                 case 'include_exclude':
                     bikeAndLegalCondition =
                         'a.is_given_for_legal_process = false';
                     break;
                 case 'exclude_only':
-                    bikeAndLegalCondition =
-                        'a.is_given_for_legal_process = true';
+                    if (legal_options === 'All') {
+                        bikeAndLegalCondition =
+                            '(a.is_given_for_legal_process = true OR a.is_in_legal = true OR a.is_in_arbitration = true)';
+                    } else if (legal_options === 'IS In Legal') {
+                        bikeAndLegalCondition =
+                            'a.is_in_legal = true AND a.is_in_arbitration = false';
+                    } else if (legal_options === 'Is Given For Legal Process') {
+                        bikeAndLegalCondition =
+                            'a.is_given_for_legal_process = true AND a.is_in_arbitration = false AND a.is_in_legal = false';
+                    } else if (legal_options === 'Is In Arbitration') {
+                        bikeAndLegalCondition = 'a.is_in_arbitration = true';
+                    }
                     break;
                 case 'include_only':
-                    bikeAndLegalCondition =
-                        'a.is_given_for_legal_process = true';
+                    if (legal_options === 'All') {
+                        bikeAndLegalCondition =
+                            '(a.is_given_for_legal_process = true OR a.is_in_legal = true OR a.is_in_arbitration = true)';
+                    } else if (legal_options === 'IS In Legal') {
+                        bikeAndLegalCondition =
+                            'a.is_in_legal = true AND a.is_in_arbitration = false';
+                    } else if (legal_options === 'Is Given For Legal Process') {
+                        bikeAndLegalCondition =
+                            'a.is_given_for_legal_process = true AND a.is_in_arbitration = false AND a.is_in_legal = false';
+                    } else if (legal_options === 'Is In Arbitration') {
+                        bikeAndLegalCondition = 'a.is_in_arbitration = true';
+                    }
                     break;
                 case 'exclude_exclude':
                     bikeAndLegalCondition =
-                        '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
+                        // '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
+                        '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true )) AND a.is_given_for_legal_process = false';
                     break;
                 case 'include_include':
                     // No additional conditions
@@ -287,6 +324,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                                 legal_case_amount lca ON a.id = lca.account_id
                             WHERE 
                                 a.DefaultAC = false
+                                AND a.ActiveStatus = true
                                 ${
                                     conditions.length > 0
                                         ? 'AND ' + conditions.join(' AND ')
@@ -299,9 +337,34 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                 replacements: { dealer_id, from_date, to_date },
             });
 
+            // Initialize an object to store the sums of the required fields
+            // const sumSql = `
+            //         SELECT
+            //             SUM(COALESCE(CAST(sum_emi_amount AS DECIMAL(15,2)), 0)) AS total_sum_emi_amount,
+            //             SUM(COALESCE(CAST(sum_Emi_due_amount AS DECIMAL(15,2)), 0)) AS total_sum_Emi_due_amount,
+            //             SUM(COALESCE(CAST(sum_due_penalty AS DECIMAL(15,2)), 0)) AS total_sum_due_penalty,
+            //             SUM(COALESCE(CAST(sum_other_charges AS DECIMAL(15,2)), 0)) AS total_sum_other_charges,
+            //             SUM(COALESCE(CAST(sum_other_received AS DECIMAL(15,2)), 0)) AS total_sum_other_received,
+            //             SUM(COALESCE(CAST(sum_current_balance AS DECIMAL(15,2)), 0)) AS total_sum_current_balance,
+            //             SUM(COALESCE(CAST(legal_case_amount AS DECIMAL(15,2)), 0)) AS total_legal_case_amount,
+            //             SUM(COALESCE(CAST(gst_amount_dr AS DECIMAL(15,2)), 0)) AS total_gst_amount_dr,
+            //             SUM(COALESCE(CAST(gst_amount_cr AS DECIMAL(15,2)), 0)) AS total_gst_amount_cr,
+            //             SUM(COALESCE(CAST(gst_due AS DECIMAL(15,2)), 0)) AS total_gst_due,
+            //             SUM(COALESCE(CAST(total AS DECIMAL(15,2)), 0)) AS total_sum
+            //         FROM (
+            //             ${sql}
+            //         ) AS subquery;
+            //     `;
+
+            // const totals = await this.sequelize.query(sumSql, {
+            //     type: QueryTypes.SELECT,
+            //     replacements: { dealer_id, from_date, to_date },
+            // });
+
             return {
                 count: data.length,
                 rows: data,
+                // totals: totals[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);
