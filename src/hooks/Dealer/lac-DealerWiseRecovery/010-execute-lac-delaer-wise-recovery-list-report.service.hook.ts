@@ -107,7 +107,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                     break;
                 case 'exclude_include':
                     bikeAndLegalCondition =
-                        '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true ))';
+                        '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true ) OR ( a.bike_surrendered = true AND a.is_bike_auctioned = true ) )';
                     break;
                 case 'include_exclude':
                     bikeAndLegalCondition =
@@ -144,7 +144,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                 case 'exclude_exclude':
                     bikeAndLegalCondition =
                         // '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
-                        '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true )) AND a.is_given_for_legal_process = false';
+                        '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true ) OR ( a.bike_surrendered = true AND a.is_bike_auctioned = true )) AND a.is_given_for_legal_process = false';
                     break;
                 case 'include_include':
                     // No additional conditions
