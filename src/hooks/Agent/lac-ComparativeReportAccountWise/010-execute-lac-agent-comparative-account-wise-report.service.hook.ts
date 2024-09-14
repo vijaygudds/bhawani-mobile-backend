@@ -56,10 +56,13 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
             account_type = [...defaultAccountTypes, ...loanType];
         } else if (account_type === 'Loan') {
             // Only include loanAccountTypes if account_type is 'Loan'
-            account_type = loanAccountTypes;
+            account_type = loanType;
+            console.log('Account Type firlst', account_type);
+            console.log('loanAccountTypes Type', loanAccountTypes);
         } else if (typeof account_type === 'string') {
             // Convert string to array with a single element
             account_type = [account_type];
+            console.log('loanAccountTypes String', loanAccountTypes);
         }
         console.log('Account Type', account_type);
         const conditions = [];
