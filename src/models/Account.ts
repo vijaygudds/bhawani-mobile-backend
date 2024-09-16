@@ -465,13 +465,6 @@ export default class Account extends Model {
     @BelongsTo(() => Staff, 'staff_id')
     staff: Staff;
 
-    @ForeignKey(() => Staff)
-    @Column
-    approved_by_id: number;
-
-    @BelongsTo(() => Staff, 'approved_by_id')
-    approvedBy: Staff;
-
     @ForeignKey(() => Dealer)
     @Column
     dealer_id: number;
