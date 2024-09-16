@@ -65,7 +65,8 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
             previousData.data.Amount,
         );
         previousData.data.transaction_uuid = trans.uuid;
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
+        await previousData.modelInstance.reload({ transaction });
         return previousData;
     }
 }

@@ -45,9 +45,9 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
             UserDTO
         >
     > {
+        // console.log('previousData', previousData.files);
         if (!previousData.files || previousData.files.length == 0)
             return previousData;
-        console.log('previousData', previousData.files);
         console.log(
             'after 90 update images  ',
             previousData.data.transaction_id,
@@ -56,7 +56,6 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
             'after 90 update images  ',
             previousData.data.transaction_uuid,
         );
-
         const trModel = await this.transactionModel.findAll({
             where: {
                 uuid: previousData.data.transaction_uuid,
@@ -64,18 +63,26 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
             transaction,
         });
         console.log('trModel', trModel);
-        const receiptImagePath = await this.fileService.uploadFile(
-            `uploads/AccountTransaction/${previousData.data.transaction_id}`,
-            'deposit_receipt',
-            previousData.files[0],
+
+        const receiptImage = previousData.files.find(
+            (file) => file.fieldname === 'receipt_image',
         );
-        console.log('files Path', receiptImagePath);
-        if (trModel.length > 0) {
-            for (const tr of trModel) {
-                tr.receipt_image = receiptImagePath;
-                await tr.save({ transaction });
+        if (receiptImage) {
+            const receiptImagePath = await this.fileService.uploadFile(
+                `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+                'deposit_receipt',
+                receiptImage,
+            );
+            console.log('files Path', receiptImagePath);
+            if (trModel.length > 0) {
+                for (const tr of trModel) {
+                    tr.receipt_image = receiptImagePath;
+                    await tr.save({ transaction });
+                }
             }
         }
+
+        // throw new Error('update');
 
         return previousData;
     }

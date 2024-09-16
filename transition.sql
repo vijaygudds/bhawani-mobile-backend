@@ -1596,3 +1596,7 @@ ALTER TABLE `accounts` CHANGE `MinorNomineeParentName` `MinorNomineeParentName` 
 SET sql_mode = REPLACE ( @@sql_mode, 'NO_ZERO_DATE', '' );
 ALTER TABLE transactions MODIFY COLUMN invoice_no VARCHAR(50);
 SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');
+
+
+ALTER TABLE `accounts` ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
+ALTER TABLE accounts_pending ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;

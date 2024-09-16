@@ -54,6 +54,7 @@ export class ValidateSMAccountData extends BaseHook {
             bike_surrendered_on: null,
             bike_surrendered: false,
             legal_filing_date: null,
+            approved_by_id: previousData.user.id,
             // debit_account_id:
             //     previousData.modelInstance.extra_info.loan_from_account,
         };

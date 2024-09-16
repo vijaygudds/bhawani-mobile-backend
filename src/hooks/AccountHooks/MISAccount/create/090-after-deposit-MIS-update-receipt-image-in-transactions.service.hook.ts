@@ -1,0 +1,88 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import {
+    AfterActionExecuteParams,
+    AfterActionExecuteWithFilesParams,
+} from 'src/qnatk/src/dto/Hooks.dto';
+import { TransactionService } from '../../../../transaction/transaction.service';
+import { AccountService } from '../../../../account/account.service';
+import { Transaction } from 'sequelize';
+import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
+
+import { UserDTO } from 'src/dto/user-token.dto';
+import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import { InjectModel } from '@nestjs/sequelize';
+import { AccountTransaction } from 'src/models/AccountTransaction';
+import { FilesService } from 'src/files/files.service';
+import DDSAccount from 'src/models/Accounts/DDS/DDSAccount';
+
+@Injectable()
+export class AfterMISCreateAndDepositUpdateReceiptImageOnDepositTransaction extends BaseHook {
+    priority = 1;
+
+    constructor(
+        private transactionService: TransactionService,
+        private sequelize: Sequelize,
+        private fileService: FilesService,
+        private accountService: AccountService,
+        @InjectModel(AccountTransaction)
+        private transactionModel: typeof AccountTransaction,
+    ) {
+        super();
+    }
+
+    async execute(
+        previousData: AfterActionExecuteWithFilesParams<
+            DDSAccount,
+            AccountDepositDataDTO,
+            UserDTO
+        >,
+        transaction: Transaction,
+    ): Promise<
+        AfterActionExecuteWithFilesParams<
+            DDSAccount,
+            AccountDepositDataDTO,
+            UserDTO
+        >
+    > {
+        // console.log('previousData', previousData.files);
+        console.log(
+            'after 90 update images  ',
+            previousData.data.transaction_id,
+        );
+        console.log(
+            'after 90 update images  ',
+            previousData.data.transaction_uuid,
+        );
+        const trModel = await this.transactionModel.findAll({
+            where: {
+                uuid: previousData.data.transaction_uuid,
+            },
+            transaction,
+        });
+        console.log('trModel', trModel);
+
+        const receiptImage = previousData.files.find(
+            (file) => file.fieldname === 'receipt_image',
+        );
+        if (!receiptImage) return previousData;
+        if (receiptImage) {
+            const receiptImagePath = await this.fileService.uploadFile(
+                `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+                'deposit_receipt',
+                receiptImage,
+            );
+            console.log('files Path', receiptImagePath);
+            if (trModel.length > 0) {
+                for (const tr of trModel) {
+                    tr.receipt_image = receiptImagePath;
+                    await tr.save({ transaction });
+                }
+            }
+        }
+
+        // throw new Error('update');
+
+        return previousData;
+    }
+}

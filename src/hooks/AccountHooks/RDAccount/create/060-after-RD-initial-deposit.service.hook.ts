@@ -5,11 +5,13 @@ import { TransactionService } from '../../../../transaction/transaction.service'
 import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
-import { TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
+import { SPACE, TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 import RDAccount from 'src/models/Accounts/RD/RDAccount';
 import { RDAccountCreateDataDTO } from './RD-account-create.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { BhawaniQnatkControllerService } from '../../../../bhawani-qnatk-controller.service';
+import { Member } from 'src/models/Member';
+import { InjectModel } from '@nestjs/sequelize';
 
 @Injectable()
 export class DepositInitialAmountInRDAccountOnCreate extends BaseHook {
@@ -20,6 +22,7 @@ export class DepositInitialAmountInRDAccountOnCreate extends BaseHook {
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        @InjectModel(Member) private memberModel: typeof Member,
     ) {
         super();
     }
@@ -37,7 +40,18 @@ export class DepositInitialAmountInRDAccountOnCreate extends BaseHook {
             previousData.data.debit_account_id,
             transaction,
         );
-
+        const member = await this.memberModel.findOne({
+            where: { id: previousData.modelInstance.member_id },
+            transaction,
+        });
+        const narration =
+            'Recurring Amount Deposit In ' +
+            SPACE +
+            previousData.modelInstance.AccountNumber +
+            SPACE +
+            '( ' +
+            member.name +
+            ' )';
         const deposit_record = {
             id: previousData.modelInstance.id,
             Amount: previousData.data.initial_opening_amount,
@@ -45,17 +59,18 @@ export class DepositInitialAmountInRDAccountOnCreate extends BaseHook {
                 id: previousData.data.debit_account_id,
                 AccountNumber: debitAccount.AccountNumber,
             },
-            narration: TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT,
+            narration: narration,
             transaction_reference: previousData.data.transaction_reference,
             transaction_reference_type:
                 previousData.data.transaction_reference_type,
         };
 
-        await this.qnatkControllerService.executeAction<UserDTO>(
+        await this.qnatkControllerService.executeActionWithFile<UserDTO>(
             'RDAccount',
             'deposit',
             deposit_record,
             previousData.user,
+            previousData.files,
             false,
             transaction,
         );

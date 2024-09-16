@@ -149,7 +149,9 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                     tax_percentage: 18,
                     amountCr: 0,
                     amountDr: amount,
-                    created_at: previousData.user.workingDate,
+                    created_at: previousData.user.workingDate.toString(
+                        false,
+                    ) as any,
                     tax_excluded_amount: taxExcludedAmount,
                 },
                 { transaction },
@@ -210,7 +212,9 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                         tax_percentage: null,
                         amountCr: taxExcludedAmount,
                         amountDr: 0,
-                        created_at: previousData.user.workingDate,
+                        created_at: previousData.user.workingDate.toString(
+                            false,
+                        ) as any,
                         tax_excluded_amount: 0,
                     },
                     { transaction },
@@ -231,7 +235,9 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                         tax_percentage: null,
                         amountCr: sgstAmount,
                         amountDr: 0,
-                        created_at: previousData.user.workingDate,
+                        created_at: previousData.user.workingDate.toString(
+                            false,
+                        ) as any,
                         tax_excluded_amount: 0,
                     },
                     { transaction },
@@ -250,7 +256,9 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
                         tax_percentage: null,
                         amountCr: cgstAmount,
                         amountDr: 0,
-                        created_at: previousData.user.workingDate,
+                        created_at: previousData.user.workingDate.toString(
+                            false,
+                        ) as any,
                         tax_excluded_amount: 0,
                     },
                     { transaction },

@@ -64,17 +64,34 @@ export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends
             },
             transaction,
         });
-        console.log('trModel', trModel);
-        const receiptImagePath = await this.fileService.uploadFile(
-            `uploads/AccountTransaction/${previousData.data.transaction_id}`,
-            'deposit_receipt',
-            previousData.files[0],
+        // console.log('trModel', trModel);
+        // const receiptImagePath = await this.fileService.uploadFile(
+        //     `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+        //     'deposit_receipt',
+        //     previousData.files[0],
+        // );
+        // console.log('files Path', receiptImagePath);
+        // if (trModel.length > 0) {
+        //     for (const tr of trModel) {
+        //         tr.receipt_image = receiptImagePath;
+        //         await tr.save({ transaction });
+        //     }
+        // }
+        const receiptImage = previousData.files.find(
+            (file) => file.fieldname === 'receipt_image',
         );
-        console.log('files Path', receiptImagePath);
-        if (trModel.length > 0) {
-            for (const tr of trModel) {
-                tr.receipt_image = receiptImagePath;
-                await tr.save({ transaction });
+        if (receiptImage) {
+            const receiptImagePath = await this.fileService.uploadFile(
+                `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+                'deposit_receipt',
+                receiptImage,
+            );
+            console.log('files Path', receiptImagePath);
+            if (trModel.length > 0) {
+                for (const tr of trModel) {
+                    tr.receipt_image = receiptImagePath;
+                    await tr.save({ transaction });
+                }
             }
         }
         // throw new Error(`Error saving transaction  `);

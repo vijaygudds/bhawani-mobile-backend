@@ -14,6 +14,8 @@ import {
 } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { BhawaniQnatkControllerService } from '../../../../bhawani-qnatk-controller.service';
+import { Member } from 'src/models/Member';
+import { InjectModel } from '@nestjs/sequelize';
 
 @Injectable()
 export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
@@ -24,6 +26,7 @@ export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        @InjectModel(Member) private memberModel: typeof Member,
     ) {
         super();
     }
@@ -50,6 +53,19 @@ export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
         //         branchCode + SPACE + CASH_ACCOUNT,
         //         transaction,
         //     );
+        const member = await this.memberModel.findOne({
+            where: { id: previousData.modelInstance.member_id },
+            transaction,
+        });
+        // console.log('Account', previousData.modelInstance);
+        const narration =
+            'Recurring Amount Deposit In ' +
+            SPACE +
+            previousData.modelInstance.AccountNumber +
+            SPACE +
+            '( ' +
+            member.name +
+            ' )';
         const deposit_record = {
             id: previousData.modelInstance.id,
             Amount: previousData.data.Amount,
@@ -57,7 +73,7 @@ export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
                 id: previousData.data.debit_account_id,
                 AccountNumber: debitAccount.AccountNumber,
             },
-            narration: TRA_SAVING_ACCOUNT_AMOUNT_DEPOSIT,
+            narration: narration,
             transaction_reference_type:
                 previousData.data.transaction_reference_type,
             transaction_reference: previousData.data.transaction_reference,
