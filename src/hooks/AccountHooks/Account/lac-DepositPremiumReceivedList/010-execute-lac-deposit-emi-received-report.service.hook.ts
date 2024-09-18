@@ -18,6 +18,7 @@ export class LACDepositAccountPremiumReceivedReport extends BaseHook {
         const without_agent = previousData.fetchOptions['without_agent'];
         const account_type = previousData.fetchOptions['account_type'];
         const agent_id = previousData.fetchOptions['agent_id'];
+        const branch_id = previousData.fetchOptions['branch_id'];
         console.log('Agent', account_type);
         // throw new Error('aegnt collection not found');
         let accountTransactionType: { [key: string]: number };
@@ -42,6 +43,7 @@ export class LACDepositAccountPremiumReceivedReport extends BaseHook {
             AND a.account_type != 'Default'
         `;
 
+        if (branch_id) accountConditions += ` AND a.branch_id = ${branch_id}`;
         if (agent_id) {
             accountConditions += ` AND a.agent_id = ${agent_id}`;
         } else if (without_agent) {

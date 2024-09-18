@@ -215,7 +215,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             ORDER BY subdoc.id DESC LIMIT 1
                         ) AS "${name.replace(/"/g, '""')}"`;
                     })
-                    .join(',\n');
+                    .join('');
             }
 
             const sql = `

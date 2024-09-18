@@ -81,7 +81,7 @@ export class LACLoanDispatchReport extends BaseHook {
                 .join(',');
 
             if (dealer_id) {
-                conditions.push(`a.dealer_id = :dealer_id`);
+                conditions.push(`a.dealer_id = '${dealer_id}'`);
             }
 
             if (filedType && filedType.length > 0) {

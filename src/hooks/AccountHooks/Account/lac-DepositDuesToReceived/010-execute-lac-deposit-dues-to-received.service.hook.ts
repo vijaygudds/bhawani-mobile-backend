@@ -55,7 +55,7 @@ export class LACDuesToReceivedList extends BaseHook {
         const sql = `
             SELECT
                 a.AccountNumber,
-                a.MaturedStatus,
+               -- a.MaturedStatus,
                 (SELECT name FROM members WHERE members.id = a.member_id) AS member,
                 (SELECT PhoneNos FROM members WHERE members.id = a.member_id) AS PhoneNos,
                 (SELECT CurrentAddress FROM members WHERE members.id = a.member_id) AS Address,

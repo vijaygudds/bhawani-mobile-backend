@@ -9,6 +9,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { AccountService } from 'src/account/account.service';
 import RDAccount from 'src/models/Accounts/RD/RDAccount';
 import { Member } from 'src/models/Member';
+import { MyDate } from 'src/helper/my-date';
 interface ReportRow {
     sum_inactive_rd_account_amount: number;
     // Add other fields if necessary
@@ -29,33 +30,77 @@ export class LACDepositDuesToGiveAddSums extends BaseHook {
     ): Promise<any> {
         console.log('transaction', previousData);
         // throw new Error('previousData');
-        const to_date = previousData.user.workingDate.toString() + ' 23:59:59';
+        const report_type = previousData.fetchOptions['report_type'];
+        const till_Date =
+            previousData.user.workingDate.toString() + ' 23:59:59';
+        // Initialize from_date
+        let from_date: MyDate;
+        let to_date: MyDate;
+        console.log('account_type', report_type);
         // const toDate = previousData.user.workingDate.addDays(1).toString();
-        const { limit, offset } = previousData.fetchOptions as any;
+        // const { limit, offset } = previousData.fetchOptions as any;
+        // Calculate from_date based on report_type
+        switch (report_type) {
+            case '1 Year':
+                from_date = previousData.user.workingDate.addYears(-1);
+                to_date = previousData.user.workingDate;
+                break;
+            case '2 Year':
+                from_date = previousData.user.workingDate.addYears(-2);
+                to_date = previousData.user.workingDate.addYears(-1);
+                break;
+            case '3 Year':
+                to_date = previousData.user.workingDate.addYears(-2);
+                from_date = previousData.user.workingDate.addYears(-3);
+                break;
+            case 'All':
+                // For 'All', from_date will be null in the SQL query
+                from_date = null;
+                to_date = previousData.user.workingDate;
+                break;
+            case 'Above':
+                from_date = previousData.user.workingDate.addYears(-15);
+                to_date = previousData.user.workingDate.addYears(-3);
+                break;
+        }
+
+        console.log('from_date', from_date);
+        console.log('to_date', to_date);
+        // const conditions = [];
+        // if (branch_id) {
+        //     conditions.push(`a.branch_id = ${branch_id}`);
+        // }
+        // const accountConditions =
+        //     conditions.length > 0 ? ` ${conditions.join(' AND ')}` : '1=1';
+
         const sql: string = `
                 SELECT 
                     m.name as member,
                     m.member_no,
                     m.PermanentAddress,
                     m.PhoneNos,
-                    COUNT(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = false AND a.created_At <= '${to_date}' THEN 1 END) AS inactive_rd_account_count,
-                    COUNT(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = true AND a.created_At <= '${to_date}' THEN 1 END) AS active_rd_account_count,
-                    MAX(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = false AND a.created_At <= '${to_date}' THEN a.AccountNumber END) AS last_rd_Account,
-                    SUM(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = false AND a.created_At <= '${to_date}' THEN a.Amount ELSE 0 END) AS sum_inactive_rd_account_amount
+                    COUNT(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = false 
+                            ${
+                                from_date
+                                    ? `AND a.created_at BETWEEN '${from_date}' AND '${to_date}'`
+                                    : `AND a.created_at <= '${to_date}'`
+                            } 
+                            THEN 1 END) AS inactive_rd_account_count,
+                    COUNT(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = true AND a.created_at <= '${till_Date}' THEN 1 END) AS active_rd_account_count,
+                    MAX(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = false AND a.created_at <= '${till_Date}' THEN a.AccountNumber END) AS last_rd_Account,
+                    SUM(CASE WHEN a.account_type = 'Recurring' AND a.ActiveStatus = false AND a.created_at <= '${till_Date}' THEN a.Amount ELSE 0 END) AS sum_inactive_rd_account_amount
                 FROM 
                     members m
                 LEFT JOIN 
                     accounts a ON m.id = a.member_id
                 WHERE 
-                    m.is_active = true
+                   m.is_active = true AND DefaultAC = false
                     AND m.is_defaulter = false
                 GROUP BY 
                     m.id
                 HAVING 
                     inactive_rd_account_count > 0
                     AND active_rd_account_count = 0
-                LIMIT ${limit}
-            OFFSET ${offset}    
             `;
 
         // const data = await this.sequelize.query(sql, {

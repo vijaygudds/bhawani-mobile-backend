@@ -53,6 +53,8 @@ export class LACMatureAccountWithCRBalance extends BaseHook {
                 a.scheme_type,
                 a.maturity_date,
                 m.name AS member,
+                a.LockingStatus,
+                a.lock_status_changed_reason,
                 m.PhoneNos,
                 CONCAT(m.name, ' [', m.member_no, ']') AS member,
                 CONCAT(
