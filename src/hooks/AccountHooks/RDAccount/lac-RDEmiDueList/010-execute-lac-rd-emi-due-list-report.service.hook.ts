@@ -21,9 +21,14 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
             const tillDate =
                 new MyDate(previousData.fetchOptions['till_date']).toString() +
                 ' 23:59:59';
+            const checkDueDateCount = new MyDate(
+                previousData.fetchOptions['till_date'],
+            ).toString();
             const accountType = previousData.fetchOptions['account_type'];
             const report_type = previousData.fetchOptions['report_type'];
             const agent_id = previousData.fetchOptions['agent_id'];
+            const due_premium_sorting =
+                previousData.fetchOptions['due_premium_sorting'];
 
             const conditions = [];
             if (agent_id) conditions.push(`a.agent_id = ${agent_id}`);
@@ -52,6 +57,15 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
             } else {
                 transactionType = 20;
             }
+
+            let duePremiumCondition = '';
+            if (due_premium_sorting === 'Above') {
+                duePremiumCondition = 'due_premium_count > 4';
+            } else if (due_premium_sorting !== 'All') {
+                duePremiumCondition = `due_premium_count = ${due_premium_sorting}`;
+            } else {
+                duePremiumCondition = 'due_premium_count > 0';
+            }
             const sql = `
                 SELECT 
                    -- a.id,
@@ -66,7 +80,13 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                     ag.code_no AS agent_code,
                     am.PhoneNos AS agent_phone,
                     SUM(CASE WHEN p.PaidOn IS NOT NULL AND p.PaidOn <= '${tillDate}' THEN 1 ELSE 0 END) AS paid_premium_count,
-                    SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
+                    -- SUM(CASE WHEN p.DueDate < '${tillDate}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${tillDate}') THEN 1 ELSE 0 END) AS due_premium_count,
+                    SUM(CASE 
+                    WHEN p.DueDate < '${checkDueDateCount}' 
+                    AND (p.PaidOn IS NULL OR p.PaidOn > '${tillDate}') 
+                    THEN 1 
+                    ELSE 0 
+                    END) AS due_premium_count,
                     MAX(p.DueDate) AS last_premium,
                     (SELECT MAX(tr.created_at) 
                         FROM transaction_row tr 
@@ -93,8 +113,9 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                 LEFT JOIN members am ON ag.member_id = am.id
                 WHERE ${accountConditions} AND a.MaturedStatus = FALSE
                 GROUP BY a.id
-                HAVING ${reportCondition} AND due_premium_count > 0
-            `;
+                HAVING ${reportCondition} AND ${duePremiumCondition}
+                `;
+            // HAVING ${reportCondition} AND due_premium_count > 0
 
             // const data = await this.sequelize.query(sql, {
             //     type: QueryTypes.SELECT,

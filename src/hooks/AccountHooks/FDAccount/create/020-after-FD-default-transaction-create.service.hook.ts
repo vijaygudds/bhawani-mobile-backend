@@ -29,7 +29,7 @@ export class CreateDefaultTransactionFDAccountOnCreate extends BaseHook {
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<FDAccount, FDAccountCreateDataDTO>> {
         await this._validateData(previousData.data, FDAccountCreateDataDTO);
-
+        console.log('transaction', previousData.data);
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 TRA_FIXED_ACCOUNT_DEPOSIT,
