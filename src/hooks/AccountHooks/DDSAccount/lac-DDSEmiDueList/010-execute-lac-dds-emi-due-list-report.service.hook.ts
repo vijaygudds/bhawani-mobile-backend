@@ -33,18 +33,18 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
             // if (account_type)
             //     conditions.push(`a.account_type = ${account_type}`);
 
-            let reportCondition = '';
-            switch (report_type) {
-                case 'Due List':
-                    reportCondition = `MAX(p.DueDate) > '${tillDate}'`;
-                    break;
-                case 'Time Collapse':
-                    reportCondition = `MAX(p.DueDate) < '${tillDate}'`;
-                    break;
-                default:
-                    reportCondition = '';
-                    break;
-            }
+            // let reportCondition = '';
+            // switch (report_type) {
+            //     case 'Due List':
+            //         reportCondition = `MAX(p.DueDate) > '${tillDate}'`;
+            //         break;
+            //     case 'Time Collapse':
+            //         reportCondition = `MAX(p.DueDate) < '${tillDate}'`;
+            //         break;
+            //     default:
+            //         reportCondition = '';
+            //         break;
+            // }
             conditions.push('a.DefaultAC = FALSE');
             conditions.push('a.MaturedStatus = FALSE');
             conditions.push('a.ActiveStatus = TRUE');
@@ -65,16 +65,78 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                     m.PhoneNos,
                     m.CurrentAddress,
                     -- m.landmark,
-                    a.Amount AS DailyMonthlyDeposit,
-                    (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) AS total_deposit,
-                    CASE WHEN a.account_type = 'DDS' THEN (DATEDIFF('${tillDate}', a.created_at) + 1) * a.Amount ELSE (DATEDIFF('${tillDate}', a.created_at) + 1) * (a.Amount / 30) END AS total_due_till_date,
-                    CASE 
-                        WHEN 
-                            a.account_type = 'DDS' THEN ((DATEDIFF('${tillDate}', a.created_at) + 1) * a.Amount) - (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) 
-                    ELSE 
-                        (
-                            (
-                            DATEDIFF('${tillDate}', a.created_at) + 1) * (a.Amount / 30)) - (SELECT SUM(tr.amountCr) FROM transaction_row tr WHERE tr.account_id = a.id AND tr.amountCr > 0 AND tr.transaction_type_id = ${transactionType}) END AS due_amount,
+                    (a.Amount / 30) AS DailyMonthlyDeposit,
+                   -- a.Amount AS MonthlyDeposit,
+                    
+                   (ABS( DATEDIFF(
+                    LEAST(
+                        '${tillDate}', 
+                        DATE_SUB(
+                            (SELECT MAX(p.DueDate) 
+                            FROM premiums p 
+                            WHERE p.account_id = a.id 
+                            AND p.PaidOn IS NULL
+                            ), 
+                            INTERVAL 1 MONTH)
+                    ),
+                    -- Reference point for the date difference (pre_emi and tillDate)
+                    GREATEST(
+                        '${tillDate}',
+                        DATE_SUB(
+                            (SELECT MAX(p.DueDate) 
+                            FROM premiums p 
+                            WHERE p.account_id = a.id 
+                            AND p.PaidOn IS NULL
+                            ), 
+                            INTERVAL 1 MONTH
+                        )
+                    )
+                    )) * (a.Amount / 30) + (SELECT COUNT(*) 
+                                        FROM premiums p 
+                                        WHERE p.account_id = a.id 
+                                        AND p.DueDate < '${tillDate}' 
+                                        ) * a.Amount) AS total_due_till_date,  
+
+                    (SELECT SUM(tr.amountCr) 
+                        FROM transaction_row tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.amountCr > 0 
+                        AND tr.transaction_type_id = ${transactionType}) AS total_deposit,
+                    (
+                        ABS(DATEDIFF(
+                            LEAST(
+                                '${tillDate}', 
+                                DATE_SUB(
+                                    (SELECT MAX(p.DueDate) 
+                                    FROM premiums p 
+                                    WHERE p.account_id = a.id 
+                                    AND p.PaidOn IS NULL
+                                    ), 
+                                    INTERVAL 1 MONTH
+                                )
+                            ),
+                            GREATEST(
+                                '${tillDate}',
+                                DATE_SUB(
+                                    (SELECT MAX(p.DueDate) 
+                                    FROM premiums p 
+                                    WHERE p.account_id = a.id 
+                                    AND p.PaidOn IS NULL
+                                    ), 
+                                    INTERVAL 1 MONTH
+                                )
+                            )
+                        )) * (a.Amount / 30) + (SELECT COUNT(*) 
+                            FROM premiums p 
+                            WHERE p.account_id = a.id 
+                            AND p.DueDate < '${tillDate}' 
+                        ) * a.Amount
+                    ) - (SELECT SUM(tr.amountCr) 
+                        FROM transaction_row tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.amountCr > 0 
+                        AND tr.transaction_type_id = ${transactionType}
+                    ) AS due_amount,
                     am.name AS agent,
                     am.PhoneNos AS agent_phone,
                     ag.code_no AS agent_code,

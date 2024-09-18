@@ -188,17 +188,34 @@ export class LACLoanEmiDueListReport extends BaseHook {
             //     })
             //     .join(',\n');
             let documentFields = '';
+            // if (documents.length > 0) {
+            //     documentFields = documents
+            //         .map((doc) => {
+            //             const { id, name } = doc;
+            //             return `,
+            //             (SELECT subdoc.Description FROM documents_submitted AS subdoc
+            //              LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id
+            //              WHERE subdoc.accounts_id = a.id
+            //              AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"
+            //              ORDER BY id DESC LIMIT 1
+            //              `;
+            //         })
+            //         .join('');
+            // }
             if (documents.length > 0) {
                 documentFields = documents
                     .map((doc) => {
                         const { id, name } = doc;
-                        return `,
-                        (SELECT subdoc.Description FROM documents_submitted AS subdoc 
-                         LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
-                         WHERE subdoc.accounts_id = a.id 
-                         AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"`;
+                        return `,(
+                            SELECT subdoc.Description 
+                            FROM documents_submitted AS subdoc 
+                            LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                            WHERE subdoc.accounts_id = a.id 
+                            AND doc.id = ${id}
+                            ORDER BY subdoc.id DESC LIMIT 1
+                        ) AS "${name.replace(/"/g, '""')}"`;
                     })
-                    .join('');
+                    .join(',\n');
             }
 
             const sql = `
