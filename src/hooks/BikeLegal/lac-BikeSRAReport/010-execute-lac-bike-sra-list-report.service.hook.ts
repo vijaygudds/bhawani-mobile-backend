@@ -123,7 +123,7 @@ export class LACBikeSRAList extends BaseHook {
                                 ), 
                                 0
                             ) AS other_charge_due,  
-                        (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) AS due_premium_amount,
+                       -- (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) AS due_premium_amount,
         (
             (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + 
             (COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
@@ -176,10 +176,31 @@ export class LACBikeSRAList extends BaseHook {
                 type: QueryTypes.SELECT,
                 replacements: { from_date, to_date },
             });
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(due_premium_amount AS DECIMAL(15,2)), 0)) AS total_due_premium_amount,
+                        SUM(COALESCE(CAST(paid_premium_amount AS DECIMAL(15,2)), 0)) AS total_paid_premium_amount,
+                        SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
+                        SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
+                        SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
+                        SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
+                        SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
+                        SUM(COALESCE(CAST(other_charge_due AS DECIMAL(15,2)), 0)) AS total_other_charge_due,
+                        SUM(COALESCE(CAST(total_due AS DECIMAL(15,2)), 0)) AS total_due_sum
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: { from_date, to_date },
+            });
 
             return {
                 count: data.length,
                 rows: data,
+                totals: totals[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);
