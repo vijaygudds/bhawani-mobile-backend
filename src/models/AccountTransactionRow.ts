@@ -8,6 +8,7 @@ import {
     ForeignKey,
     BelongsTo,
     DataType,
+    CreatedAt,
 } from 'sequelize-typescript';
 import Account from './Account';
 import Branch from './Branch';
@@ -128,4 +129,6 @@ export class AccountTransactionRow extends Model {
     transaction_reference: string;
     @Column
     transaction_reference_type: string;
+    @CreatedAt
+    created_at: Date;
 }
