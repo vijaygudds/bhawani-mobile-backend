@@ -170,7 +170,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                 case 'All':
                     conditions.push(`
                         (
-                            (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') > 0
+                            (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') >= 0
                             OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31) - (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52) > 0
                             OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})) - ((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id ) - ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id))) > 0
                             OR (SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id) > 0
@@ -290,6 +290,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                                 a.dealer_id,
                                 d.name AS Dealer,
                                 COUNT(a.id) AS account_count,
+                               -- GROUP_CONCAT(a.AccountNumber SEPARATOR ', ') AS concatenated_account_numbers,
                                 COALESCE(SUM(ps.sum_emi_amount), 0) AS sum_emi_amount,
                                 SUM(COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) AS sum_Emi_due_amount,
                                 SUM(COALESCE(ts.due_penalty, 0)) AS sum_due_penalty,

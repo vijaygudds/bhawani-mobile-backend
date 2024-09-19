@@ -121,6 +121,7 @@ export class LACBikeSellNoticeDueReport extends BaseHook {
                         members gm ON g.member_id = gm.id           
                 WHERE 
                     a.DefaultAC = false 
+                    AND a.ActiveStatus = true 
                     AND a.scheme_type = 'Loan' 
                     AND a.is_in_legal = false 
                     AND a.is_in_arbitration = false 
@@ -128,7 +129,7 @@ export class LACBikeSellNoticeDueReport extends BaseHook {
                     AND a.is_bike_returned = false 
                     AND a.is_bike_auctioned = false 
                     AND a.is_legal_notice_sent_for_bike_auction = false
-                    AND a.bike_surrendered_on < DATE_ADD(:to_date, INTERVAL -20 DAY)
+                    AND a.bike_surrendered_on < DATE_ADD(:to_date, INTERVAL -15 DAY)
                     ${
                         conditions.length > 0
                             ? 'AND ' + conditions.join(' AND ')
@@ -146,14 +147,14 @@ export class LACBikeSellNoticeDueReport extends BaseHook {
                     SELECT 
                         SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount,
                         SUM(COALESCE(CAST(due_premium_amount AS DECIMAL(15,2)), 0)) AS total_due_premium_amount,
-                       -- SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
-                       --  SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
-                       -- SUM(COALESCE(CAST(total_cr AS DECIMAL(15,2)), 0)) AS total_total_cr,
+                        SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
+                        SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
+                        SUM(COALESCE(CAST(total_cr AS DECIMAL(15,2)), 0)) AS total_total_cr,
                         SUM(COALESCE(CAST(paid_premium_amount AS DECIMAL(15,2)), 0)) AS total_paid_premium_amount,
-                    --  SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
+                        SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
                         SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
-                       -- SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
-                       -- SUM(COALESCE(CAST(other_charge_due AS DECIMAL(15,2)), 0)) AS total_other_charge_due,
+                        SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
+                        SUM(COALESCE(CAST(other_charge_due AS DECIMAL(15,2)), 0)) AS total_other_charge_due,
                         SUM(COALESCE(CAST(total_due AS DECIMAL(15,2)), 0)) AS total_due_sum
                     FROM (
                         ${sql}
@@ -168,7 +169,7 @@ export class LACBikeSellNoticeDueReport extends BaseHook {
             return {
                 count: data.length,
                 rows: data,
-                total: totals[0],
+                totals: totals[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);
