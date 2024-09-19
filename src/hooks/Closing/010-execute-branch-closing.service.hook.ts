@@ -53,7 +53,7 @@ export class BranchClosingHook extends BaseHook {
         this.lastTransactionId = lastTransactionId;
 
         const where = {
-            closing: { [Op.ne]: 'OFF' },
+            closing: 'AUTO',
         };
         if (previousData.data.id) {
             where['id'] = previousData.data.id;
