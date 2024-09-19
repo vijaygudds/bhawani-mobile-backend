@@ -9,6 +9,7 @@ import { AccountTransaction } from 'src/models/AccountTransaction';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import Account from 'src/models/Account';
 import { GSTInward } from 'src/models/GSTInward';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class ExecuteGst3BReportLac extends BaseHook {
@@ -34,14 +35,25 @@ export class ExecuteGst3BReportLac extends BaseHook {
         try {
             const from_date = previousData.fetchOptions['from_date'];
             const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
+
+            const monthStartingDate = new MyDate(
+                previousData.fetchOptions['from_date'],
+            )
+                .firstDateOfMonth()
+                .toString();
+            const monthEndDate =
+                new MyDate(previousData.fetchOptions['to_date'])
+                    .lastDateOfMonth()
+                    .toString() + ' 23:59:59';
             // SQL query to fetch required data
             const sql = `
                 SELECT 
                     g.status,
                     g.tax_rate,
-                    SUM(CASE WHEN g.created_at BETWEEN :from_date AND :to_date THEN g.cgst ELSE 0 END) as cgst,
-                    SUM(CASE WHEN g.created_at BETWEEN :from_date AND :to_date THEN g.sgst ELSE 0 END) as sgst,
-                    SUM(CASE WHEN g.created_at BETWEEN :from_date AND :to_date THEN g.igst ELSE 0 END) as igst
+                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.taxable_amount ELSE 0 END) as taxable_amount,
+                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.igst ELSE 0 END) AS integrated_tax,
+                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.cgst ELSE 0 END) AS central_tax,
+                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.sgst ELSE 0 END) AS state_tax
                 FROM 
                     transaction_gst_inward AS g
                     LEFT JOIN transaction_row AS tr ON tr.id = g.transaction_row_id
@@ -60,7 +72,7 @@ export class ExecuteGst3BReportLac extends BaseHook {
                     JOIN accounts a on tr.account_id = a.id
                     JOIN balance_sheet bs ON tr.balance_sheet_id = bs.id
                 WHERE 
-                    tr.created_at BETWEEN :from_date AND :to_date
+                    tr.created_at BETWEEN :monthStartingDate AND :monthEndDate
                     AND a.PAndLGroup IN ('Pre Interest Received On Loan',
                     'Penal Interest Received On Loan',
                     'BANK INTEREST RECEIVED','MISCELLANEOUS income',
@@ -78,7 +90,7 @@ export class ExecuteGst3BReportLac extends BaseHook {
                     JOIN accounts a on tr.account_id = a.id
                     JOIN balance_sheet bs ON tr.balance_sheet_id = bs.id
                 WHERE 
-                    tr.created_at BETWEEN :from_date AND :to_date
+                    tr.created_at BETWEEN :monthStartingDate AND :monthEndDate
                     AND a.PAndLGroup IN ('CHEQUE RETURN CHARGE RECEIVED',
                     'FILE CANCEL CHARGE',
                     'GODOWN CHARGE RECEIVED',
@@ -89,16 +101,32 @@ export class ExecuteGst3BReportLac extends BaseHook {
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
-                replacements: { from_date, to_date },
+                replacements: { monthStartingDate, monthEndDate },
             });
 
             const sumData = await this.sequelize.query(sqlExemptedSupply, {
                 type: QueryTypes.SELECT,
-                replacements: { from_date, to_date },
+                replacements: { monthStartingDate, monthEndDate },
             });
             const sumSalesData = await this.sequelize.query(sqlSalesSql, {
                 type: QueryTypes.SELECT,
-                replacements: { from_date, to_date },
+                replacements: { monthStartingDate, monthEndDate },
+            });
+
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(taxable_amount AS DECIMAL(15,2)), 0)) AS total_taxable_amount,
+                        SUM(COALESCE(CAST(integrated_tax AS DECIMAL(15,2)), 0)) AS total_integrated_tax,
+                        SUM(COALESCE(CAST(central_tax AS DECIMAL(15,2)), 0)) AS total_central_tax,
+                        SUM(COALESCE(CAST(state_tax AS DECIMAL(15,2)), 0)) AS total_state_tax
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const rowTotal = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: { monthStartingDate, monthEndDate },
             });
 
             return {
@@ -106,6 +134,7 @@ export class ExecuteGst3BReportLac extends BaseHook {
                 rows: data,
                 sumRows: sumData[0],
                 sumSalesRows: sumSalesData[0],
+                rowTotals: rowTotal[0],
             };
             // throw new Error('data');
         } catch (error) {

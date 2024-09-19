@@ -65,6 +65,8 @@ import { LegalAccountInfo } from 'src/models/Legal/LegalAccountInfo';
 import { LegalAccountInfoActions } from './legalcase-account-info-actions';
 import GstInwardTransactionRow from 'src/models/GstInwardTransactionRow';
 import { GSTInwardTransactionRowActions } from './gst-inward-transaction-row-actions';
+import { GSTInwardActions } from './gst-inward-actions';
+import { GSTInward } from 'src/models/GSTInward';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -143,4 +145,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     Premium: PremiumActions,
     LegalAccountInfo: LegalAccountInfoActions,
     GstInwardTransactionRow: GSTInwardTransactionRowActions,
+    GSTInward: GSTInwardActions,
 };

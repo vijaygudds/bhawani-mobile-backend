@@ -44,6 +44,7 @@ export class ExecuteUndoGstInwardForTransactionRow extends BaseHook {
         transaction: any,
     ): Promise<any> {
         console.log('data for undo execute', previousData.data);
+        throw new Error('vldkfjfflksjf');
         await this.gstInwardTransaction.destroy({
             where: { transaction_id: previousData.data.transaction_id },
             transaction,
