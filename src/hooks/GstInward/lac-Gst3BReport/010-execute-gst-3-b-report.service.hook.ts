@@ -46,6 +46,8 @@ export class ExecuteGst3BReportLac extends BaseHook {
                     transaction_gst_inward AS g
                     LEFT JOIN transaction_row AS tr ON tr.id = g.transaction_row_id
                    -- LEFT JOIN balance_sheet AS b ON tr.balance_sheet_id = b.id
+                WHERE
+                    g.status = 'Purchase'
                 GROUP BY 
                     g.status, g.tax_rate
             `;
