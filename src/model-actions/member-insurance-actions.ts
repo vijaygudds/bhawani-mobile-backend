@@ -33,9 +33,7 @@ export const MemberInsuranceActions: ActionListDTO = {
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: true,
-        },
+        condition: {},
         returnModel: false,
     },
     delete: {
