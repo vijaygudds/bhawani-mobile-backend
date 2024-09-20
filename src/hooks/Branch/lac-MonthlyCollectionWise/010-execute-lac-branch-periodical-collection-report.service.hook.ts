@@ -123,15 +123,15 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
                 productType
                     .map(
                         (type) => `
-                    SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
-                        /\s+/g,
-                        '_',
-                    )}_amount_${formatted}
-                    
-                `,
+                SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_amount_${formatted}
+            `,
                     )
                     .join(', '),
             )
+            .filter(Boolean) // Remove any falsy fields like empty strings
             .join(', ');
 
         const sql = `
@@ -146,44 +146,43 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
             WHERE 
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                 ${accountConditions}
-                AND tr.transaction_type_id IN (10, 20, 18, 52,55, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87)
+                AND tr.transaction_type_id IN (10, 20, 18, 52, 55, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87)
             GROUP BY 
                 b.id, b.name
             ORDER BY 
-                b.id;
+                b.id
         `;
 
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
         // Generate total fields dynamically based on the monthFields
-        // Generate total fields dynamically based on the monthFields
-        // Generate total fields dynamically based on the monthFields
         const totalFields = months
             .map(({ formatted }) =>
                 productType
                     .map(
                         (type) => `
-                 SUM(COALESCE(CAST(${type.replace(
-                     /\s+/g,
-                     '_',
-                 )}_amount_${formatted} AS DECIMAL(15,2)), 0)) AS total_${type.replace(
-                     /\s+/g,
-                     '_',
-                 )}_amount_${formatted}
-             `,
+                SUM(COALESCE(CAST(${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_amount_${formatted} AS DECIMAL(15,2)), 0)) AS total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_amount_${formatted}
+            `,
                     )
                     .join(', '),
             )
+            .filter(Boolean) // Remove any falsy fields
             .join(', ');
 
         const sumSql = `
-         SELECT 
-             ${totalFields}
-         FROM (
-             ${sql}
-         ) AS subquery
-     `;
+            SELECT 
+                ${totalFields}
+            FROM (
+                ${sql}
+            ) AS subquery;
+        `;
 
         const totals = await this.sequelize.query(sumSql, {
             type: QueryTypes.SELECT,
