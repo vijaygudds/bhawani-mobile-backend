@@ -40,7 +40,7 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 conditions.push(`a.MaturedStatus = ${MaturedStatus}`);
             }
 
-            if (accountType !== 'Loan') {
+            if (accountType !== 'Loan' && accountType) {
                 conditions.push(`a.account_type = '${accountType}'`);
             } else {
                 conditions.push(`a.scheme_type = '${accountType}'`);
