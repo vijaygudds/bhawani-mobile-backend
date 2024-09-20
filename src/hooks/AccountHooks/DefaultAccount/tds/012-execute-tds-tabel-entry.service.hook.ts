@@ -75,7 +75,9 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
                     previousData.data.credit_amount - previousData.data.tds,
                 gst: previousData.data.gst_amount,
                 member_id: previousData.data.credit_account.member.id,
-                related_branch_id: previousData.data.tds_account.branch_id,
+                related_branch_id: previousData.data.tds_account
+                    ? previousData.data.tds_account.branch_id
+                    : previousData.user.branch_id,
                 saving_branch_id: previousData.data.credit_account.branch_id,
                 transaction_id: previousData.data.transaction_id,
             },

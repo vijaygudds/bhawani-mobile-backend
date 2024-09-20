@@ -38,6 +38,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
             UserDTO
         >
     > {
+        if (!previousData.data.tds_account) return previousData;
         await this._validateData(previousData.data, DefaultAccountTDSDataDTO);
 
         // const narration = previousData.data.narration;

@@ -28,8 +28,8 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
             const account_type = previousData.fetchOptions['account_type'];
             const report_type = previousData.fetchOptions['report_type'];
             const dealer_id = previousData.fetchOptions['dealer_id'];
-            const from_date = previousData.fetchOptions['from_date'];
-            const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
+            // const from_date = previousData.fetchOptions['from_date'];
+            const to_date = previousData.user.workingDate + ' 23:59:59';
             const bike_surrendered =
                 previousData.fetchOptions['bike_surrendered'];
             const legal_accounts = previousData.fetchOptions['legal_accounts'];
@@ -162,7 +162,8 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
 
-            const otherChanges = '13, 46, 39';
+            const otherChanges =
+                '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
             const otherReceived =
                 '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
 
@@ -172,8 +173,9 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                         (
                             (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') >= 0
                             OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31) - (SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52) > 0
-                            OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})) - ((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id ) - ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id))) > 0
-                            OR (SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id) > 0
+                           -- OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})) - ((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id ) - ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id))) > 0
+                           OR (SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})) - ((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherReceived})) - ((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id))) > 0 
+                           OR (SELECT SUM(amountDr) - SUM(amountCr) FROM memorandum_transactionsrow WHERE account_id = a.id) > 0
                            -- OR (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :to_date
                         )
                     `);
@@ -234,28 +236,29 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
             // }
 
             const sql = `
+                        
                         WITH premium_stats AS (
                                 SELECT 
                                     account_id,
                                     SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
                                     SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
                                     DAY(MAX(DueDate)) AS due_emi_date,
-                                    MAX(Amount) AS emi_amount,
-                                    SUM(Amount) AS sum_emi_amount
+                                    MAX(Amount) AS emi_amount
                                 FROM premiums
                                 GROUP BY account_id
                             ),
-                            transaction_stats AS (
+                                transaction_stats AS (
                                 SELECT 
                                     account_id,
                                     MAX(created_at) AS last_transaction_date,
                                     SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
                                     SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
-                                    SUM(CASE WHEN transaction_type_id IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
-                                    SUM(amountCr) AS ort
+                                    SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
+                                    ABS(SUM(CASE WHEN transaction_type_id NOT IN (${otherReceived}) THEN amountCr ELSE 0 END)) AS ort
                                 FROM transaction_row
                                 GROUP BY account_id
                             ),
+                            
                             memorandum_stats AS (
                                 SELECT 
                                     account_id,
@@ -291,11 +294,17 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                                 d.name AS Dealer,
                                 COUNT(a.id) AS account_count,
                                -- GROUP_CONCAT(a.AccountNumber SEPARATOR ', ') AS concatenated_account_numbers,
-                                COALESCE(SUM(ps.sum_emi_amount), 0) AS sum_emi_amount,
+                                COALESCE(SUM(ps.emi_amount), 0) AS sum_emi_amount,
                                 SUM(COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) AS sum_Emi_due_amount,
                                 SUM(COALESCE(ts.due_penalty, 0)) AS sum_due_penalty,
+                                SUM(COALESCE(ts.received_penalty, 0)) AS sum_received_penalty,
+                                SUM(COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) AS sum_remaining_penalty,
                                 SUM(COALESCE(ts.other_charges, 0)) AS sum_other_charges,
-                                SUM(COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))) AS sum_other_received,
+                                -- SUM(COALESCE(ts.ort, 0)) AS other_received,
+                                -- SUM((COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))) AS paid_emi,
+                                
+                                SUM(ABS(COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)))) AS sum_other_received,
+                                SUM(COALESCE(ts.other_charges, 0) - ABS((COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))))) AS remaining_other_amount,
                                 SUM(COALESCE(a.CurrentBalanceDr, 0) - COALESCE(a.CurrentBalanceCr, 0)) AS sum_current_balance,
                                 SUM(COALESCE(lca.legal_case_amount, 0)) AS legal_case_amount,
                                 SUM(COALESCE(ms.gst_amount_dr, 0)) AS gst_amount_dr,
@@ -335,7 +344,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                     `;
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
-                replacements: { dealer_id, from_date, to_date },
+                replacements: { dealer_id, to_date },
             });
 
             // Initialize an object to store the sums of the required fields
@@ -345,8 +354,11 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                         SUM(COALESCE(CAST(sum_emi_amount AS DECIMAL(15,2)), 0)) AS total_sum_emi_amount,
                         SUM(COALESCE(CAST(sum_Emi_due_amount AS DECIMAL(15,2)), 0)) AS total_sum_Emi_due_amount,
                         SUM(COALESCE(CAST(sum_due_penalty AS DECIMAL(15,2)), 0)) AS total_sum_due_penalty,
+                        SUM(COALESCE(CAST(sum_received_penalty AS DECIMAL(15,2)), 0)) AS total_sum_received_penalty,
+                        SUM(COALESCE(CAST(sum_remaining_penalty AS DECIMAL(15,2)), 0)) AS total_sum_remaining_penalty,
                         SUM(COALESCE(CAST(sum_other_charges AS DECIMAL(15,2)), 0)) AS total_sum_other_charges,
                         SUM(COALESCE(CAST(sum_other_received AS DECIMAL(15,2)), 0)) AS total_sum_other_received,
+                        SUM(COALESCE(CAST(remaining_other_amount AS DECIMAL(15,2)), 0)) AS total_remaining_other_amount,
                         SUM(COALESCE(CAST(sum_current_balance AS DECIMAL(15,2)), 0)) AS total_sum_current_balance,
                         SUM(COALESCE(CAST(legal_case_amount AS DECIMAL(15,2)), 0)) AS total_legal_case_amount,
                         SUM(COALESCE(CAST(gst_amount_dr AS DECIMAL(15,2)), 0)) AS total_gst_amount_dr,
@@ -360,7 +372,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
 
             const totals = await this.sequelize.query(sumSql, {
                 type: QueryTypes.SELECT,
-                replacements: { dealer_id, from_date, to_date },
+                replacements: { dealer_id, to_date },
             });
 
             return {

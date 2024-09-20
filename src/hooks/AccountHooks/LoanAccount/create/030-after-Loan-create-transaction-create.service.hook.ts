@@ -83,11 +83,15 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
                 transaction,
             );
         }
-        const invoice_no = 0;
+        // const invoice_no = 0;
         // if(otherCRAmount){
         // 	invoice_no = this.transactionService->newInvoiceNumber(previousData.user.workingDate);
         // }
-
+        const newInvoiceNo = await this.transactionService.newInvoiceNumber(
+            new Date(previousData.user.workingDate.toString()),
+            previousData.user,
+            transaction,
+        );
         console.log('Branch id => ', previousData.data.branch_id);
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
@@ -110,6 +114,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             fromAccount,
             transaction,
         );
+        trans.setInvoiceNumber(newInvoiceNo, true);
         await trans.addDebitAccount(
             previousData.modelInstance.AccountNumber,
             previousData.data.Amount,

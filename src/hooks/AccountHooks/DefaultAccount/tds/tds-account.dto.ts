@@ -102,6 +102,7 @@ export class DefaultAccountTDSDataDTO {
     credit_amount: number;
 
     @IsNumber()
+    @IsOptional()
     @Type(() => Number)
     @Transform(({ value }) =>
         value && !isNaN(Number(value)) ? Number(value) : value,
@@ -156,6 +157,7 @@ export class DefaultAccountTDSDataDTO {
     credit_account: creditAccountDTO;
 
     @ValidateNested({ each: true })
+    @IsOptional()
     tds_account: tdsAccountDTO;
 
     transaction_id?: number;
