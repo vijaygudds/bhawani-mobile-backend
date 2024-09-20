@@ -277,9 +277,97 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
                 type: QueryTypes.SELECT,
             });
 
+            // Generate total fields dynamically based on the account type
+            let totalFields = '';
+            if (account_type === 'Loan') {
+                totalFields = months
+                    .map(({ formatted }) =>
+                        filedType
+                            .map(
+                                (type) => `
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_AccountCount_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_AccountCount_${formatted},
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_EmiAmount_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_EmiAmount_${formatted},
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_PenaltyAmount_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_PenaltyAmount_${formatted},
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_GSTAmount_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_GSTAmount_${formatted},
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_total_amount_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_total_amount_${formatted}
+                        `,
+                            )
+                            .join(', '),
+                    )
+                    .join(', ');
+            } else if (account_type === 'Deposit') {
+                totalFields = months
+                    .map(({ formatted }) =>
+                        productType
+                            .map(
+                                (type) => `
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_Accounts_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_Accounts_${formatted},
+                            SUM(COALESCE(${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_Amount_${formatted}, 0)) AS total_${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_Amount_${formatted}
+                        `,
+                            )
+                            .join(', '),
+                    )
+                    .join(', ');
+            }
+
+            const sumSql = `
+            SELECT 
+                ${totalFields}
+            FROM (
+                ${sql}
+            ) AS subquery
+        `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+            });
+
             return {
                 count: data.length,
                 rows: data,
+                totals: totals[0], // return the calculated sums
             };
         } catch (error) {
             console.error('Error executing report:', error.message);

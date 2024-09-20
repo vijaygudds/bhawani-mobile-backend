@@ -156,10 +156,47 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+        // Generate total fields dynamically based on the monthFields
+        // Generate total fields dynamically based on the monthFields
+        // Generate total fields dynamically based on the monthFields
+        const totalFields = months
+            .map(({ formatted }) =>
+                productType
+                    .map(
+                        (type) => `
+                 SUM(COALESCE(CAST(${type.replace(
+                     /\s+/g,
+                     '_',
+                 )}_amount_${formatted} AS DECIMAL(15,2)), 0)) AS total_${type.replace(
+                     /\s+/g,
+                     '_',
+                 )}_amount_${formatted}
+             `,
+                    )
+                    .join(', '),
+            )
+            .join(', ');
+
+        const sumSql = `
+         SELECT 
+             ${totalFields}
+         FROM (
+             ${sql}
+         ) AS subquery
+     `;
+
+        const totals = await this.sequelize.query(sumSql, {
+            type: QueryTypes.SELECT,
+        });
 
         return {
             count: data.length,
             rows: data,
+            totals: totals[0], // return the calculated sums
         };
+        // return {
+        //     count: data.length,
+        //     rows: data,
+        // };
     }
 }

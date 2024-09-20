@@ -8,6 +8,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import Account from '../../../../models/Account';
 import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransactionRow } from '../../../../models/AccountTransactionRow';
+import { Op } from 'sequelize';
 
 @Injectable()
 export class ExecuteAccountDetailsHook extends BaseHook {
@@ -32,6 +33,8 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         const lastTransaction = await this.accountTransactionRow.findOne({
             where: {
                 account_id: account.id,
+                // transaction_type_id: { [Op.in]: [13, 39, 46] },
+                amountCr: { [Op.ne]: 0 },
             },
             order: [['created_at', 'DESC']],
             limit: 1,

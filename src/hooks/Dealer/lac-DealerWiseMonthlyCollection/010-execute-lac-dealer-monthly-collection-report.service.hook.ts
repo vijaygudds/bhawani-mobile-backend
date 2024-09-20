@@ -135,6 +135,10 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
                 filedType
                     .map(
                         (type) => `
+                COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN a.id ELSE NULL END) AS ${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_AccountCount_${formatted},     
                 SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${emiTransactiontype.join(
                     ',',
                 )}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
@@ -169,8 +173,8 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
             SELECT 
                 b.name,
                 d.id,
-                d.name AS Dealer,
-                COUNT(DISTINCT CASE WHEN a.account_type IN (${filedTypeList}) THEN a.id ELSE NULL END) AS AccountCount
+                d.name AS Dealer
+               -- COUNT(DISTINCT CASE WHEN a.account_type IN (${filedTypeList}) THEN a.id ELSE NULL END) AS AccountCount
                 ${monthFields ? ', ' + monthFields : ''}
             FROM 
                 dealers AS d
@@ -189,6 +193,73 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
+        // Generate total fields dynamically based on the monthFields
+        const totalFields = months
+            .map(({ formatted }) =>
+                filedType
+                    .map(
+                        (type) => `
+                SUM(COALESCE(${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_AccountCount_${formatted}, 0)) AS total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_AccountCount_${formatted},        
+                SUM(IFNULL(\`${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_EmiAmount_${formatted}\`, 0)) AS \`total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_EmiAmount_${formatted}\`,
+                SUM(IFNULL(\`${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_PenaltyAmount_${formatted}\`, 0)) AS \`total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_PenaltyAmount_${formatted}\`,
+                SUM(IFNULL(\`${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_GSTAmount_${formatted}\`, 0)) AS \`total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_GSTAmount_${formatted}\`,
+                SUM(IFNULL(\`${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_total_amount_${formatted}\`, 0)) AS \`total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_total_amount_${formatted}\`
+            `,
+                    )
+                    .join(', '),
+            )
+            .join(', ');
+
+        const sumSql = `
+            SELECT 
+               -- SUM(AccountCount) AS total_AccountCount,
+                ${totalFields}
+            FROM (
+                ${sql}
+            ) AS subquery
+        `;
+
+        console.log('Generated Sum SQL:', sumSql);
+
+        const totals = await this.sequelize.query(sumSql, {
+            type: QueryTypes.SELECT,
+        });
+
+        return {
+            count: data.length,
+            rows: data,
+            totals: totals[0],
+        };
 
         return {
             count: data.length,
