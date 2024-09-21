@@ -30,6 +30,7 @@ export class LACSchemeWiseAccountList extends BaseHook {
         const account_status = previousData.fetchOptions['ActiveStatus'];
         const account_type = previousData.fetchOptions['account_type'];
         console.log('account_type', from_date);
+        console.log('from', from_date);
         console.log('to_Date', to_date);
         const conditions = [];
         if (scheme_id) {
@@ -48,7 +49,13 @@ export class LACSchemeWiseAccountList extends BaseHook {
                 `JSON_EXTRACT(a.scheme_json, '$.ActiveStatus') = ${scheme_status}`,
             );
         }
-        if (account_type != 'All') {
+        if (account_type === 'All') {
+            conditions.push(
+                `(a.account_type != 'Loan' OR a.scheme_type = 'Loan')`,
+            );
+        } else if (account_type === 'Loan') {
+            conditions.push(`a.scheme_type = '${account_type}'`);
+        } else {
             conditions.push(`a.account_type = '${account_type}'`);
         }
         conditions.push(`a.DefaultAC = FALSE`);

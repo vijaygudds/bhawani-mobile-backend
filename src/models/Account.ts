@@ -602,6 +602,8 @@ export default class Account extends Model {
 
     @Column
     maturity_date: Date;
+    @Column
+    inactive_date: Date;
 
     @Column
     sig_image: string;

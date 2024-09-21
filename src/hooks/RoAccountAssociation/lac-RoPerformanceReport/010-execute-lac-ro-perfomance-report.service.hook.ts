@@ -51,6 +51,7 @@ export class LACRoPerFormanceReport extends BaseHook {
             //     86, 87,
             // ];
             let documentFields = '';
+            let documentSubmissionFields = '';
             if (documents.length > 0) {
                 documentFields = documents
                     .map((doc) => {
@@ -59,7 +60,25 @@ export class LACRoPerFormanceReport extends BaseHook {
                         (SELECT subdoc.Description FROM documents_submitted AS subdoc 
                          LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
                          WHERE subdoc.accounts_id = a.id 
-                         AND doc.id = ${id}) AS "${name.replace(/"/g, '""')}"`;
+                         AND doc.id = ${id} ORDER BY subdoc.id DESC LIMIT 1) AS "${name.replace(
+                             /"/g,
+                             '""',
+                         )}"`;
+                    })
+                    .join('');
+            }
+            if (documents.length > 0) {
+                documentSubmissionFields = documents
+                    .map((doc) => {
+                        const { id, name } = doc;
+                        return `,
+                        (SELECT subdoc.submitted_on FROM documents_submitted AS subdoc 
+                         LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                         WHERE subdoc.accounts_id = a.id 
+                         AND doc.id = ${id} ORDER BY subdoc.id DESC LIMIT 1) AS "${name.replace(
+                             /"/g,
+                             '""',
+                         )}_submitted_on"`;
                     })
                     .join('');
             }
@@ -70,18 +89,15 @@ export class LACRoPerFormanceReport extends BaseHook {
                     a.mo_id AS ro_id,
                     m.name AS ro_name,
                     a.AccountNumber,
-                    m.name AS ro_name,
+                    CONCAT(member.name, ' [', member.FatherName, ']') AS account_holder,
+                    member.PhoneNos AS phone_no,
                     ro_asso.type AS account_status,
                     a.id AS account_id,
-                    a.AccountNumber,
                     a.created_at AS account_opening_date,
-                    ro_asso.type AS account_status,
-                    CONCAT(member.name, ' [', member.FatherName, ']') AS account_holder,
-                    ro_asso.from_date AS from_date,
-                    ro_asso._to_date AS to_date,
                     
                     ro_asso.from_date AS from_date,
                     ro_asso._to_date AS to_date,
+                    
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
                     WHERE p.account_id = a.id 
@@ -89,35 +105,70 @@ export class LACRoPerFormanceReport extends BaseHook {
                     AND (p.PaidOn IS NULL OR p.PaidOn >= '${from_date}')
                     ) AS overdue_premium_before,
                     
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id = 18 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS loan_amount_deposit,
-                    
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id = 52 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS penalty_amount_deposit,
+                    -- Loan Amount Deposit
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id = 18
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS loan_amount_deposit,
 
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87) 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS other_amount_deposit,
+                    -- Penalty Amount Deposit
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id = 52
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS penalty_amount_deposit,
 
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id IN (18,52,66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87) 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS total_amount,
+                    -- Other Amount Deposit
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS other_amount_deposit,
+
+                    -- Total Amount
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS total_amount,
+
+                    -- Latest transaction_created_date where amount > 0
+                    (SELECT tr.created_at 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.amountCr > 0
+                    ORDER BY tr.created_at DESC
+                    LIMIT 1
+                    ) AS transaction_created_date,
+                    (SELECT
+                    CASE 
+                        WHEN a.bike_surrendered_on BETWEEN '${from_date}' AND '${to_date}' 
+                        THEN a.bike_surrendered_by 
+                        ELSE NULL 
+                    END) AS bike_surrendered_by,
+                    (SELECT
+                    CASE 
+                        WHEN a.bike_surrendered_on BETWEEN '${from_date}' AND '${to_date}' 
+                        THEN a.bike_surrendered_on 
+                        ELSE NULL 
+                    END) AS bike_surrendered_on
                     
-                    tr.created_at AS transaction_created_date
+                    
+                    -- (SELECT subdoc.submitted_on FROM documents_submitted AS subdoc 
+                    --      LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                    --      WHERE subdoc.accounts_id = a.id 
+                    --      AND doc.id = 43) AS bike_surrendered,
+-- 
+                    -- (SELECT subdoc.Description FROM documents_submitted AS subdoc 
+                    --      LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
+                    --      WHERE subdoc.accounts_id = a.id 
+                    --      AND doc.id = 43) AS bike_surrendered_On
+                    ${documentSubmissionFields}
                     ${documentFields}
 
                 FROM 
@@ -127,16 +178,12 @@ export class LACRoPerFormanceReport extends BaseHook {
                     LEFT JOIN members member ON member.id = a.member_id 
                     JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
-                   -- ro_asso.from_date <= '${to_date}'
-                   -- AND ro_asso._to_date >= '${from_date}'
                     ro_asso.from_date >= '${from_date}'
                      AND COALESCE(ro_asso._to_date, '${
                          previousData.user.workingDate
                      }') <= '${to_date}'
                         
-                   -- AND tr.created_at <= ro_asso._to_date
-                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                    -- AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
                     ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
                 GROUP BY a.id
             `;
@@ -144,6 +191,27 @@ export class LACRoPerFormanceReport extends BaseHook {
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
+
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(loan_amount_deposit AS DECIMAL(15,2)), 0)) AS total_loan_amount_deposit,
+                        SUM(COALESCE(CAST(penalty_amount_deposit AS DECIMAL(15,2)), 0)) AS total_penalty_amount_deposit,
+                        SUM(COALESCE(CAST(other_amount_deposit AS DECIMAL(15,2)), 0)) AS total_other_amount_deposit,
+                        SUM(COALESCE(CAST(total_amount AS DECIMAL(15,2)), 0)) AS sum_total_amount
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+                totals: totals[0],
+            };
 
             return {
                 count: data.length,

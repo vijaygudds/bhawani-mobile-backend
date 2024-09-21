@@ -42,6 +42,7 @@ export class CreateFuelTransactionOnSavingAccount extends BaseHook {
             previousData.modelInstance,
             previousData.user,
             previousData.data.type,
+            previousData.data.vehicleNo.trim(),
             transaction,
         );
         return previousData;

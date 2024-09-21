@@ -1600,3 +1600,9 @@ SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');
 
 ALTER TABLE `accounts` ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
 ALTER TABLE accounts_pending ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
+
+
+ALTER TABLE accounts
+ADD COLUMN inactive_date DATE DEFAULT NULL;
+ALTER TABLE accounts_pending
+ADD COLUMN inactive_date DATE DEFAULT NULL;

@@ -107,7 +107,20 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                             THEN tr.amountCr 
                             ELSE 0 
                         END) AS wdv_full_rate_Cr,
-                    
+                    SUM(CASE 
+                            WHEN tr.transaction_type_id = 15 
+                            AND tr.created_at BETWEEN '${financialYearStartDate}' AND '${financialYearEndDate}'
+                            AND t.Narration LIKE '%full rate%'
+                            THEN tr.amountCr 
+                            ELSE 0 
+                        END) AS tr_dep_full_rate,
+                    SUM(CASE 
+                            WHEN tr.transaction_type_id = 15 
+                            AND tr.created_at BETWEEN '${financialYearStartDate}' AND '${financialYearEndDate}'
+                            AND t.Narration LIKE '%half rate%'
+                            THEN tr.amountCr 
+                            ELSE 0 
+                        END) AS tr_dep_half_rate,
                      SUM(CASE 
                         WHEN tr.created_at BETWEEN '${octStartDate}' AND '${financialYearEndDate}' AND tr.transaction_type_id NOT IN (15) 
                         THEN (tr.amountDr - tr.amountCr) 
@@ -153,9 +166,12 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                     purchase_half_rate,
                     (OP_wdv + wdv_full_rate_Dr - wdv_full_rate_Cr) AS wdv_full_rate,
                     wdv_half_rate,
+                    
                     ((OP_wdv + wdv_full_rate_Dr - wdv_full_rate_Cr) + wdv_half_rate) AS total_wdv,
                     ROUND(((OP_wdv + wdv_full_rate_Dr - wdv_full_rate_Cr) * applicable_full_rate / 100)) AS dep_full_rate,
-                    ROUND((wdv_half_rate * applicable_half_rate / 100)) AS dep_half_rate
+                    tr_dep_full_rate,
+                    ROUND((wdv_half_rate * applicable_half_rate / 100)) AS dep_half_rate,
+                    tr_dep_half_rate
                 FROM 
                     BaseData
             )
@@ -164,7 +180,7 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                 (dep_full_rate + dep_half_rate) AS total_depreciation,
                 ROUND((total_wdv - (dep_full_rate + dep_half_rate)),2) AS closing_wdv
             FROM 
-                DepreciationData;
+                DepreciationData
         `;
 
             const data = await this.sequelize.query(sql, {
@@ -172,6 +188,27 @@ export class LACBranchWiseFixedAssetsAccountReport extends BaseHook {
                 replacements: { to_date, branch_id },
             });
 
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(dep_full_rate AS DECIMAL(15,2)), 0)) AS total_dep_full_rate,
+                        SUM(COALESCE(CAST(dep_half_rate AS DECIMAL(15,2)), 0)) AS total_dep_half_rate,
+                        SUM(COALESCE(CAST(tr_dep_full_rate AS DECIMAL(15,2)), 0)) AS total_tr_dep_full_rate,
+                        SUM(COALESCE(CAST(tr_dep_half_rate AS DECIMAL(15,2)), 0)) AS total_tr_dep_half_rate
+                    FROM (
+                        ${sql}
+                    ) AS subquery
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: { to_date, branch_id },
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+                totals: totals[0],
+            };
             return {
                 count: data.length,
                 rows: data,

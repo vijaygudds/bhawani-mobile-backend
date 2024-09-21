@@ -14,6 +14,15 @@ export class ExecuteAccountActivateOrDeactivateHook extends BaseHook {
 
         previousData.modelInstance.ActiveStatus =
             !previousData.modelInstance.ActiveStatus;
+        if (previousData.modelInstance.ActiveStatus === false) {
+            console.log('IF  ', previousData.modelInstance.ActiveStatus);
+            previousData.modelInstance.inactive_date =
+                previousData.user.workingDate;
+        } else {
+            console.log('Else', previousData.modelInstance.ActiveStatus);
+            previousData.modelInstance.inactive_date = null;
+        }
+        // throw new Error('Invalid');
         await previousData.modelInstance.save({ transaction });
         return previousData;
     }

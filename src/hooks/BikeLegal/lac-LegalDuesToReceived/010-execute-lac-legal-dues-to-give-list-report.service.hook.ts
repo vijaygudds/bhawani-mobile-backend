@@ -86,12 +86,15 @@ export class LACLegalDuesToReceivedListReport extends BaseHook {
                         break;
                     case 'is_given_for_legal_process':
                         conditions.push(
-                            `a.is_in_legal = false AND a.is_given_for_legal_process = true`,
+                            `a.is_in_legal = false AND a.is_in_arbitration = false AND a.is_given_for_legal_process = true`,
                         );
+                        break;
+                    case 'is_in_arbitration':
+                        conditions.push(`a.is_in_arbitration = true`);
                         break;
                     default:
                         conditions.push(
-                            `a.is_in_legal = true AND a.is_given_for_legal_process = true`,
+                            `(a.is_in_legal = true OR a.is_given_for_legal_process = true OR a.is_in_arbitration = true)`,
                         );
                         break;
                 }
@@ -116,6 +119,7 @@ export class LACLegalDuesToReceivedListReport extends BaseHook {
                     a.is_in_legal,
                     a.is_given_for_legal_process,
                     a.legal_process_given_date,
+                    a.is_in_arbitration,
                     a.legal_filing_date
 
                 FROM 
@@ -144,6 +148,31 @@ export class LACLegalDuesToReceivedListReport extends BaseHook {
                     repayment_mode,
                 },
             });
+
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: {
+                    dealer_id,
+                    from_date,
+                    to_date,
+                    status,
+                    repayment_mode,
+                },
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+                totals: totals[0], // return the calculated sums
+            };
 
             return {
                 count: data.length,

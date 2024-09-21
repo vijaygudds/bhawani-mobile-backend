@@ -58,8 +58,12 @@ export class LACAccountClosedReportReport extends BaseHook {
                 LEFT JOIN agents ag ON ag.id = a.agent_id
                 LEFT JOIN members m ON m.id = a.member_id
                 WHERE
-                    a.updated_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND a.ActiveStatus = false  AND a.MaturedStatus = true
+                    (
+                        (a.inactive_date IS NOT NULL AND a.inactive_date BETWEEN '${from_date}' AND '${to_date}')
+                        OR
+                        (a.inactive_date IS NULL AND a.updated_at BETWEEN '${from_date}' AND '${to_date}')
+                    )
+                    AND a.ActiveStatus = false
                     ${accountConditions}
                     AND a.DefaultAC = 0
                     AND (a.CurrentBalanceCr - a.CurrentBalanceDr) = 0

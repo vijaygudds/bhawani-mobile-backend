@@ -58,6 +58,8 @@ export class AfterForClosedCheckAndUpdateAccountStatus extends BaseHook {
             console.log(' in if balance');
             previousData.modelInstance.ActiveStatus = false;
             previousData.modelInstance.MaturedStatus = true;
+            previousData.modelInstance.inactive_date =
+                previousData.user.workingDate.getDate();
             await previousData.modelInstance.save({ transaction });
         }
 

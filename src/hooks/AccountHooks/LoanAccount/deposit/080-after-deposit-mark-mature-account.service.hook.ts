@@ -56,6 +56,8 @@ export class AfterDepositCheckAndUpdateAccountStatus extends BaseHook {
         if (balance === 0) {
             console.log(' in if balance');
             previousData.modelInstance.ActiveStatus = false;
+            previousData.modelInstance.inactive_date =
+                previousData.user.workingDate.getDate();
             previousData.modelInstance.MaturedStatus = true;
             await previousData.modelInstance.save({ transaction });
         }

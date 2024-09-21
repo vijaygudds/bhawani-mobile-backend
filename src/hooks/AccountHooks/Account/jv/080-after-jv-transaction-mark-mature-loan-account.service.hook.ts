@@ -88,6 +88,8 @@ export class AfterJVtransactionCheckAndUpdateAccountStatus extends BaseHook {
                     if (balance === 0) {
                         console.log(' in if balance');
                         account.ActiveStatus = false;
+                        account.inactive_date =
+                            previousData.user.workingDate.getDate();
                         account.MaturedStatus = true;
                         await account.save({ transaction });
                     }

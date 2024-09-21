@@ -58,6 +58,9 @@ export class DefaultSDAccountFuelDataDTO {
     @ValidateNested({ each: true })
     staff: Staff;
 
+    @IsString()
+    vehicleNo: string;
+
     // @IsNumber()
     // @IsNotEmpty()
     // @Transform(({ value }) =>

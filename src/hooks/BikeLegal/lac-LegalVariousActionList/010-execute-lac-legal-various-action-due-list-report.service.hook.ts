@@ -64,7 +64,7 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                 case 'Cheque Action Pending':
                     conditions.push(
                         `a.ActiveStatus = true 
-                         AND a.is_final_recovery_notice_sent = true 
+                         AND a.is_given_for_legal_process = true 
                          AND a.is_in_arbitration = false 
                          AND a.is_cheque_presented_in_bank = false 
                          AND a.is_legal_case_finalised = false
@@ -191,6 +191,35 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                 type: QueryTypes.SELECT,
                 replacements: { dealer_id, to_date },
             });
+
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount,
+                        SUM(COALESCE(CAST(due_premium_amount AS DECIMAL(15,2)), 0)) AS total_emi_due_amount,
+                        SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
+                        SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
+                        SUM(COALESCE(CAST(total_cr AS DECIMAL(15,2)), 0)) AS total_cr_sum,
+                        SUM(COALESCE(CAST(paid_premium_amount AS DECIMAL(15,2)), 0)) AS total_paid_premium_amount,
+                        SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
+                        SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
+                        SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
+                        SUM(COALESCE(CAST(other_charge_due AS DECIMAL(15,2)), 0)) AS total_other_charge_due,
+                        SUM(COALESCE(CAST(total_due AS DECIMAL(15,2)), 0)) AS total_due_sum
+                    FROM (
+                        ${sql}
+                    ) AS subquery
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: { dealer_id, to_date },
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+                totals: totals[0], // return the calculated sums
+            };
 
             return {
                 count: data.length,

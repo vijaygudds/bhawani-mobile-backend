@@ -343,6 +343,7 @@ export class AccountService {
         creditAccount: Account,
         user: UserDTO,
         type: string,
+        vehicleNo: string,
         transaction?: Transaction,
     ) /* : Promise<number> */ {
         console.log('debitAccount fuel===');
@@ -417,6 +418,8 @@ export class AccountService {
             false,
             transaction,
             creditAccount.id,
+            'cash',
+            vehicleNo,
         );
 
         await trans.addDebitAccount(debitAccount.AccountNumber, amount);

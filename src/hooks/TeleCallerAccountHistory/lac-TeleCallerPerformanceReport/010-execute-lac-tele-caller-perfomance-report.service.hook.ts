@@ -70,6 +70,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     a.AccountNumber,
                     a.created_at AS account_opening_date,
                     CONCAT(m.name, ' [', m.FatherName, ']') AS account_holder,
+                    m.PhoneNos,
                     tele_asso.from_date AS from_date,
                     tele_asso.final_to_date AS to_date,
                     -- t.id AS telecaller_id,
@@ -83,42 +84,46 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     AND (p.PaidOn IS NULL OR p.PaidOn >= '${from_date}')
                     ) AS overdue_premium_before,
                     
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id = 18 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS loan_amount_deposit,
-                    
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id = 52 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS penalty_amount_deposit,
-                    
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id = 10 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS recurring_amount_deposit,
+                    -- Loan Amount Deposit
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id = 18
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS loan_amount_deposit,
 
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87) 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS other_amount_deposit,
+                    -- Penalty Amount Deposit
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id = 52
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS penalty_amount_deposit,
 
-                    SUM(CASE 
-                        WHEN tr.transaction_type_id IN (18,52,66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87,10) 
-                        AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                        THEN tr.amountCr 
-                        ELSE 0 
-                    END) AS total_amount,
-                    
-                    tr.created_at AS transaction_created_date
+                    -- Other Amount Deposit
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS other_amount_deposit,
+
+                    -- Total Amount
+                    (SELECT SUM(tr.amountCr) 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS total_amount,
+
+                    -- Latest transaction_created_date where amount > 0
+                    (SELECT tr.created_at 
+                    FROM transaction_row tr 
+                    WHERE tr.account_id = a.id 
+                    AND tr.amountCr > 0
+                    ORDER BY tr.created_at DESC
+                    LIMIT 1
+                    ) AS transaction_created_date
                     ${documentFields}
 
                 FROM 
@@ -145,6 +150,26 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(loan_amount_deposit AS DECIMAL(15,2)), 0)) AS total_loan_amount_deposit,
+                        SUM(COALESCE(CAST(penalty_amount_deposit AS DECIMAL(15,2)), 0)) AS total_penalty_amount_deposit,
+                        SUM(COALESCE(CAST(other_amount_deposit AS DECIMAL(15,2)), 0)) AS total_other_amount_deposit,
+                        SUM(COALESCE(CAST(total_amount AS DECIMAL(15,2)), 0)) AS sum_total_amount
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+            });
+
+            return {
+                count: data.length,
+                rows: data,
+                totals: totals[0],
+            };
 
             return {
                 count: data.length,

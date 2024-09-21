@@ -75,10 +75,13 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             if (dealer_id) {
                 conditions.push(`a.dealer_id = :dealer_id`);
             }
+            // if (is_legal_case_finalised !== 'All') {
+            //     conditions.push(
+            //         `a.is_legal_case_finalised = :is_legal_case_finalised AND a.legal_case_finalised_on >= :from_date AND a.legal_case_finalised_on < :to_date`,
+            //     );
+            // }
             if (is_legal_case_finalised !== 'All') {
-                conditions.push(
-                    `a.is_legal_case_finalised = :is_legal_case_finalised AND a.legal_case_finalised_on >= :from_date AND a.legal_case_finalised_on < :to_date`,
-                );
+                conditions.push(`a.ActiveStatus = :is_legal_case_finalised `);
             }
             // if (ActiveStatus !== 'All') {
             //     conditions.push(`a.ActiveStatus = :ActiveStatus`);
@@ -113,27 +116,27 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                              AND a.arbitration_on >= :from_date AND a.arbitration_on < :to_date`,
                         );
                         break;
-                    case 'is_in_arbitration_process':
-                        conditions.push(
-                            `a.is_given_for_legal_process = true 
-                             AND a.is_in_arbitration = false 
-                             AND a.is_in_legal = false 
-                             AND a.is_legal_case_finalised = false
-                             AND a.legal_case_not_submitted_reason IS NOT NULL
-                             AND a.legal_case_not_submitted_reason != ''
-                             AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
-                            `,
-                        );
-                        break;
+                    // case 'is_in_arbitration_process':
+                    //     conditions.push(
+                    //         `a.is_given_for_legal_process = true
+                    //          AND a.is_in_arbitration = false
+                    //          AND a.is_in_legal = false
+                    //          AND a.is_legal_case_finalised = false
+                    //          AND a.legal_case_not_submitted_reason IS NOT NULL
+                    //          AND a.legal_case_not_submitted_reason != ''
+                    //          AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
+                    //         `,
+                    //     );
+                    //     break;
                     case 'is_in_legal_process':
                         conditions.push(
                             `a.is_in_legal = false  
                              AND a.is_in_arbitration = false 
                              AND a.is_given_for_legal_process = true
                              AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
-                             AND (a.legal_case_not_submitted_reason IS NULL OR a.legal_case_not_submitted_reason = '') 
                              `,
                         );
+                        // AND (a.legal_case_not_submitted_reason IS NULL OR a.legal_case_not_submitted_reason = '')
                         break;
                 }
             }
@@ -210,12 +213,18 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     COALESCE(ps.paid_premium_amount, 0) AS paid_premium_amount,
                     (a.CurrentBalanceDr - a.CurrentBalanceCr) As current_balance,
                     a.created_at,
-                    a.ActiveStatus,
+                    (SELECT
+                        CASE 
+                            WHEN a.ActiveStatus = 1 THEN 'Active'
+                            ELSE 'InActive'
+                    END ) AS ActiveStatus,
                    -- a.maturity_date,
                     lch.stage As last_hearing_stage,
                     a.cheque_presented_in_bank_on,
                     a.cheque_returned_on,
                     a.notice_sent_after_cheque_returned_on,
+                    a.legal_case_finalised_on,
+                    a.legal_case_not_submitted_reason,
                     lc.remarks AS legal_case_remark
                     ${documentFields}
                 FROM 
