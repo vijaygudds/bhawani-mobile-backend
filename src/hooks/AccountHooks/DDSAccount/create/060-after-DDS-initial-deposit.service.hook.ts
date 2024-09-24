@@ -46,7 +46,7 @@ export class DepositInitialAmountInDDSAccountOnCreate extends BaseHook {
             transaction,
         });
         const narration =
-            'Recurring Amount Deposit In ' +
+            'DDS Amount Deposit In ' +
             SPACE +
             previousData.modelInstance.AccountNumber +
             SPACE +

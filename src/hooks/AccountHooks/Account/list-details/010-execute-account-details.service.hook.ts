@@ -40,8 +40,21 @@ export class ExecuteAccountDetailsHook extends BaseHook {
             limit: 1,
         });
 
+        // Convert account to a plain object
+        const plainAccount = account.toJSON();
+
+        // Add custom serial numbers to premium rows
+        if (plainAccount.premiums && plainAccount.premiums.length > 0) {
+            plainAccount.premiums = plainAccount.premiums.map(
+                (premium, index) => ({
+                    ...premium,
+                    s_no: index + 1,
+                }),
+            );
+        }
+
         return {
-            Account: account.toJSON(),
+            Account: plainAccount,
             lastTransaction: lastTransaction ? lastTransaction.toJSON() : {},
         };
     }

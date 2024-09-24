@@ -85,6 +85,7 @@ export class LACRoPerFormanceReport extends BaseHook {
 
             const sql = `
                 SELECT 
+                    ro_asso.id,
                     m.id AS mo_id,
                     a.mo_id AS ro_id,
                     m.name AS ro_name,
@@ -110,15 +111,17 @@ export class LACRoPerFormanceReport extends BaseHook {
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id = 18
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
                     ) AS loan_amount_deposit,
-
+            
                     -- Penalty Amount Deposit
                     (SELECT SUM(tr.amountCr) 
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id = 52
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
                     ) AS penalty_amount_deposit,
 
                     -- Other Amount Deposit
@@ -126,16 +129,18 @@ export class LACRoPerFormanceReport extends BaseHook {
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    ) AS other_amount_deposit,
+                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                   ) AS other_amount_deposit,
 
                     -- Total Amount
                     (SELECT SUM(tr.amountCr) 
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    ) AS total_amount,
+                   --  AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                   ) AS total_amount,
 
                     -- Latest transaction_created_date where amount > 0
                     (SELECT tr.created_at 
@@ -178,16 +183,33 @@ export class LACRoPerFormanceReport extends BaseHook {
                     LEFT JOIN members member ON member.id = a.member_id 
                     JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
-                    ro_asso.from_date >= '${from_date}'
-                     AND COALESCE(ro_asso._to_date, '${
-                         previousData.user.workingDate
-                     }') <= '${to_date}'
-                        
-                    -- AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                    ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
-                GROUP BY a.id
-            `;
+                    -- (
+                    --     (ro_asso.from_date <= '${from_date}' AND (ro_asso._to_date >= '${to_date}' OR ro_asso._to_date IS NULL))
+                    --     OR
+                    --     (ro_asso.from_date >= '${from_date}' AND ro_asso.from_date <= '${to_date}')
+                    -- )
+                    (
+                        -- Case 1: Row's date range falls within the specified range
+                        (ro_asso.from_date <= '${from_date}' AND ro_asso._to_date >= '${to_date}')
+                        OR
+                        -- Case 2: Row's from_date is within range, to_date is NULL
+                        (ro_asso.from_date <= '${to_date}' AND ro_asso._to_date IS NULL)
+                        OR
+                        -- Case 3: Row's from_date is within range, to_date is after range
+                        (ro_asso.from_date BETWEEN '${from_date}' AND '${to_date}')
+                        OR
+                        -- Case 4: Row's date range overlaps with specified range
+                        (ro_asso.from_date <= '${from_date}' AND ro_asso._to_date BETWEEN '${from_date}' AND '${to_date}')
+                    )
+                    
+        
+                   -- ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
+                    ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
+                    GROUP BY a.id
+                    ORDER BY from_date
+                
 
+            `;
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });

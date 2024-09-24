@@ -40,7 +40,7 @@ export class ExecuteRemoveTeleCallerFromAssociateAccountForTeleCaller extends Ba
             });
             if (exitingAssociation) {
                 exitingAssociation.final_to_date =
-                    previousData.user.workingDate.toString();
+                    previousData.user.workingDate.toString(false);
                 await exitingAssociation.save({ transaction });
             }
             account.telecaller_id = 0;
