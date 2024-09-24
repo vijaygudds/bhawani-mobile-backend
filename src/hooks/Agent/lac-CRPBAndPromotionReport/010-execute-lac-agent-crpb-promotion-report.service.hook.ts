@@ -37,12 +37,14 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
 
         const agent_id = previousData.fetchOptions['agent_id'];
         const sponsor_id = previousData.fetchOptions['sponsor_id'];
+        console.log('sponsor_id', sponsor_id);
         let agentCondition = '';
         if (agent_id) {
             agentCondition = `AND ag.id = ${agent_id}`;
         } else if (sponsor_id) {
             agentCondition = `AND ag.sponsor_id = ${sponsor_id}`;
         }
+        agentCondition = `AND ag.ActiveStatus = true`;
         const branchCondition = branch_id
             ? `AND EXISTS (SELECT 1 FROM accounts a WHERE a.agent_id = ag.id AND a.branch_id = ${branch_id})`
             : '';
@@ -106,6 +108,7 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
                 ag.AccountNumber,
                 ag.code_no,
                 ag.created_at,
+                ag.sponsor_id,
                 (SELECT name FROM cadres WHERE cadres.id = ag.cadre_id) AS cadre_name,
                 (SELECT total_crpb FROM cadres WHERE cadres.id = ag.cadre_id) AS cadre_crpb,
                 (SELECT req_under FROM cadres WHERE cadres.id = ag.cadre_id) AS cadre_request_under,

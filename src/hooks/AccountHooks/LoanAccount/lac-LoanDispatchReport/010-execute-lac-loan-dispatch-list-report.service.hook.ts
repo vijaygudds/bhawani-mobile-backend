@@ -258,7 +258,7 @@ export class LACLoanDispatchReport extends BaseHook {
                         LEFT JOIN
                             guarantor_info g ON a.id = g.account_id   
                         WHERE 
-                            a.DefaultAC = false AND a.ActiveStatus = true
+                            a.DefaultAC = false
                             AND 
                             a.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59'
                             ${
