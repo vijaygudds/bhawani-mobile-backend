@@ -26,7 +26,7 @@ export class AfterActionSendSMS extends BaseHook {
         } has been credited with amount ${
             previousData.data.Amount
         } on ${previousData.user.workingDate.toString()} From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
-        const sendSMS = await this.smsService.sendMessageToMember(
+        const sendSMS = this.smsService.sendMessageToMember(
             previousData.modelInstance.member_id,
             msg,
             tempId,
