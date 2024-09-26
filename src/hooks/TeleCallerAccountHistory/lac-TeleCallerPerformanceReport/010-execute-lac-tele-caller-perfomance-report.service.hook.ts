@@ -73,8 +73,9 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     m.PhoneNos,
                     tele_asso.from_date AS from_date,
                     tele_asso.final_to_date AS to_date,
+                    tele_asso.telecaller_id,
                     -- t.id AS telecaller_id,
-                    -- a.id AS account_id,
+                    a.id AS account_id,
                     -- a.telecaller_id AS telecaller_id,
                     
                     -- Overdue Premium Before
@@ -89,7 +90,8 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id = 18
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
                     ) AS loan_amount_deposit,
 
                     -- Penalty Amount Deposit
@@ -97,7 +99,8 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id = 52
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
                     ) AS penalty_amount_deposit,
 
                     -- Other Amount Deposit
@@ -105,7 +108,8 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
                     ) AS other_amount_deposit,
 
                     -- Total Amount
@@ -113,7 +117,8 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                    AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
                     ) AS total_amount,
 
                     -- Latest transaction_created_date where amount > 0
@@ -131,14 +136,9 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     LEFT JOIN telecaller t ON t.id = tele_asso.telecaller_id
                     LEFT JOIN accounts a ON a.id = tele_asso.account_id 
                     LEFT JOIN members m ON m.id = a.member_id 
-                    JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
-                    tele_asso.from_date >= '${from_date}'
-                     AND COALESCE(tele_asso.final_to_date, '${
-                         previousData.user.workingDate
-                     }') <= '${to_date}'
-                        
-                    -- AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87,10)
+                    (tele_asso.final_to_date IS NULL OR tele_asso.final_to_date >= '${from_date}')
+                    AND tele_asso.from_date <= '${to_date}'  
                     ${
                         telecaller_id
                             ? `AND tele_asso.telecaller_id = ${telecaller_id}`
