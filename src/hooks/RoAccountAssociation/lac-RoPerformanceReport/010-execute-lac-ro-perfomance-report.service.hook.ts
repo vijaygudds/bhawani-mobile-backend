@@ -85,19 +85,19 @@ export class LACRoPerFormanceReport extends BaseHook {
 
             const sql = `
                 SELECT 
-                    last_ro_asso.id AS ro_asso_id,
+                    ro_asso.id AS ro_asso_id,
                     m.id AS mo_id,
                     a.mo_id AS ro_id,
                     m.name AS ro_name,
                     a.AccountNumber,
                     CONCAT(member.name, ' [', member.FatherName, ']') AS account_holder,
                     member.PhoneNos AS phone_no,
-                    last_ro_asso.type AS account_status,
+                    ro_asso.type AS account_status,
                     a.id AS account_id,
                     a.created_at AS account_opening_date,
                     
-                    last_ro_asso.from_date AS from_date,
-                    last_ro_asso._to_date AS to_date,
+                    ro_asso.from_date AS from_date,
+                    ro_asso._to_date AS to_date,
                     
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
@@ -112,7 +112,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id = 18
-                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(last_ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS loan_amount_deposit,
                     
@@ -122,7 +122,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id = 52
-                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(last_ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS penalty_amount_deposit,
                     
@@ -132,7 +132,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(last_ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS other_amount_deposit,
                     
@@ -142,7 +142,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(last_ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS total_amount, 
 
@@ -180,46 +180,46 @@ export class LACRoPerFormanceReport extends BaseHook {
                     ${documentSubmissionFields}
                     ${documentFields}
 
-                -- FROM 
-                --     mo_account_association ro_asso
-                --     LEFT JOIN mos m ON m.id = ro_asso.mo_id
-                --     LEFT JOIN accounts a ON a.id = ro_asso.account_id 
-                --     LEFT JOIN members member ON member.id = a.member_id 
-                --   --  LEFT JOIN transaction_row tr ON tr.account_id = a.id
-                -- WHERE 
-                --     
-                --     (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
-                --     AND ro_asso.from_date <= '${to_date}'  
-                --    -- ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
-                --    ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
-                -- ORDER BY 
-                --     ro_asso.id DESC
-                -- GROUP BY a.id    
                 FROM 
-                    accounts a
+                    mo_account_association ro_asso
+                    LEFT JOIN mos m ON m.id = ro_asso.mo_id
+                    LEFT JOIN accounts a ON a.id = ro_asso.account_id 
                     LEFT JOIN members member ON member.id = a.member_id 
-                    LEFT JOIN mos m ON m.id = a.mo_id
-                    JOIN (
-                        SELECT ro_asso.*
-                        FROM mo_account_association ro_asso
-                        WHERE 
-                            (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
-                            AND ro_asso.from_date <= '${to_date}'  
-                            ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
-                            AND ro_asso.id = (
-                                SELECT MAX(id) 
-                                FROM mo_account_association 
-                                WHERE account_id = ro_asso.account_id
-                                AND (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
-                                AND ro_asso.from_date <= '${to_date}'
-                            )
-                    ) AS last_ro_asso ON last_ro_asso.account_id = a.id
+                  --  LEFT JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
-                    a.mo_id = ${ro_id ? ro_id : 'a.mo_id'}
-                GROUP BY 
-                    a.id, last_ro_asso.id
-
-            `;
+                    
+                    (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
+                    AND ro_asso.from_date <= '${to_date}'  
+                   -- ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
+                   ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
+                ORDER BY 
+                    ro_asso.id DESC
+                    -- FROM 
+                   -- GROUP BY a.id    
+                --     accounts a
+                --     LEFT JOIN members member ON member.id = a.member_id 
+                --     LEFT JOIN mos m ON m.id = a.mo_id
+                --     JOIN (
+                --         SELECT ro_asso.*
+                --         FROM mo_account_association ro_asso
+                --         WHERE 
+                --             (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
+                --             AND ro_asso.from_date <= '${to_date}'  
+                --             ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
+                --             AND ro_asso.id = (
+                --                 SELECT MAX(id) 
+                --                 FROM mo_account_association 
+                --                 WHERE account_id = ro_asso.account_id
+                --                 AND (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
+                --                 AND ro_asso.from_date <= '${to_date}'
+                --             )
+                --     ) AS last_ro_asso ON last_ro_asso.account_id = a.id
+                -- WHERE 
+                --     a.mo_id = ${ro_id ? ro_id : 'a.mo_id'}
+                --     
+                    `;
+            // GROUP BY
+            //     a.id, last_ro_asso.id
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
             });
