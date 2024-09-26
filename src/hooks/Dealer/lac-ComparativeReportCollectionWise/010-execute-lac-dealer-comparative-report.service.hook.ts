@@ -98,7 +98,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                         break;
                     case 'is_in_recovery':
                         conditions.push(
-                            `a.is_in_legal = false AND a.is_given_for_legal_process = false AND a.is_in_arbitration = false`,
+                            `a.is_in_legal = false AND a.is_given_for_legal_process = false AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL)`,
                         );
                         break;
                     case 'is_in_arbitration':
