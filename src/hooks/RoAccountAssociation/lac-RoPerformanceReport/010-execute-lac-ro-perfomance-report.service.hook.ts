@@ -107,40 +107,44 @@ export class LACRoPerFormanceReport extends BaseHook {
                     ) AS overdue_premium_before,
                     
                     -- Loan Amount Deposit
+                    COALESCE(
                     (SELECT SUM(tr.amountCr) 
-                    FROM transaction_row tr 
-                    WHERE tr.account_id = a.id 
-                    AND tr.transaction_type_id = 18
-                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        FROM transaction_row tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.transaction_type_id = 18
+                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                    ), 0
                     ) AS loan_amount_deposit,
-            
+                    
                     -- Penalty Amount Deposit
+                    COALESCE(
                     (SELECT SUM(tr.amountCr) 
-                    FROM transaction_row tr 
-                    WHERE tr.account_id = a.id 
-                    AND tr.transaction_type_id = 52
-                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        FROM transaction_row tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.transaction_type_id = 52
+                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                    ), 0
                     ) AS penalty_amount_deposit,
-
+                    
                     -- Other Amount Deposit
+                    COALESCE(
                     (SELECT SUM(tr.amountCr) 
-                    FROM transaction_row tr 
-                    WHERE tr.account_id = a.id 
-                    AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                   -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
-                   ) AS other_amount_deposit,
-
+                        FROM transaction_row tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                    ), 0
+                    ) AS other_amount_deposit,
+                    
                     -- Total Amount
+                    COALESCE(
                     (SELECT SUM(tr.amountCr) 
-                    FROM transaction_row tr 
-                    WHERE tr.account_id = a.id 
-                    AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                   --  AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
-                   ) AS total_amount,
+                        FROM transaction_row tr 
+                        WHERE tr.account_id = a.id 
+                        AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
+                        AND tr.created_at BETWEEN '${from_date}' AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                    ), 0
+                    ) AS total_amount, 
 
                     -- Latest transaction_created_date where amount > 0
                     (SELECT tr.created_at 
@@ -172,7 +176,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                     -- (SELECT subdoc.Description FROM documents_submitted AS subdoc 
                     --      LEFT JOIN documents AS doc ON subdoc.documents_id = doc.id 
                     --      WHERE subdoc.accounts_id = a.id 
-                    --      AND doc.id = 43) AS bike_surrendered_On
+                    --      AND doc.id = 43) AS bike_surrendered_On,
                     ${documentSubmissionFields}
                     ${documentFields}
 
@@ -181,32 +185,16 @@ export class LACRoPerFormanceReport extends BaseHook {
                     LEFT JOIN mos m ON m.id = ro_asso.mo_id
                     LEFT JOIN accounts a ON a.id = ro_asso.account_id 
                     LEFT JOIN members member ON member.id = a.member_id 
-                    JOIN transaction_row tr ON tr.account_id = a.id
+                  --  LEFT JOIN transaction_row tr ON tr.account_id = a.id
                 WHERE 
-                    -- (
-                    --     (ro_asso.from_date <= '${from_date}' AND (ro_asso._to_date >= '${to_date}' OR ro_asso._to_date IS NULL))
-                    --     OR
-                    --     (ro_asso.from_date >= '${from_date}' AND ro_asso.from_date <= '${to_date}')
-                    -- )
-                    (
-                        -- Case 1: Row's date range falls within the specified range
-                        (ro_asso.from_date <= '${from_date}' AND ro_asso._to_date >= '${to_date}')
-                        OR
-                        -- Case 2: Row's from_date is within range, to_date is NULL
-                        (ro_asso.from_date <= '${to_date}' AND ro_asso._to_date IS NULL)
-                        OR
-                        -- Case 3: Row's from_date is within range, to_date is after range
-                        (ro_asso.from_date BETWEEN '${from_date}' AND '${to_date}')
-                        OR
-                        -- Case 4: Row's date range overlaps with specified range
-                        (ro_asso.from_date <= '${from_date}' AND ro_asso._to_date BETWEEN '${from_date}' AND '${to_date}')
-                    )
                     
-        
+                    (ro_asso._to_date IS NULL OR ro_asso._to_date >= '${from_date}')
+                    AND ro_asso.from_date <= '${to_date}'  
                    -- ${ro_id ? `AND a.mo_id = ${ro_id}` : ''}
-                    ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
-                    GROUP BY a.id
-                    ORDER BY from_date
+                   ${ro_id ? `AND ro_asso.mo_id = ${ro_id}` : ''}
+                ORDER BY 
+                    ro_asso.id DESC
+                GROUP BY a.id    
                 
 
             `;
@@ -215,7 +203,7 @@ export class LACRoPerFormanceReport extends BaseHook {
             });
 
             const sumSql = `
-                    SELECT 
+                    SELECT
                         SUM(COALESCE(CAST(loan_amount_deposit AS DECIMAL(15,2)), 0)) AS total_loan_amount_deposit,
                         SUM(COALESCE(CAST(penalty_amount_deposit AS DECIMAL(15,2)), 0)) AS total_penalty_amount_deposit,
                         SUM(COALESCE(CAST(other_amount_deposit AS DECIMAL(15,2)), 0)) AS total_other_amount_deposit,
