@@ -233,6 +233,8 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                 false,
                 transaction,
                 previousData.data.debit_account.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
             );
             await trans.addDebitAccount(
                 previousData.data.debit_account.AccountNumber,

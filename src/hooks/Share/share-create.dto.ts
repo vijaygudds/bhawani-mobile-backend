@@ -65,12 +65,18 @@ export class SharePurchaseDataDTO {
     @IsString()
     @IsOptional()
     narration: string;
+    // @IsString()
+    // @IsOptional()
+    // transaction_reference: string;
+    // @IsString()
+    // @IsOptional()
+    // transaction_reference_type: string;
     @IsString()
     @IsOptional()
     transaction_reference: string;
     @IsString()
     @IsOptional()
-    transaction_reference_type: string;
+    transaction_reference_type: 'cash' | 'online' | 'cheque';
 
     @IsNumber()
     @Type(() => Number)
