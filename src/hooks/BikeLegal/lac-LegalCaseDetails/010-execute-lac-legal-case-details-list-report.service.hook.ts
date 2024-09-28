@@ -97,24 +97,34 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 conditions.push(`lch.stage = :lastHearingStage`);
             }
             if (legal_status === 'All') {
+                // conditions.push(
+                //     `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
+                //     AND (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date OR a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date OR a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date)
+                //     `,
+                // );
                 conditions.push(
-                    `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)`,
+                    `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
+                     AND (
+                         (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date) OR
+                         (a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date) OR
+                         (a.legal_process_given_date >= :from_date AND a.legal_process_given_date <= :to_date)
+                     )`,
                 );
             } else {
                 switch (legal_status) {
                     case 'is_in_legal':
                         conditions.push(
                             `a.is_in_legal = true 
-                             AND a.legal_filing_date >= :from_date AND a.legal_filing_date < :to_date
+                             AND a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date
                              `,
                         );
                         break;
                     case 'is_in_arbitration':
                         conditions.push(
-                            `a.is_in_legal = false 
-                             AND a.is_in_arbitration = true 
-                             AND a.arbitration_on >= :from_date AND a.arbitration_on < :to_date`,
+                            `(a.is_in_arbitration = TRUE OR a.is_in_arbitration IS NOT NULL)
+                             AND a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date`,
                         );
+
                         break;
                     // case 'is_in_arbitration_process':
                     //     conditions.push(
@@ -130,9 +140,10 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     //     break;
                     case 'is_in_legal_process':
                         conditions.push(
-                            `a.is_in_legal = false  
-                             AND a.is_in_arbitration = false 
-                             AND a.is_given_for_legal_process = true
+                            `-- a.is_in_legal = false  
+                             -- AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL) 
+                             -- AND 
+                             a.is_given_for_legal_process = true
                              AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
                              `,
                         );
@@ -187,6 +198,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 
                 SELECT 
                     a.AccountNumber,
+                    lc.name AS legal_case_no,
                     m.name AS member_name,
                     m.cast,
                     m.FatherName,
@@ -226,6 +238,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     a.legal_case_finalised_on,
                     a.legal_case_not_submitted_reason,
                     lc.remarks AS legal_case_remark
+                    
                     ${documentFields}
                 FROM 
                     accounts AS a

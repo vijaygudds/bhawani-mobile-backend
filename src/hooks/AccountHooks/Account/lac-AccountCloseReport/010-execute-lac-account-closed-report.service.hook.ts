@@ -26,10 +26,44 @@ export class LACAccountClosedReportReport extends BaseHook {
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
         const account_type = previousData.fetchOptions['account_type'];
+        const legal_status = previousData.fetchOptions['legal_status'];
         console.log('account_type', account_type);
         const conditions = [];
         if (account_type != 'All') {
             conditions.push(`a.account_type = '${account_type}'`);
+        }
+
+        if (legal_status === 'All') {
+            conditions.push(
+                `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true) `,
+            );
+        } else {
+            switch (legal_status) {
+                case 'is_in_legal':
+                    conditions.push(
+                        `a.is_in_legal = true 
+                         `,
+                    );
+                    break;
+                case 'is_in_arbitration':
+                    conditions.push(
+                        `(a.is_in_arbitration = TRUE OR a.is_in_arbitration IS NOT NULL)
+                         `,
+                    );
+
+                    break;
+                case 'is_in_legal_process':
+                    conditions.push(
+                        ` 
+                         a.is_in_legal = false  
+                            AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL) 
+                            AND 
+                            a.is_given_for_legal_process = true
+                         
+                         `,
+                    );
+                    break;
+            }
         }
 
         const accountConditions =
@@ -41,7 +75,11 @@ export class LACAccountClosedReportReport extends BaseHook {
                     a.AccountNumber,
                     COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
                     a.created_at,
-                    a.updated_at AS closed_date,
+                    -- a.updated_at AS closed_date,
+                    -- a.inactive_date AS inactive_date,
+                    -- a.legal_case_finalised_on,
+                    -- Use COALESCE to get the prioritized date
+                    COALESCE(a.inactive_date, a.legal_case_finalised_on, a.updated_at) AS close_date,
                     a.ActiveStatus,
                     a.MaturedStatus,
                     COALESCE(m.PanNo, 'N/A') AS PanNo,
@@ -60,6 +98,9 @@ export class LACAccountClosedReportReport extends BaseHook {
                 WHERE
                     (
                         (a.inactive_date IS NOT NULL AND a.inactive_date BETWEEN '${from_date}' AND '${to_date}')
+                        OR
+                        (a.inactive_date IS NULL AND a.is_legal_case_finalised IS NOT NULL AND a.is_legal_case_finalised = TRUE
+                        AND a.legal_case_finalised_on BETWEEN '${from_date}' AND '${to_date}')
                         OR
                         (a.inactive_date IS NULL AND a.updated_at BETWEEN '${from_date}' AND '${to_date}')
                     )
