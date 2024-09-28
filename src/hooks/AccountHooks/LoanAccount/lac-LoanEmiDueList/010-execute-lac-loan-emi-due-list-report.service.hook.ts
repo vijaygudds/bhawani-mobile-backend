@@ -83,8 +83,11 @@ export class LACLoanEmiDueListReport extends BaseHook {
             // let bikeAndLegalCondition =
             //     '(a.is_bike_returned = true OR a.bike_surrendered = false) AND a.is_given_for_legal_process = false';
             if (bike_surrendered === 'exclude') {
+                // conditions.push(
+                //     '(a.is_bike_returned = true OR a.bike_surrendered = false)',
+                // );
                 conditions.push(
-                    '(a.is_bike_returned = true OR a.bike_surrendered = false)',
+                    '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true ) OR ( a.bike_surrendered = true AND a.is_bike_auctioned = true ))',
                 );
             }
             // conditions.push(bikeAndLegalCondition);
