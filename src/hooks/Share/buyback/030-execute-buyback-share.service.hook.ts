@@ -10,7 +10,7 @@ import { SharePurchaseDataDTO } from '../share-create.dto';
 import { ShareService } from 'src/share/share.service';
 import { Op, Transaction, where } from 'sequelize';
 import ShareCertificate from 'src/models/ShareCertificate';
-import { TRA_SHARE_BUYBACK } from 'src/dto/constants';
+import { SPACE, TRA_SHARE_BUYBACK } from 'src/dto/constants';
 import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 import ShareHistory from 'src/models/ShareHistory';
 import { TransactionService } from 'src/transaction/transaction.service';
@@ -221,7 +221,9 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
             );
             const narration = previousData.data.narration
                 ? previousData.data.narration
-                : TRA_SHARE_BUYBACK;
+                : TRA_SHARE_BUYBACK +
+                  SPACE +
+                  previousData.data.debit_account.AccountNumber;
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
                     TRA_SHARE_BUYBACK,
