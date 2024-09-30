@@ -55,11 +55,19 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
 
         // Iterate over the results and push each account into the array
         existLoanAndDepositAccount.forEach((account) => {
+            // if (
+            //     account.scheme_type !== 'Loan' &&
+            //     account.id !== previousData.data.deposit_in_account.id
+            // ) {
+            //     foundAccounts.push(account.AccountNumber); // Convert the Sequelize instance to JSON
+            // }
             if (
-                account.scheme_type !== 'Loan' &&
-                account.id !== previousData.data.deposit_in_account.id
+                !(
+                    account.scheme_type === 'Loan' &&
+                    account.id === previousData.data.deposit_in_account.id
+                )
             ) {
-                foundAccounts.push(account.AccountNumber); // Convert the Sequelize instance to JSON
+                foundAccounts.push(account.AccountNumber); // Push the AccountNumber to foundAccounts
             }
         });
 
@@ -74,6 +82,7 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
                 ],
             });
         }
+        // throw new Error('Could');
         console.log('Check Active Loan & Deposit Account on this Member  Ok ');
         return previousData;
         // transactions: accountTransactions,

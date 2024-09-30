@@ -217,7 +217,7 @@ export class ShareService {
             const shareCount = await this.shareModel.count({
                 where: {
                     current_member_id: member_id,
-                    // ActiveStatus: true,
+                    ActiveStatus: true,
                 },
                 include: [
                     {

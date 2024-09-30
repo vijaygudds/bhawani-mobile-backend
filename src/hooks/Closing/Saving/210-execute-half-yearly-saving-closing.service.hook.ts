@@ -63,6 +63,7 @@ export class HalfYearlySBCACLosingCreateTempTables extends BaseHook {
                     a.account_type = 'Saving' AND
                     a.MaturedStatus = 0 AND
                     a.ActiveStatus = 1 AND
+                    a.LockingStatus = 0 AND
                     a.DefaultAC = 0 AND
                     a.branch_id = @branch_id;
 

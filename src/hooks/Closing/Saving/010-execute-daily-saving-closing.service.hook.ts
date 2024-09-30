@@ -95,7 +95,7 @@ export class DailySBCAClosing extends BaseHook {
                AND acc.ActiveStatus = TRUE
                AND acc.LockingStatus = FALSE
                -- [ CHECK CHECK made ->> to -> in below line ]
-               AND acc.scheme_json->'$.is_security' = FALSE 
+               AND acc.scheme_json->'$.is_security' = 0 
                AND acc.branch_id = @branch_id
                AND acc.created_at < @on_date
              --  AND acc.scheme_json->>'$.name' NOT LIKE '%Security Saving%'

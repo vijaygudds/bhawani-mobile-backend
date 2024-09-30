@@ -1623,6 +1623,19 @@ WHERE
     AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
 
 -- Step 2: Create a temporary table to store certificate data
+-- INSERT INTO share_certificate (current_member_id, status, created_at, ActiveStatus)
+-- SELECT 
+--     a.member_id,
+--     'Issued',
+--     CURRENT_DATE(),
+--     true
+-- FROM 
+--     accounts a
+-- WHERE 
+--     a.account_type = 'SM' 
+--     AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
+
+-- -- Step 2: Create a temporary table to store certificate data
 -- CREATE TEMPORARY TABLE temp_certificate_data AS
 -- SELECT 
 --     sc.id AS certificate_id,

@@ -52,11 +52,12 @@ export class BranchClosingHook extends BaseHook {
 
         this.lastTransactionId = lastTransactionId;
 
-        const where = {
-            closing: 'AUTO',
-        };
+        const where = {};
         if (previousData.data.id) {
             where['id'] = previousData.data.id;
+            where['closing'] = 'MANUAL';
+        } else {
+            where['closing'] = 'AUTO';
         }
 
         const closingsModels = await this.closingModel.findAll({
