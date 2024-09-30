@@ -38,7 +38,7 @@ export default class ShareCertificate extends Model {
     current_member_id: number;
 
     @BelongsTo(() => Member, 'current_member_id')
-    smAccount: Member;
+    smAccountMember: Member;
 
     @HasMany(() => Share, 'share_certificate_id')
     shares: Share[];

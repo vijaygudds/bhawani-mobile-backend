@@ -27,11 +27,15 @@ export class LACMatureAccountWithCRBalance extends BaseHook {
         const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
         const agent_id = previousData.fetchOptions['agent_id'];
         const branch_id = previousData.fetchOptions['branch_id'];
+        const member_id = previousData.fetchOptions['member_id'];
         const account_type = previousData.fetchOptions['account_type'];
         console.log('account_type', account_type);
         const conditions = [];
         if (agent_id) {
             conditions.push(`a.agent_id = ${agent_id}`);
+        }
+        if (member_id) {
+            conditions.push(`a.member_id = ${member_id}`);
         }
         if (branch_id) {
             conditions.push(`a.branch_id = ${branch_id}`);

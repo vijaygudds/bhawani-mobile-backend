@@ -8,6 +8,7 @@ import {
 // import { Member } from './Member';
 import ShareCertificate from './ShareCertificate';
 import { DataTypes } from 'sequelize';
+import { Member } from './Member';
 // import {ShareCertificate} from './ShareCertificate';
 
 @Table({
@@ -16,8 +17,10 @@ import { DataTypes } from 'sequelize';
 })
 export default class Share extends Model {
     @Column
+    @ForeignKey(() => Member)
     current_member_id: number;
-
+    @BelongsTo(() => Member, 'current_member_id')
+    shareMember: Member;
     @Column
     no: number;
 

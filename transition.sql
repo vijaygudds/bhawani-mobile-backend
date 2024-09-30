@@ -1606,3 +1606,63 @@ ALTER TABLE accounts
 ADD COLUMN inactive_date DATE DEFAULT NULL;
 ALTER TABLE accounts_pending
 ADD COLUMN inactive_date DATE DEFAULT NULL;
+
+
+/* Share cetificate and share  create according to sm balance query */
+-- Step 1: Create share certificates (this remains the same)
+INSERT INTO share_certificate (current_member_id, status, created_at, ActiveStatus)
+SELECT 
+    a.member_id,
+    'Issue',
+    CURRENT_DATE(),
+    true
+FROM 
+    accounts a
+WHERE 
+    a.account_type = 'SM' 
+    AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
+
+-- Step 2: Create a temporary table to store certificate data
+-- CREATE TEMPORARY TABLE temp_certificate_data AS
+-- SELECT 
+--     sc.id AS certificate_id,
+--     a.member_id,
+--     FLOOR((a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) / 100) AS share_count
+-- FROM 
+--     share_certificate sc
+-- JOIN 
+--     accounts a ON sc.current_member_id = a.member_id
+-- WHERE 
+--     a.account_type = 'SM' 
+--     AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
+
+-- -- Step 3: Create shares for each certificate with continuous numbering
+-- SET @row_number = 0;
+
+-- -- Dynamically generate the required number of rows based on the share count
+-- INSERT INTO share (current_member_id, no, status, buyback_locking_months, transfer_locking_months, share_certificate_id, ActiveStatus, created_at)
+-- SELECT 
+--     tcd.member_id,
+--     @row_number := @row_number + 1 AS no,
+--     'Issued',
+--     36,
+--     36,
+--     tcd.certificate_id,
+--     true,
+--     CURRENT_DATE()
+-- FROM 
+--     temp_certificate_data tcd
+-- JOIN 
+--     (SELECT @row := @row + 1 AS n
+--      FROM (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t1,
+--           (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t2,
+--           (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t3,
+--           (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t4,
+--           (SELECT @row := 0) r
+--     ) numbers
+-- ON numbers.n <= tcd.share_count
+-- ORDER BY
+--     tcd.certificate_id, numbers.n;
+
+-- -- Step 4: Drop the temporary table
+-- DROP TEMPORARY TABLE temp_certificate_data;
