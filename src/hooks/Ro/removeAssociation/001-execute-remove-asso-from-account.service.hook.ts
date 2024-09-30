@@ -46,8 +46,7 @@ export class ExecuteRemoveRoFromAssociateAccountForRo extends BaseHook {
                     'exitingAssociation ==================>>>>>>>>>>>>>>>>>>. ',
                     exitingAssociation,
                 );
-                exitingAssociation._to_date =
-                    previousData.user.workingDate(false);
+                exitingAssociation._to_date = previousData.user.workingDate;
                 await exitingAssociation.save({ transaction });
             }
             account.mo_id = 0;
