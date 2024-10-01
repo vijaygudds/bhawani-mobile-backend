@@ -114,6 +114,27 @@ export const AccountActions: ActionListDTO = {
             id: 0, // not visible in any row
         },
     },
+    dealerstatement: {
+        name: 'dealerstatement',
+        label: 'Dealer Statement',
+        icon: 'add',
+        hideInAcl: true,
+        description: 'Dealer Account Statement',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Account Statement',
+            message: 'Account Statement ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Statement',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {
+            id: 0, // not visible in any row
+        },
+    },
     swaplock: {
         name: 'swaplock',
         label: {

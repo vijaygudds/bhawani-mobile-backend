@@ -1379,48 +1379,49 @@ export class AccountService {
             order: [['id', 'ASC']],
             transaction,
         });
-        if (!updateTransaction) {
-            throw new Error('Transaction not found');
-        }
+        // if (!updateTransaction) {
+        //     throw new Error('Transaction not found');
+        // }
+        if (updateTransaction) {
+            const oldAccountNumber = account.AccountNumber;
 
-        const oldAccountNumber = account.AccountNumber;
+            // Extract the prefix from the old account number (all letters until the first digit)
+            const prefix = oldAccountNumber.match(/^[a-zA-Z]+/);
+            if (!prefix) {
+                throw new Error('Invalid account number format');
+            }
+            console.log('prefix:', prefix);
 
-        // Extract the prefix from the old account number (all letters until the first digit)
-        const prefix = oldAccountNumber.match(/^[a-zA-Z]+/);
-        if (!prefix) {
-            throw new Error('Invalid account number format');
-        }
-        console.log('prefix:', prefix);
-
-        // Find the part in the narration that matches the prefix + number and replace it with the new account number
-        const updatedNarration = updateTransaction.narration.replace(
-            new RegExp(`${prefix[0]}\\d+`, 'g'), // Find the full old account number (prefix + number)
-            newAccountNumber, // Replace it with the new account number
-        );
-        console.log('New Narration:', updatedNarration);
-        // Update the transaction with the modified narration
-        await updateTransaction.update(
-            {
-                narration: updatedNarration,
-            },
-            { transaction },
-        );
-        console.log('updated', updateTransaction);
-
-        const trRow = await this.accountTransactionRowModel.findAll({
-            where: { transaction_id: updateTransaction.id },
-            transaction,
-        });
-        for (const tr of trRow) {
-            await tr.update(
+            // Find the part in the narration that matches the prefix + number and replace it with the new account number
+            const updatedNarration = updateTransaction.narration.replace(
+                new RegExp(`${prefix[0]}\\d+`, 'g'), // Find the full old account number (prefix + number)
+                newAccountNumber, // Replace it with the new account number
+            );
+            console.log('New Narration:', updatedNarration);
+            // Update the transaction with the modified narration
+            await updateTransaction.update(
                 {
-                    Narration: updatedNarration,
+                    narration: updatedNarration,
                 },
                 { transaction },
             );
-            console.log('updated', tr);
-        }
+            console.log('updated', updateTransaction);
 
-        // throw new Error('New Narration');
+            const trRow = await this.accountTransactionRowModel.findAll({
+                where: { transaction_id: updateTransaction.id },
+                transaction,
+            });
+            for (const tr of trRow) {
+                await tr.update(
+                    {
+                        Narration: updatedNarration,
+                    },
+                    { transaction },
+                );
+                console.log('updated', tr);
+            }
+
+            // throw new Error('New Narration');
+        }
     }
 }

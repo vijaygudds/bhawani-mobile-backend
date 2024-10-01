@@ -228,7 +228,8 @@ export class LACLoanEmiDueListReport extends BaseHook {
                                 SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
                                 SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
                                 DAY(MAX(DueDate)) AS due_emi_date,
-                                MAX(Amount) AS emi_amount
+                                MAX(Amount) AS emi_amount,
+                                MAX(DueDate) AS max_due_date
                             FROM premiums
                             GROUP BY account_id
                         ),
@@ -277,6 +278,15 @@ export class LACLoanEmiDueListReport extends BaseHook {
                         SELECT 
                             a.AccountNumber,
                             ro.name as ro_name,
+                            CASE
+                                WHEN ps.due_premium_count = 0 AND ps.max_due_date >= '${to_date}' THEN 'NO_DUES'
+                                WHEN ps.paid_premium_count = 0 AND ps.due_premium_count > 0 AND ps.max_due_date >= '${to_date}' THEN 'NON_STARTER'
+                                WHEN ps.due_premium_count > 0 AND ps.due_premium_count <= 2 AND ps.max_due_date >= '${to_date}' THEN 'DUE_LIST'
+                                WHEN ps.due_premium_count > 2 AND ps.due_premium_count <= 4 AND ps.max_due_date >= '${to_date}' THEN 'HARD_LIST'
+                                WHEN ps.due_premium_count >= 5 AND ps.max_due_date >= '${to_date}' THEN 'NPA'
+                                WHEN ps.max_due_date < '${to_date}' THEN 'TIME_COLLAPSE'
+                                ELSE 'UNDEFINED'
+                            END AS account_in,
                             a.created_at,
                            -- a.maturity_date,
                             a.Amount AS loan_amount,
@@ -301,6 +311,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
                             COALESCE(ps.due_premium_count, 0) AS due_premium_count,
                             ps.due_emi_date,
+                            
                             ts.last_transaction_date,
                             COALESCE(ps.emi_amount, 0) AS emi_amount,
                             COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
@@ -338,6 +349,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             mos AS ro ON a.mo_id = ro.id
                         -- LEFT JOIN
                         --     legal_case_amount lca ON a.id = lca.account_id
+                         
                         WHERE 
                         a.DefaultAC = false AND a.ActiveStatus = true
                         ${
@@ -345,7 +357,19 @@ export class LACLoanEmiDueListReport extends BaseHook {
                                 ? 'AND ' + conditions.join(' AND ')
                                 : ''
                         }
-                    `;
+                        `;
+            // AND (
+            //     ${
+            //         report_type === 'All'
+            //             ? `
+            //         (ps.due_premium_count > 0 OR ps.paid_premium_count > 0)
+            //         AND (ps.due_premium_count > 0 OR ps.paid_premium_count > 0)
+            //         AND NOT (ps.due_premium_count = 0 AND ps.max_due_date >= '${to_date}')  -- Exclude NO_DUES
+            //         AND NOT (ps.paid_premium_count = 0 AND ps.due_premium_count > 0 AND ps.max_due_date >= '${to_date}')  -- Exclude NON_STARTER
+            //     `
+            //             : '1=1'
+            //     }
+            // )
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
