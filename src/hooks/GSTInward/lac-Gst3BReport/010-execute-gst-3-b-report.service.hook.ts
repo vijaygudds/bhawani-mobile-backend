@@ -50,10 +50,10 @@ export class ExecuteGst3BReportLac extends BaseHook {
                 SELECT 
                     g.status,
                     g.tax_rate,
-                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.taxable_amount ELSE 0 END) as taxable_amount,
-                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.igst ELSE 0 END) AS integrated_tax,
-                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.cgst ELSE 0 END) AS central_tax,
-                    SUM(CASE WHEN g.created_at BETWEEN :monthStartingDate AND :monthEndDate THEN g.sgst ELSE 0 END) AS state_tax
+                    SUM(CASE WHEN g.allow_date BETWEEN :monthStartingDate AND :monthEndDate THEN g.taxable_amount ELSE 0 END) as taxable_amount,
+                    SUM(CASE WHEN g.allow_date BETWEEN :monthStartingDate AND :monthEndDate THEN g.igst ELSE 0 END) AS integrated_tax,
+                    SUM(CASE WHEN g.allow_date BETWEEN :monthStartingDate AND :monthEndDate THEN g.cgst ELSE 0 END) AS central_tax,
+                    SUM(CASE WHEN g.allow_date BETWEEN :monthStartingDate AND :monthEndDate THEN g.sgst ELSE 0 END) AS state_tax
                 FROM 
                     transaction_gst_inward AS g
                     LEFT JOIN transaction_row AS tr ON tr.id = g.transaction_row_id

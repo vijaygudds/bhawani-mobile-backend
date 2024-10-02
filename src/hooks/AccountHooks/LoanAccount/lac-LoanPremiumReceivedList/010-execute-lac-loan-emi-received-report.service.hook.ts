@@ -103,6 +103,7 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
                 m.landmark,
                 (SELECT COUNT(*) FROM premiums p WHERE p.account_id = a.id AND p.DueDate < '${to_date}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${to_date}')) AS due_premium_count,
                 tr.amountCr AS amount_deposit,
+                tr.transaction_reference_type AS mode,
                 d.name AS dealer_name,
                 tr.created_at,
                 tr.narration AS Narration,

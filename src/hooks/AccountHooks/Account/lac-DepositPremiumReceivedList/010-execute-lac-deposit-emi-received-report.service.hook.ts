@@ -61,6 +61,7 @@ export class LACDepositAccountPremiumReceivedReport extends BaseHook {
                 m.landmark,
                 (SELECT COUNT(*) FROM premiums p WHERE p.account_id = a.id AND p.DueDate < '${to_date}' AND (p.PaidOn IS NULL OR p.PaidOn >= '${to_date}')) AS due_premium_count,
                 tr.amountCr AS amount_deposit,
+                tr.transaction_reference_type AS mode,
                 ag_m.name AS agent_name,
                 ag.AccountNumber AS agent_AccountNumber,
                 tr.created_at,

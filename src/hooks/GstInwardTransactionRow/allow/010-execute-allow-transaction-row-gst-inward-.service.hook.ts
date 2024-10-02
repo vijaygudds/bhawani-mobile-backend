@@ -43,8 +43,7 @@ export class ExecuteAllowGstInwardForTransactionRow extends BaseHook {
         >,
         transaction: any,
     ): Promise<any> {
-        console.log('data for allow execute', previousData.data);
-
+        console.log('data for allow execute', previousData.user.workingDate);
         const trans_model = await this.transactionModel.findOne({
             where: { id: previousData.data.transaction_id },
             order: [['id', 'DESC']],

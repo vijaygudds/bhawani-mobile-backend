@@ -1,8 +1,12 @@
+import { Op } from 'sequelize';
 import Account from '../../Account';
 import { DefaultScope, Table } from 'sequelize-typescript';
 @DefaultScope(() => ({
     where: {
-        account_type: 'Default',
+        [Op.or]: {
+            DefaultAC: 1,
+            account_type: 'Default',
+        },
         scheme_type: 'Default',
     },
 }))

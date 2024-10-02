@@ -243,7 +243,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         console.log('after this', debitAccount.AccountNumber);
 
         previousData.data.transaction_uuid = trans.uuid;
-        await trans.execute();
+        previousData.data.transaction_id = await trans.execute();
         return previousData;
     }
 }

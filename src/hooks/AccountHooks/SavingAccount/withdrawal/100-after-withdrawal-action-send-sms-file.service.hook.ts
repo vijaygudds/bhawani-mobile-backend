@@ -20,10 +20,15 @@ export class AfterSavingWithdrawalActionSendSMS extends BaseHook {
         // passedExtraData: Record<string, any> | undefined,
     ): Promise<AfterHookParamsWithFiles<any>> {
         console.log('previousData SMSMdfljdl', previousData.modelInstance);
-        const balance = (
-            previousData.modelInstance.CurrentBalanceCr -
-            previousData.modelInstance.CurrentBalanceDr
-        ).toFixed(3);
+        const openingCr =
+            parseFloat(previousData.modelInstance.OpeningBalanceCr) || 0;
+        const openingDr =
+            parseFloat(previousData.modelInstance.OpeningBalanceDr) || 0;
+        const currentCr = previousData.modelInstance.CurrentBalanceCr;
+        const currentDr = previousData.modelInstance.CurrentBalanceDr;
+        const balance = (currentCr + openingCr - currentDr + openingDr).toFixed(
+            3,
+        );
         console.log('balance => ', balance);
         if (previousData.data.credit_account.scheme_name === 'Cash Account') {
             const tempId = '1007670382602850486';
