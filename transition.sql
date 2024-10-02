@@ -1577,19 +1577,19 @@ CREATE TABLE transaction_gst_inward (
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-WITH CTE AS (
-    SELECT
-        t.id,
-        ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num
-    FROM transactions t
-    WHERE t.id > 3756913 AND t.branch_id = 5
-)
-UPDATE transactions t
-JOIN CTE ON t.id = CTE.id
-JOIN transaction_row tr ON tr.transaction_id = t.id
-SET t.voucher_no = 28518 + CTE.row_num - 1,
-    tr.voucher_no = 28518 + CTE.row_num - 1
-WHERE t.branch_id = 5;
+-- WITH CTE AS (
+--     SELECT
+--         t.id,
+--         ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num
+--     FROM transactions t
+--     WHERE t.id > 3783163 AND t.branch_id = 28
+-- )
+-- UPDATE transactions t
+-- JOIN CTE ON t.id = CTE.id
+-- JOIN transaction_row tr ON tr.transaction_id = t.id
+-- SET t.voucher_no = 2480 + CTE.row_num - 1,
+--     tr.voucher_no = 2480 + CTE.row_num - 1
+-- WHERE t.branch_id = 28;
 
 ALTER TABLE `accounts` CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
 

@@ -63,6 +63,11 @@ export class LACTDSEntryReport extends BaseHook {
                     groupBy = 'at_acc.id';
                     additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "Sundry Creditor" AND at_acc.related_type_id IS NULL `;
                     break;
+                // case 'Rent':
+                //     // Assuming dealers are a type of account or have a separate table
+                //     groupBy = 'at_acc.id';
+                //     additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND  at_acc.AccountNumber LIKE '%TDS RENT%' `;
+                //     break;
                 default:
                     throw new Error('Invalid report type');
             }
