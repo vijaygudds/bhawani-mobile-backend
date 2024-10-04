@@ -116,4 +116,22 @@ export const AccountTransactionActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    amountedit: {
+        name: 'amountedit',
+        label: 'Edit Amount',
+        icon: 'edit',
+        description: 'Edit Transaction Narration',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Edit Transaction Narration',
+            message: 'Edit Transaction Narration ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Update',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
 };

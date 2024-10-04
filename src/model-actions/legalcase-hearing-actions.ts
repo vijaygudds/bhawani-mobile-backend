@@ -36,4 +36,22 @@ export const LegalCaseHearingActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    delete: {
+        name: 'delete',
+        label: 'Delete',
+        icon: 'delete',
+        description: 'Delete LegalCaseHearing',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Delete Legal Case   Hearing',
+            message: 'Delete Legal Case Hearing?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Delete',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 };

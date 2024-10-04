@@ -47,7 +47,23 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
         >
     > {
         await this._validateData(previousData.data, DefaultAccountTDSDataDTO);
-
+        // console.log('previousModelInstance-deposit => ', previousData.data);
+        const branchCode = (await previousData.modelInstance.$get('branch'))
+            .Code;
+        let relatedAccountID = 0;
+        if (
+            previousData.modelInstance.AccountNumber ===
+            branchCode + SPACE + 'TDS RENT'
+        ) {
+            const relatedAccount =
+                await this.accountService.getAccountByAccountNumber(
+                    branchCode + SPACE + 'TDS RENT',
+                    transaction,
+                );
+            if (relatedAccount) {
+                relatedAccountID = relatedAccount.id;
+            }
+        }
         let narration = previousData.data.narration;
         if (!narration)
             narration =
@@ -66,6 +82,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
         await this.agentTDSModel.create(
             {
                 agent_id: agent ? agent.id : null,
+                related_account_id: relatedAccountID ? relatedAccountID : null,
                 account_id: previousData.data.credit_account.id,
                 created_at: previousData.user.workingDate.toString(),
                 remark: narration,

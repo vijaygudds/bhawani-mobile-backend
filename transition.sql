@@ -1679,3 +1679,7 @@ WHERE
 
 -- -- Step 4: Drop the temporary table
 -- DROP TEMPORARY TABLE temp_certificate_data;
+
+
+ALTER TABLE `mo_account_association` CHANGE `from_date` `from_date` DATE NULL DEFAULT NULL;
+ALTER TABLE `mo_account_association` CHANGE `_to_date` `_to_date` DATE NULL DEFAULT NULL;

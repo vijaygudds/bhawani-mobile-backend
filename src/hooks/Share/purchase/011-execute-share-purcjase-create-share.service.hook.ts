@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Transaction } from 'sequelize';
 import Share from 'src/models/Share';
-import { AfterHookParams } from 'src/qnatk/src';
+import { AfterHookParams, AfterHookParamsWithFiles } from 'src/qnatk/src';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { SharePurchaseDataDTO } from '../share-create.dto';
 import { ShareService } from 'src/share/share.service';
@@ -31,9 +31,22 @@ export class AfterCheckISTransferableThenCreateShareAndCertificates extends Base
     }
 
     async execute(
-        previousData: AfterHookParams<Share, SharePurchaseDataDTO>,
+        previousData: AfterHookParamsWithFiles<Share, SharePurchaseDataDTO>,
         transaction: Transaction,
-    ): Promise<AfterHookParams<Share, SharePurchaseDataDTO>> {
+    ): Promise<AfterHookParamsWithFiles<Share, SharePurchaseDataDTO>> {
+        console.log('Exec', previousData);
+        if (typeof previousData.data.deposit_in_account === 'string') {
+            previousData.data.deposit_in_account = JSON.parse(
+                previousData.data.deposit_in_account,
+            );
+        }
+        if (typeof previousData.data.debit_account === 'string') {
+            previousData.data.debit_account = JSON.parse(
+                previousData.data.debit_account,
+            );
+        }
+        console.log('after validate', previousData);
+        // if(previousData.data.de)
         const deposit_record = {
             id: previousData.data.deposit_in_account.id,
             Amount: previousData.data.Amount,
@@ -46,12 +59,13 @@ export class AfterCheckISTransferableThenCreateShareAndCertificates extends Base
             transaction_reference_type:
                 previousData.data.transaction_reference_type,
         };
-        await this.qnatkControllerService.executeAction<UserDTO>(
+        await this.qnatkControllerService.executeActionWithFile<UserDTO>(
             'SMAccount',
             'deposit',
             deposit_record,
             previousData.user,
-            false,
+            previousData.files,
+            true,
             transaction,
         );
         return previousData;

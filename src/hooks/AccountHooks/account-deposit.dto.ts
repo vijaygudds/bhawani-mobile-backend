@@ -65,6 +65,9 @@ export class AccountDepositDataDTO {
     @IsString()
     @IsOptional()
     transaction_type: string;
+    @IsNumber()
+    @IsOptional()
+    id: number;
 
     @IsNumber()
     @IsOptional()

@@ -63,11 +63,11 @@ export class LACTDSEntryReport extends BaseHook {
                     groupBy = 'at_acc.id';
                     additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "Sundry Creditor" AND at_acc.related_type_id IS NULL `;
                     break;
-                // case 'Rent':
-                //     // Assuming dealers are a type of account or have a separate table
-                //     groupBy = 'at_acc.id';
-                //     additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND  at_acc.AccountNumber LIKE '%TDS RENT%' `;
-                //     break;
+                case 'Rent':
+                    // Assuming dealers are a type of account or have a separate table
+                    groupBy = 'related_acc.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at.agent_id IS NULL AND at.related_account_id IS NOT NULL`;
+                    break;
                 default:
                     throw new Error('Invalid report type');
             }
@@ -94,8 +94,10 @@ export class LACTDSEntryReport extends BaseHook {
                     agent_tds AS at
                 LEFT JOIN agents ag ON ag.id = at.agent_id
                 LEFT JOIN accounts at_acc ON at_acc.id = at.account_id
-                LEFT JOIN branches acc_branch ON acc_branch.id = at_acc.branch_id
                 LEFT JOIN members at_acc_m ON at_acc_m.id = at_acc.member_id
+                LEFT JOIN branches acc_branch ON acc_branch.id = at_acc.branch_id
+                LEFT JOIN accounts related_acc ON related_acc.id = at.related_account_id
+                LEFT JOIN members related_acc_m ON related_acc_m.id = related_acc.member_id
                 LEFT JOIN supplier s ON s.id = at_acc.related_type_id
                 LEFT JOIN accounts a ON a.id = ag.account_id
                 LEFT JOIN branches b ON b.id = a.branch_id

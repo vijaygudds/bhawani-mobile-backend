@@ -23,6 +23,8 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
         private accountService: AccountService,
         @InjectModel(Member)
         private memberModel: typeof Member,
+        @InjectModel(SMAccount)
+        private accountModel: typeof SMAccount,
     ) {
         super();
     }
@@ -37,12 +39,12 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
     ): Promise<
         AfterActionExecuteParams<SMAccount, AccountDepositDataDTO, UserDTO>
     > {
-        console.log('previousData-deposit => ', previousData.data);
-        // await this._validateData(previousData.data, AccountDepositDataDTO);
-        console.log(
-            'previousModelInstance-deposit => ',
-            previousData.modelInstance,
-        );
+        console.log('previousData-deposit 10 => ', previousData.data);
+        // // await this._validateData(previousData.data, AccountDepositDataDTO);
+        // console.log(
+        //     'previousModelInstance-deposit => ',
+        //     previousData.modelInstance,
+        // );
         const member = await this.memberModel.findOne({
             where: { id: previousData.modelInstance.member_id },
             transaction,

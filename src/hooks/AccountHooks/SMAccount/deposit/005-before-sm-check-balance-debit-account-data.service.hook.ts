@@ -46,6 +46,16 @@ export class CheckMinimumBalanceOfDebitAccountInSMAccountData extends BaseHook {
             previousData.data,
             AccountDepositDataDTO,
         );
+        if (previousData.modelInstance === undefined) {
+            previousData.modelInstance = await this.accountModel.findOne({
+                where: {
+                    id: previousData.data.id,
+                },
+                transaction,
+            });
+        }
+        // console.log('previousData.data 005', previousData);
+        // throw new Error('first');
         if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
             return previousData;
         }
