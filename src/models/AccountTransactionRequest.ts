@@ -37,6 +37,8 @@ export class AccountTransactionRequest extends Model<AccountTransactionRequest> 
     requestStaff: Staff;
     @Column
     executed_by_id: number;
+    @BelongsTo(() => Staff, 'executed_by_id')
+    executedBy: Staff;
 
     @ForeignKey(() => AccountTransaction)
     @Column
