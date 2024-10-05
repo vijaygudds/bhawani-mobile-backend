@@ -78,6 +78,10 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
             },
             transaction,
         });
+
+        let tdsEntryTotalCommission = 0;
+        let tdsEntryTotalGSt = 0;
+
         console.log('agent', agent);
         await this.agentTDSModel.create(
             {
@@ -86,7 +90,9 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
                 account_id: previousData.data.credit_account.id,
                 created_at: previousData.user.workingDate.toString(),
                 remark: narration,
-                total_commission: previousData.data.credit_amount,
+                total_commission:
+                    previousData.data.credit_amount -
+                    previousData.data.gst_amount,
                 tds: previousData.data.tds,
                 net_commission:
                     previousData.data.credit_amount - previousData.data.tds,

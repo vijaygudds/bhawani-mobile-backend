@@ -45,7 +45,7 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
     > {
         console.log(
             'previousData.data.previousData.data.gst_amount  ===  ',
-            previousData.data.gst_amount,
+            previousData.data,
         );
         // throw new Error('previousData.data.previousData.data');
         await this._validateData(previousData.data, DefaultAccountTDSDataDTO);

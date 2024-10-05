@@ -55,15 +55,18 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
                     'account_type',
                     'CurrentBalanceCr',
                     'CurrentBalanceDr',
+                    'ActiveStatus',
                 ],
                 where: {
                     LoanAgainstAccount_id:
                         previousData.data.LoanAgainstAccount_id,
+                    ActiveStatus: true,
                 },
                 transaction,
             });
             let takenLoanAmount = 0;
             for (const loan of prevousLoanAccount) {
+                console.log('prevousLoanAccount', loan.id);
                 takenLoanAmount += loan.Amount;
             }
             const schemeLoanPercentage =
