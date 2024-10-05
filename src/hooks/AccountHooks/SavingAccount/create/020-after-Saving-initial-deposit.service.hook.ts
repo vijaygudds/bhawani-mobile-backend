@@ -59,7 +59,7 @@ export class DepositInitialAmountInSavingAccountOnCreate extends BaseHook {
         });
         // console.log('Account', previousData.modelInstance);
         const narration =
-            'Recurring Amount Deposit In ' +
+            'Saving Account Amount Deposit In ' +
             SPACE +
             previousData.modelInstance.AccountNumber +
             SPACE +

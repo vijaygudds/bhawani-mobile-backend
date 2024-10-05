@@ -27,6 +27,19 @@ export class UpdateRoForAccountOnAssociationEdit extends BaseHook {
         // passedExtraData: Record<string, any> | undefined,
     ): Promise<AfterHookParams<any>> {
         console.log('account ro ', previousData.data);
+        if (previousData.data._to_date !== null) {
+            const account = await this.accountModel.findOne({
+                where: {
+                    id: previousData.data.account.id,
+                },
+                transaction,
+            });
+            if (account) {
+                account.mo_id = null;
+                await account.save({ transaction });
+                console.log('previousData.data account', account);
+            }
+        }
         // throw new Error('account ro ');
         return previousData;
     }

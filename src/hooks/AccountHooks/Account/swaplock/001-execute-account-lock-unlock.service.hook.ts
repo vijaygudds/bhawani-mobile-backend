@@ -13,6 +13,8 @@ export class ExecuteAccountLockAndUnlockHook extends BaseHook {
         transaction: any,
     ): Promise<any> {
         console.log('Lock And Unlock Hook');
+        console.log('Mark  Allow Login or NOt', previousData.data);
+        // throw new Error('Mark Allow Login or NOt');
 
         previousData.modelInstance.LockingStatus =
             !previousData.modelInstance.LockingStatus;
