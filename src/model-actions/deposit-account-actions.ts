@@ -19,4 +19,24 @@ export const DepositAccountExtraActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    jointmember: {
+        name: 'jointmember',
+        label: 'Joint Member',
+        icon: 'add',
+        hideInAcl: true,
+        description: 'Joint Member ON Deposit  Account',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Joint Member',
+            message: 'Joint Member ON Deposit  Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Premature',
+        },
+        returnModel: false,
+        condition: {
+            ModeOfOperation: 'Joint',
+        },
+    },
 };

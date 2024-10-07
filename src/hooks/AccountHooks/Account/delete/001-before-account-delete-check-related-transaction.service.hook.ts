@@ -14,6 +14,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 import { FilesService } from 'src/files/files.service';
 import AccountGuarantors from 'src/models/AccountGuarantor';
+import JointMember from 'src/models/JointMember';
 
 @Injectable()
 export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
@@ -32,6 +33,8 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
         private docModel: typeof AccountDocuments,
         @InjectModel(Premium)
         private premiumModel: typeof Premium,
+        @InjectModel(JointMember)
+        private jointMemberModel: typeof JointMember,
         private qnatkControllerService: BhawaniQnatkControllerService,
         private fileService: FilesService,
     ) {
@@ -92,6 +95,24 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
 
         if (previousData.data.sig_image) {
             await this.fileService.deleteFile(previousData.data.sig_image);
+        }
+
+        // load all Joint Member
+        const jointMember = await this.jointMemberModel.findAll({
+            where: { account_id: previousData.data.id },
+            transaction,
+        });
+
+        for (const jm of jointMember) {
+            // in loop delete like below
+            await this.qnatkControllerService.executeAction<UserDTO>(
+                'JointMember',
+                'delete',
+                { id: jm.id },
+                previousData.user,
+                false,
+                transaction,
+            );
         }
 
         return previousData;

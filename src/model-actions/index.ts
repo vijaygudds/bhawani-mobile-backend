@@ -67,6 +67,8 @@ import GstInwardTransactionRow from 'src/models/GstInwardTransactionRow';
 import { GSTInwardTransactionRowActions } from './gst-inward-transaction-row-actions';
 import { GSTInwardActions } from './gst-inward-actions';
 import { GSTInward } from 'src/models/GSTInward';
+import JointMember from 'src/models/JointMember';
+import { AccountJointMemberActions } from './Account-JointMember-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -146,4 +148,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     LegalAccountInfo: LegalAccountInfoActions,
     GstInwardTransactionRow: GSTInwardTransactionRowActions,
     GSTInward: GSTInwardActions,
+    JointMember: AccountJointMemberActions,
 };
