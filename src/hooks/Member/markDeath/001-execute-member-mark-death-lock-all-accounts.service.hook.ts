@@ -32,6 +32,7 @@ export class ExecuteMemberMarkDeathLockAllAccountsHook
             for (const acc of accounts) {
                 // in loop lock like below
                 acc.LockingStatus = true;
+                acc.locking_type = 'Member Death';
 
                 acc.lock_status_changed_reason =
                     'this Account is Locked because this account Member is No More';

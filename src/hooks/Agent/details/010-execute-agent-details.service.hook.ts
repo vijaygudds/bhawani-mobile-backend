@@ -76,7 +76,7 @@ export class ExecuteMemberAndAccountDetailsHook extends BaseHook {
             member: member ? member.toJSON() : null,
             cadre: cadre ? cadre.toJSON() : null,
             sponsor: sponsor ? sponsor.toJSON() : null,
-            guarantors: guarantor ? guarantor.map((g) => g.toJSON()) : [],
+            // guarantors: guarantor ? guarantor.map((g) => g.toJSON()) : [],
         };
     }
 }
