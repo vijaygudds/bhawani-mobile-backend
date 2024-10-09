@@ -319,7 +319,8 @@ export class DailyFDCLosingCreateTempTables extends BaseHook {
         const markAccountsMatured: string = `
                 UPDATE accounts a
                 JOIN TempFixedAccountsDailyClosing tfadc ON a.id = tfadc.fd_account_id
-                SET a.MaturedStatus = 1, a.CurrentInterest = 0, a.LastCurrentInterestUpdatedAt = '${onDate}'
+                SET a.MaturedStatus = 1, a.CurrentInterest = 0, a.LastCurrentInterestUpdatedAt = '${onDate}',
+                    ActiveStatus = 0
                 WHERE 
                     tfadc.is_maturing = 1
                 AND

@@ -19,6 +19,8 @@ export class ExecuteAccountLockAndUnlockHook extends BaseHook {
         previousData.modelInstance.LockingStatus =
             !previousData.modelInstance.LockingStatus;
 
+        previousData.modelInstance.locking_type =
+            previousData.data.locking_type;
         previousData.modelInstance.lock_status_changed_reason =
             previousData.data.comment;
         await previousData.modelInstance.save({ transaction });

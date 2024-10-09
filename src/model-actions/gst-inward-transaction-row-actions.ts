@@ -44,6 +44,7 @@ export const GSTInwardTransactionRowActions: ActionListDTO = {
         icon: 'undo',
         description: 'Undo this Transaction   ?',
         mode: 'SingleRecord',
+        hideInAcl: true,
         loadBy: 'id',
         ui: {
             mode: 'confirmation',

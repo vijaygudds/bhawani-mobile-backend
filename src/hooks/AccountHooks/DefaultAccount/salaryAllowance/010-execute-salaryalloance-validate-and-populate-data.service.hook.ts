@@ -64,6 +64,7 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
             await this.savingModel.update(
                 {
                     LockingStatus: previousData.data.LockingStatus,
+                    locking_type: 'Financial Irregularities',
                     lock_status_changed_reason:
                         previousData.data.lock_status_changed_reason,
                 },

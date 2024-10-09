@@ -492,6 +492,9 @@ export class AccountService {
 
         if (account) {
             account.LockingStatus = true;
+            account.locking_type = 'SL Loan';
+            account.lock_status_changed_reason =
+                'Secure Loan given to Customer';
             await account.save();
         }
     }

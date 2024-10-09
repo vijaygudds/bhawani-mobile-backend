@@ -27,8 +27,10 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
             const account_type = previousData.fetchOptions['account_type'];
             const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             const MaturedStatus = previousData.fetchOptions['MaturedStatus'];
+            const branch_id = previousData.fetchOptions['branch_id'];
 
             const conditions = this.buildConditions(
+                branch_id,
                 account_type,
                 ActiveStatus,
                 MaturedStatus,
@@ -58,11 +60,15 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
     }
 
     private buildConditions(
+        branch_id: number,
         accountType: string,
         ActiveStatus: string,
         MaturedStatus: string,
     ): string[] {
         const conditions = [];
+        if (branch_id) {
+            conditions.push(`a.branch_id = ${branch_id}`);
+        }
         if (ActiveStatus !== 'All')
             conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
         if (MaturedStatus !== 'All')
@@ -94,7 +100,11 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                     COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
                     COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
                     0
-                ) AS closing_balance_of_account
+                ) AS closing_balance_of_account,
+                CASE 
+                    WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
+                    ELSE NULL
+                END AS lock_status_changed_reason
             FROM
                 accounts AS a
             JOIN

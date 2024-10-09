@@ -439,6 +439,8 @@ export default class Account extends Model {
     @Column
     lock_status_changed_reason: string;
     @Column
+    locking_type: string;
+    @Column
     Nominee: string;
 
     @Column

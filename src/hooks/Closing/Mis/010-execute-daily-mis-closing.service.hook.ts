@@ -231,7 +231,8 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
         const markAccountsMatured: string = `
         UPDATE accounts a
         JOIN TempMISAccountsDailyClosing tfadc ON a.id = tfadc.mis_account_id
-        SET a.MaturedStatus = 1
+        SET a.MaturedStatus = 1,
+            ActiveStatus = 0
         WHERE 
             tfadc.is_maturing = 1
         AND
