@@ -51,7 +51,6 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
     ) {
         console.log('Mark SM Detactive', previousData.data.MarkDeactivated);
 
-        throw new Error('Mark SM Detactive');
         const currentMemberId = previousData.data.debit_account.member.id;
         const newMemberId = previousData.data.deposit_in_account.member.id;
         const transferAmount = previousData.data.Amount;

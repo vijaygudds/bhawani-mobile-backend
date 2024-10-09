@@ -305,8 +305,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
                 -- Update the MaturedStatus of accounts
                 UPDATE accounts a
                 INNER JOIN TempRDDailyClosing trc ON a.id = trc.cr_account_id AND trc.on_date = '${onDate}'
-                SET a.MaturedStatus = trc.matured_status,
-                    ActiveStatus = 0
+                SET a.MaturedStatus = trc.matured_status
                 WHERE trc.matured_status = TRUE;
         `;
 
