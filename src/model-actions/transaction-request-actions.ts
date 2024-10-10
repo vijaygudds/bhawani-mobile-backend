@@ -56,4 +56,23 @@ export const TransactionRequestActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    details: {
+        name: 'details',
+        mode: 'SingleRecord',
+        label: 'Details',
+        icon: 'info',
+        iconColor: 'primary',
+        description: 'View details',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'View Details for this Request',
+            message: '...',
+            okLabel: '',
+            cancelLabel: 'Cancel',
+        },
+        condition: {},
+
+        returnModel: false,
+    },
 };

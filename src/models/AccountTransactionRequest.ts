@@ -68,4 +68,6 @@ export class AccountTransactionRequest extends Model<AccountTransactionRequest> 
 
     @Column
     related_request: string;
+    @Column
+    transaction_json: string;
 }

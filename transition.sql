@@ -1688,3 +1688,5 @@ ALTER TABLE `mo_account_association` CHANGE `_to_date` `_to_date` DATE NULL DEFA
 -- 09-10-2024
 ALTER TABLE accounts ADD COLUMN locking_type VARCHAR(255);
 ALTER TABLE accounts_pending ADD COLUMN locking_type VARCHAR(255);
+
+ALTER TABLE `transaction_request` ADD `transaction_json` LONGTEXT NULL AFTER `related_request`;
