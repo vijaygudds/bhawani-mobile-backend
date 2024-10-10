@@ -114,7 +114,6 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             fromAccount,
             transaction,
         );
-        trans.setInvoiceNumber(newInvoiceNo, true);
         await trans.addDebitAccount(
             previousData.modelInstance.AccountNumber,
             previousData.data.Amount,
@@ -170,6 +169,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             if (
                 previousData.modelInstance.account_type === 'Two Wheeler Loan'
             ) {
+                trans.setInvoiceNumber(newInvoiceNo, true);
                 const currentBranch = await this.branchModel.findOne({
                     where: { id: previousData.user.branch_id },
                 });
