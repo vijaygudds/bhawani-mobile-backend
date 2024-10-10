@@ -35,7 +35,7 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         const sql = `
         SELECT 
             staff.name,
-            -- trn_request.staff_id,
+            trn_request.staff_id,
             -- trn_request.status,
             -- trn_request.request_type,
             COUNT(DISTINCT CASE WHEN trn_request.request_type = 'Remove' AND trn_request.related_request = 'Transaction Request' THEN trn_request.id ELSE NULL END) AS delete_transaction_count,
