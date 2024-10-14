@@ -58,6 +58,12 @@ export class MyDate {
             onlyDate ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH:mm:ss',
         );
     }
+    toStringFormatDate(onlyDate = true): string {
+        return format(
+            this.date,
+            onlyDate ? 'dd-MM-yyyy' : 'dd-MM-yyyy HH:mm:ss',
+        );
+    }
 
     // daysDifference(date: Date): number {
     //     return Math.floor(
