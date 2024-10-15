@@ -19,7 +19,7 @@ export class AppService {
         return 'Hello World!';
     }
 
-    @Cron('24 14 * * *', {
+    @Cron('39 16 * * *', {
         name: 'closing-cron',
         timeZone: 'Asia/Kolkata',
     })
@@ -31,7 +31,7 @@ export class AppService {
             if (!autoClosing) return;
 
             const cronUser: Partial<UserDTO> = {
-                id: 127,
+                id: 523,
                 username: 'cron',
                 branch_id: 1,
                 workingDate: this.helperService.dateSystem(),
