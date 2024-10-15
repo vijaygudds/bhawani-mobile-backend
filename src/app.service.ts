@@ -1,29 +1,59 @@
 import { Injectable } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { BhawaniQnatkControllerService } from './bhawani-qnatk-controller.service';
-import { SmsService } from './sms/sms.service';
+import { HelperService } from './helper/helper.service';
+import { UserDTO } from './dto/user-token.dto';
+import { ConfigService } from '@nestjs/config';
+import { ClsService } from 'nestjs-cls';
 
 @Injectable()
 export class AppService {
     constructor(
         private readonly bhawaniQnatkControllerService: BhawaniQnatkControllerService,
-        private smsService: SmsService,
+        private readonly helperService: HelperService,
+        private readonly configService: ConfigService,
+        private readonly cls: ClsService,
     ) {}
 
     getHello(): string {
         return 'Hello World!';
     }
 
-    @Cron('20 12 * * *', {
+    @Cron('24 14 * * *', {
         name: 'closing-cron',
         timeZone: 'Asia/Kolkata',
     })
     async handleCron() {
-        const tempId = '1007739651839230196';
-        const phoneNo = '9509619520';
-        const msg = `Dear Member, Your account ${phoneNo} has been credited with amount 750 on 2024-10-15 From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
-        const sendSMS = this.smsService.sendMessage(phoneNo, msg, tempId);
-        console.log('sendSMS from app service testing only=> ', sendSMS);
-        console.log('current data time=> ', new Date().toLocaleTimeString());
+        // Wrap the entire cron job execution in cls.run()
+        await this.cls.run(async () => {
+            const autoClosing = this.configService.get<string>('AUTO_CLOSING');
+            console.log('autoClosing=> ', autoClosing);
+            if (!autoClosing) return;
+
+            const cronUser: Partial<UserDTO> = {
+                id: 127,
+                username: 'cron',
+                branch_id: 1,
+                workingDate: this.helperService.dateSystem(),
+            };
+            this.cls.set('user', cronUser);
+
+            await this.bhawaniQnatkControllerService.executeAction(
+                'Closing',
+                'closing',
+                {},
+                cronUser,
+                true,
+            );
+            console.log('cronUser=> ', cronUser);
+            console.log(
+                'current datetime',
+                cronUser.workingDate.toString(false),
+            );
+            console.log(
+                'current data time=> ',
+                new Date().toLocaleTimeString(),
+            );
+        });
     }
 }
