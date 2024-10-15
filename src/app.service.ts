@@ -14,14 +14,14 @@ export class AppService {
         return 'Hello World!';
     }
 
-    @Cron('10 12 * * *', {
+    @Cron('20 12 * * *', {
         name: 'closing-cron',
         timeZone: 'Asia/Kolkata',
     })
     async handleCron() {
         const tempId = '1007739651839230196';
         const phoneNo = '9509619520';
-        const msg = `Dear Member, Your account ${phoneNo} has been credited with amount 250 on 2024-10-15 From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+        const msg = `Dear Member, Your account ${phoneNo} has been credited with amount 750 on 2024-10-15 From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
         const sendSMS = this.smsService.sendMessage(phoneNo, msg, tempId);
         console.log('sendSMS from app service testing only=> ', sendSMS);
         console.log('current data time=> ', new Date().toLocaleTimeString());
