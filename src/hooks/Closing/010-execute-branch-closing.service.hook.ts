@@ -43,6 +43,8 @@ export class BranchClosingHook extends BaseHook {
         previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
     ): Promise<any> {
         const closingStart = new Date().getTime();
+        let successfulClosings = 0;
+        const currentDate = previousData.user.workingDate.toString();
 
         const lastTransactionId = (
             await this.accountTransactionModel.findOne({
@@ -52,12 +54,14 @@ export class BranchClosingHook extends BaseHook {
 
         this.lastTransactionId = lastTransactionId;
 
+        let autoClosing = false;
         const where = {};
         if (previousData.data.id) {
             where['id'] = previousData.data.id;
             where['closing'] = 'MANUAL';
         } else {
             where['closing'] = 'AUTO';
+            autoClosing = true;
         }
 
         const closingsModels = await this.closingModel.findAll({
@@ -72,6 +76,8 @@ export class BranchClosingHook extends BaseHook {
                 },
             ],
         });
+
+        const totalBranches = closingsModels.length;
 
         const isDryRun = previousData.data.dry_run;
 
@@ -100,6 +106,7 @@ export class BranchClosingHook extends BaseHook {
                         ['transaction']: ['Data reverted due to dry run'],
                     });
                 }
+                successfulClosings++;
             } catch (error) {
                 await transaction.rollback();
                 if (isDryRun && error instanceof ValidationException) {
@@ -108,12 +115,22 @@ export class BranchClosingHook extends BaseHook {
                     );
                     return previousData;
                 } else {
+                    if (autoClosing) {
+                        const closingMessage = `ERROR: Closing done for ${successfulClosings} / ${totalBranches} branches and got error in ${closing.branch.name} branch on ${currentDate}`;
+                        this.eventsGateway.sendClosingEvent(closingMessage);
+                    }
                     throw error;
                 }
             }
         }
 
         const closingEnd = new Date().getTime();
+        const totalTime = (closingEnd - closingStart) / 1000;
+
+        if (autoClosing) {
+            const successMessage = `SUCCESS: Total ${totalBranches} branches closing done in ${totalTime} seconds on ${currentDate}.`;
+            this.eventsGateway.sendClosingEvent(successMessage);
+        }
 
         this.eventsGateway.sendClosingEvent(
             'Closing completed in ' +
@@ -126,10 +143,6 @@ export class BranchClosingHook extends BaseHook {
                 this.totalHalfYearsClosed +
                 ', Total Years Closed: ' +
                 this.totalYearsClosed,
-        );
-
-        this.eventsGateway.sendClosingEvent(
-            'Closing completed in ' + (closingEnd - closingStart) + ' seconds',
         );
 
         return previousData;
