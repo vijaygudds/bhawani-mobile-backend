@@ -143,6 +143,7 @@ import { ItemStock } from './models/Stock/ItemStock';
 import { AuthService } from './auth/auth.service';
 import GstInwardTransactionRow from './models/GstInwardTransactionRow';
 import { GSTInward } from './models/GSTInward';
+import { ScheduleModule } from '@nestjs/schedule';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -284,6 +285,7 @@ export const sequelizeModelArray = [
             global: true,
             middleware: { mount: true },
         }),
+        ScheduleModule.forRoot(),
         SequelizeModule.forRootAsync({
             imports: [ConfigModule],
             useFactory: (configService: ConfigService, cls: ClsService) => ({
