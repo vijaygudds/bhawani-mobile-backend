@@ -101,8 +101,8 @@ export class LACAgentComparativeReport extends BaseHook {
                         agents AS ag
                     LEFT JOIN accounts a ON ag.id = a.agent_id
                     LEFT JOIN members m ON ag.member_id = m.id
-                    LEFT JOIN transactions at ON a.id = at.reference_id
-                    LEFT JOIN transaction_row tr ON at.id = tr.transaction_id
+                   -- LEFT JOIN transactions at ON a.id = at.reference_id
+                    LEFT JOIN transaction_row tr ON a.id = tr.account_id
                     WHERE 
                         tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                         ${accountConditions}

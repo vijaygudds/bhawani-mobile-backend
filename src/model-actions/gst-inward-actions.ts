@@ -18,4 +18,24 @@ export const GSTInwardActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    getinvoice: {
+        name: 'getinvoice',
+        label: 'Get Invoice',
+        icon: 'edit',
+        description: 'Get Invoice DATA',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Get Invoice',
+            message: 'Get Invoice ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Get Invoice',
+        },
+
+        condition: {
+            // is_active: false,
+        },
+        returnModel: false,
+    },
 };

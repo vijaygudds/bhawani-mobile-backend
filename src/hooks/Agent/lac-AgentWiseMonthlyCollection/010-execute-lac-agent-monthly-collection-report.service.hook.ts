@@ -250,22 +250,24 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
             const sql = `
             SELECT 
                 MAX(b.name) AS branch,
-                CONCAT('BCCS-', ag.code_no, ' : ', m.name, ' [ ', m.FatherName, ' ]') AS member,
+                CONCAT('BCCS-', ag.code_no, ' : ', m.name, ' [ ', IFNULL(m.FatherName,''), ' ]') AS member,
+                ag.id,
                 ${monthFields}
             FROM 
                 agents AS ag
-            LEFT JOIN 
+            JOIN 
                 accounts a ON ag.id = a.agent_id
-            LEFT JOIN 
+            JOIN 
                 members m ON m.id = ag.member_id
-            LEFT JOIN 
+            JOIN 
                 branches b ON b.id = a.branch_id
-            LEFT JOIN 
-                transactions t ON a.id = t.reference_id
-            LEFT JOIN 
-                transaction_row tr ON t.id = tr.transaction_id
+            -- JOIN 
+            --     transactions t ON a.id = t.reference_id
+            JOIN 
+                transaction_row tr ON a.id = tr.account_id
             WHERE 
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                AND tr.amountCr > 0
                 ${accountConditions}
             GROUP BY 
                 ag.id

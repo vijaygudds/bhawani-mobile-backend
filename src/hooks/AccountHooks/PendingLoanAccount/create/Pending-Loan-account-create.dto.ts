@@ -12,7 +12,7 @@ import { Transform, Type } from 'class-transformer';
 
 class GuarantorDTO {
     @IsNumber()
-    id: string;
+    id: number;
 
     @IsString()
     @IsNotEmpty()
@@ -54,6 +54,8 @@ export class ExtraInfoDTO {
     commission: number;
 
     @ValidateNested({ each: true })
+    @Type(() => GuarantorDTO)
+    @IsArray()
     guarantors: GuarantorDTO[];
 }
 

@@ -15,6 +15,7 @@ import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.serv
 import { FilesService } from 'src/files/files.service';
 import AccountGuarantors from 'src/models/AccountGuarantor';
 import JointMember from 'src/models/JointMember';
+import { GSTInward } from 'src/models/GSTInward';
 
 @Injectable()
 export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
@@ -35,6 +36,8 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
         private premiumModel: typeof Premium,
         @InjectModel(JointMember)
         private jointMemberModel: typeof JointMember,
+        @InjectModel(GSTInward)
+        private outWordModel: typeof GSTInward,
         private qnatkControllerService: BhawaniQnatkControllerService,
         private fileService: FilesService,
     ) {
@@ -109,6 +112,27 @@ export class BeforeDeleteAccountCheckRelatedTransaction extends BaseHook {
                 'JointMember',
                 'delete',
                 { id: jm.id },
+                previousData.user,
+                false,
+                transaction,
+            );
+        }
+        // load all Sales Invoice
+        const saleInvoice = await this.outWordModel.findAll({
+            where: { account_id: previousData.data.id, status: 'Sale' },
+            transaction,
+        });
+        console.log('sales', saleInvoice);
+        for (const si of saleInvoice) {
+            // in loop delete like below
+            await this.qnatkControllerService.executeAction<UserDTO>(
+                'GSTInward',
+                'undo',
+                {
+                    id: si.id,
+                    account_id: si.account_id,
+                    transaction_id: si.transaction_id,
+                },
                 previousData.user,
                 false,
                 transaction,

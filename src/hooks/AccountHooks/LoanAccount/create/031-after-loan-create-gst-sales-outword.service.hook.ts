@@ -24,7 +24,7 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
         private sequelize: Sequelize,
         private accountService: AccountService,
         @InjectModel(GSTInward)
-        private outWordModel: typeof GstInwardTransactionRow,
+        private outWordModel: typeof GSTInward,
         @InjectModel(AccountTransaction)
         private traModel: typeof AccountTransaction,
         @InjectModel(GstInwardTransactionRow)
@@ -74,19 +74,21 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
             const gstTaxAmount = parseFloat(
                 (((totalTaxAmount / 2) * 100) / 100).toFixed(2),
             );
-            // console.log(
-            //     'previousData.data.gstEntry 12313 ===  ',
-            //     previousData.data.gstEntry,
-            // );
+            console.log('gstTaxAmount ===  ', gstTaxAmount);
+            console.log('insuranceAmount ===  ', insuranceAmount);
+            console.log('taxExcludedAmount ===  ', taxExcludedAmount);
+            console.log('totalTaxAmount 12313 ===  ', totalTaxAmount);
+            // throw new Error('vljflsdffl');
             await this.outWordModel.create(
                 {
-                    transaction_type_id: trans_model.transaction_type_id,
+                    // transaction_type_id: trans_model.transaction_type_id,
+                    transaction_type_id: 66,
                     transaction_id: trans_model.id,
                     transaction_row_id: rowModel.id,
                     account_id: rowModel.account_id,
                     supplier_id: 0, // Assuming the supplier_id is the same as the taxable_amount's account_id
                     taxable_amount: taxExcludedAmount,
-                    total_amount: previousData.data.Amount,
+                    total_amount: insuranceAmount,
                     tax_rate: 'GST 18 %',
                     cgst: gstTaxAmount,
                     sgst: gstTaxAmount,
