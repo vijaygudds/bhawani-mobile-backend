@@ -78,6 +78,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     a.id AS account_id,
                     -- a.telecaller_id AS telecaller_id,
                     
+                    (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) AS emi_amount,
                     -- Overdue Premium Before
                     (SELECT COUNT(*) FROM premiums p 
                     WHERE p.account_id = a.id 
