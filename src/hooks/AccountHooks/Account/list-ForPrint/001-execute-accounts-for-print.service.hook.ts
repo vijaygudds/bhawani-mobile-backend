@@ -31,6 +31,7 @@ import { promises } from 'dns';
 import Agent from 'src/models/Agent';
 import { first, of } from 'rxjs';
 import e from 'express';
+import { LegalCase } from 'src/models/Legal/LegalCase';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -39,6 +40,8 @@ export class AccountForPrint extends BaseHook {
         @InjectModel(Premium) private premiumModel: typeof Premium,
         @InjectModel(LegalAccountInfo)
         private legalInfo: typeof LegalAccountInfo,
+        @InjectModel(LegalCase)
+        private caseDetails: typeof LegalCase,
         @InjectModel(Member) private memberModel: typeof Member,
         @InjectModel(Document) private documentAllModel: typeof Document,
         @InjectModel(AccountDocuments)
@@ -517,6 +520,10 @@ export class AccountForPrint extends BaseHook {
                 accJson?.guarantor?.accounts[0].AccountNumber;
 
             accJson.legalInfo = await this.legalInfo.findOne({
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            accJson.legalCaseDetails = await this.caseDetails.findOne({
                 where: { account_id: accJson.id },
                 transaction,
             });

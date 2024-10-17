@@ -26,7 +26,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
         try {
             const dealer_id = previousData.fetchOptions['dealer_id'];
             const account_id = previousData.fetchOptions['account_id'];
-            const from_date = previousData.fetchOptions['from_date'];
+            let from_date = previousData.fetchOptions['from_date'];
             const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
             const legal_status = previousData.fetchOptions['legal_status'];
             const account_type = previousData.fetchOptions['account_type'];
@@ -36,7 +36,9 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             const documentIds = previousData.fetchOptions['documents'];
 
             console.log('legal case details', previousData.fetchOptions);
-
+            if (from_date === null) {
+                from_date = '1970-01-01';
+            }
             const documents = await this.docModel.findAll({
                 where: {
                     id: { [Op.in]: documentIds },
@@ -104,6 +106,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 // );
                 conditions.push(
                     `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
+                    
                      AND (
                          (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date) OR
                          (a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date) OR
