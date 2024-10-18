@@ -47,7 +47,7 @@ export class ExecuteMemberAndAccountDetailsHook extends BaseHook {
             where: { id: previousData.modelInstance.member_id },
         });
         const sponsor = await this.agent.findOne({
-            include: [Member],
+            include: [Member, AgentCadre],
             where: { id: previousData.modelInstance.sponsor_id },
         });
         const cadre = await this.cadre.findOne({
