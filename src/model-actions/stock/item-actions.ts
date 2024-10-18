@@ -33,9 +33,9 @@ export const ItemActions: ActionListDTO = {
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: false,
-        },
+        // condition: {
+        //     is_active: false,
+        // },
         returnModel: false,
     },
     deactivate: {
@@ -74,7 +74,7 @@ export const ItemActions: ActionListDTO = {
         },
 
         condition: {
-            is_active: true,
+            is_active: false,
         },
         returnModel: false,
     },
