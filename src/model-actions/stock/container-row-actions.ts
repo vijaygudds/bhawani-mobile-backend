@@ -33,29 +33,25 @@ export const ContainerRowAction: ActionListDTO = {
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
-    delete: {
-        name: 'delete',
-        label: 'Delete',
-        icon: 'delete',
-        description: 'Delete Container Row',
-        mode: 'SingleRecord',
-        loadBy: 'id',
-        ui: {
-            mode: 'form',
-            title: 'Delete Container Row',
-            message: 'Delete Container Row ?',
-            cancelLabel: 'Cancel',
-            okLabel: 'Save',
-        },
+    // delete: {
+    //     name: 'delete',
+    //     label: 'Delete',
+    //     icon: 'delete',
+    //     description: 'Delete Container Row',
+    //     mode: 'SingleRecord',
+    //     loadBy: 'id',
+    //     ui: {
+    //         mode: 'confirmation',
+    //         title: 'Delete Container Row',
+    //         message: 'Delete Container Row ?',
+    //         cancelLabel: 'Cancel',
+    //         okLabel: 'Save',
+    //     },
 
-        condition: {
-            is_active: false,
-        },
-        returnModel: false,
-    },
+    //     condition: {},
+    //     returnModel: false,
+    // },
 };

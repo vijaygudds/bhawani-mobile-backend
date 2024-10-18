@@ -33,9 +33,7 @@ export const ContainerTypeAction: ActionListDTO = {
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
     delete: {
@@ -46,16 +44,14 @@ export const ContainerTypeAction: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete ContainerType',
             message: 'Delete ContainerType ?',
             cancelLabel: 'Cancel',
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
 };

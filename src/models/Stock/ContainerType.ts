@@ -15,10 +15,10 @@ export default class ContainerType extends Model {
     @Column
     name: string;
 
-    @ForeignKey(() => ContainerType)
-    @Column
-    containertype_id: number;
+    // @ForeignKey(() => ContainerType)
+    // @Column
+    // containertype_id: number;
 
-    @BelongsTo(() => ContainerType, 'containertype_id')
-    containerType: ContainerType;
+    // @BelongsTo(() => ContainerType, 'containertype_id')
+    // containerType: ContainerType;
 }
