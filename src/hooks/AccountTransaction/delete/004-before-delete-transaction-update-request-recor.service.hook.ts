@@ -32,7 +32,7 @@ export class beforeDeleteTransactionRowUpdateRowInRequestRecord extends BaseHook
             'before transaction remove Remove related transaction Rows',
             previousData.data,
         );
-
+        // throw new Error('before transaction remove');
         // Mapping deletedRowsData to create a transaction_json array
         const transaction_json = previousData.data.deletedRowsData.map(
             (row) => ({
@@ -44,9 +44,11 @@ export class beforeDeleteTransactionRowUpdateRowInRequestRecord extends BaseHook
                 transaction_id: row.transaction_id,
                 transaction_type_id: row.transaction_type_id,
                 account_id: row.account_id,
+                account: row.account?.AccountNumber,
                 branch_id: row.branch_id,
                 created_at: row.created_at,
                 reference_account_id: row.reference_account_id,
+                reference_account: row.referenceAccount?.AccountNumber,
                 side: row.side,
                 uuid: row.uuid,
             }),
