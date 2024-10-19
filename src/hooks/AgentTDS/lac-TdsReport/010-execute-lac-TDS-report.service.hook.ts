@@ -65,7 +65,7 @@ export class LACTDSEntryReport extends BaseHook {
                 case 'Professional':
                     // Assuming dealers are a type of account or have a separate table
                     groupBy = 'at_acc.id';
-                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "Sundry Creditor" AND at_acc.related_type_id IS NULL `;
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND (at_acc.scheme_name = "Sundry Creditor" AND at_acc.related_type_id IS NULL  OR at.tds_for = 'Professional')`;
                     break;
                 case 'Rent':
                     // Assuming dealers are a type of account or have a separate table
