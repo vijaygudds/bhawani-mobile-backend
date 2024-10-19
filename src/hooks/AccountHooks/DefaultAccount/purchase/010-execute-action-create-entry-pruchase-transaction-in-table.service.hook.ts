@@ -250,6 +250,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                     remark: previousData.data.narration,
                     total_commission: tdsEntryTotalCommission,
                     tds: previousData.data.tds_amount,
+                    tds_for: 'Supplier',
                     net_commission: 0,
                     gst: tdsEntryTotalGSt,
                     member_id: 0,

@@ -163,6 +163,7 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
                     remark: previousData.data.narration,
                     total_commission: previousData.data.net_salary,
                     tds: previousData.data.tds,
+                    tds_for: 'Salary',
                     net_commission: 0,
                     gst: 0,
                     member_id: 0,

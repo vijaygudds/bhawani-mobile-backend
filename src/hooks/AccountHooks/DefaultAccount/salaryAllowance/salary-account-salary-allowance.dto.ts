@@ -126,6 +126,9 @@ export class DefaultAccountSalaryAllowanceDataDTO {
 
     @IsString()
     narration: string;
+    @IsString()
+    @IsOptional()
+    tds_for: string;
 
     LockingStatus: boolean;
 

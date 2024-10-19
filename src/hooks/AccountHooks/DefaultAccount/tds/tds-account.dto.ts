@@ -113,6 +113,9 @@ export class DefaultAccountTDSDataDTO {
     narration: string;
     @IsString()
     pan_no: string;
+    @IsString()
+    @IsOptional()
+    tds_for: string;
     // @IsString()
     // tax: string;
     @IsOptional()

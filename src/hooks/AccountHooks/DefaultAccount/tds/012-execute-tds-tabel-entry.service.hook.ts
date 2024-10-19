@@ -94,6 +94,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
                     previousData.data.credit_amount -
                     previousData.data.gst_amount,
                 tds: previousData.data.tds,
+                tds_for: previousData.data.tds_for,
                 net_commission:
                     previousData.data.credit_amount - previousData.data.tds,
                 gst: previousData.data.gst_amount,

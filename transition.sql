@@ -797,6 +797,7 @@ VALUES (
         'MEMORANDUM_TRANSACTION',
         '[{"label": "NACH Registration Fees Charge Received", "value": "nach_registration_fees_charge_received"}, {"label": "NACH Transaction File Canceling Charge Received", "value": "nach_transaction_file_canceling_charge_received"}, {"label": "Society Notice Charge Received", "value": "society_notice_sent"}, {"label": "Visit Charge", "value": "visit_charge"}, {"label": "Legal Notice Charge Received", "value": "legal_notice_sent"}, {"label": "Vechicle Godown Rent Received", "value": "godowncharge_debited"}, {"label": "Legal Notice Sent For Bike Auction Charge Received", "value": "legal_notice_sent_for_bike_auction"}, {"label": "Final Recovery Notice Charge Received", "value": "final_recovery_notice_sent"}, {"label": "Cheque Return Charge Received", "value": "cheque_returned"}, {"label": "Cheque Return Notice Charge Received", "value": "notice_sent_after_cheque_returned"}, {"label": "LEGAL CASE SUBMIT CHARGE RECEIVED", "value": "legal_expenses_received"}, {"label": "NOC Handling Charge", "value": "noc_handling_charge_received"}, {"label": "Insurance Processing Fees", "value": "insurance_processing_fees"}, {"label": "File Cancel Charge Received", "value": "file_cancel_charge"}, {"label": "PRINTING & STATIONERY Charge Received", "value": "staff_stationary_charge_received"}, {"label": "GST OTHER CHARGE RECEIVED", "value": "gst_other_charge"}]'
     );
+
 INSERT INTO
     config (config_key, config_value)
 VALUES (
@@ -1029,7 +1030,7 @@ JOIN transactions t ON tr.transaction_id = t.id
 SET
     tr.transaction_type_id = t.transaction_type_id;
 -- WHERE
---     tr.transaction_type_id = 0;    
+--     tr.transaction_type_id = 0;
 
 -- 10 apil 2024
 CREATE INDEX `index_account_type` ON `accounts` (`account_type` ASC);
@@ -1285,9 +1286,8 @@ WHERE
 UPDATE members
 SET
     CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
--- WHERE
---     CurrentAddress_Json IS NULL;
-
+    -- WHERE
+    --     CurrentAddress_Json IS NULL;
 -- 14-06-24
 
 CREATE TABLE account_legal_info (
@@ -1341,57 +1341,55 @@ SET
             AND t.created_at >= '2024-04-01'
     );
 
-    ALTER TABLE transaction_row
-    CHANGE COLUMN voucher_no voucher_no DECIMAL(11, 3) NULL;
+ALTER TABLE transaction_row
+CHANGE COLUMN voucher_no voucher_no DECIMAL(11, 3) NULL;
 
-    CREATE INDEX idx_branch_date ON transactions (branch_id, created_at);
+CREATE INDEX idx_branch_date ON transactions (branch_id, created_at);
 
-    ALTER TABLE account_legal_info
-    ADD COLUMN `owner_bankOrBranch` TEXT NULL,
-    ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
-    ADD COLUMN `case_authorize_person` TEXT NULL,
-    ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
+ALTER TABLE account_legal_info
+ADD COLUMN `owner_bankOrBranch` TEXT NULL,
+ADD COLUMN `guarantor_bankOrBranch` TEXT NULL,
+ADD COLUMN `case_authorize_person` TEXT NULL,
+ADD COLUMN `cheque_bounce_notice_delivered_date` DATE NULL;
 
-    -- ALTER TABLE account_legal_info
-    -- CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
-    -- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
-    -- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+-- ALTER TABLE account_legal_info
+-- CHANGE cheque_bounce_notice_delivered_date cheque_bounce_notice_delivered_date DATE NULL;
+-- ALTER TABLE account_legal_info CHANGE count_place court_place varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+-- ALTER TABLE account_legal_info CHANGE count_name court_name varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL;
+-- UPDATE `q_permissions` SET `role_id`='3' WHERE role_id = 21
+-- UPDATE `q_permissions` SET `role_id`='2' WHERE role_id = 20
+-- UPDATE `q_permissions` SET `role_id`='4' WHERE role_id = 22
+-- UPDATE `q_permissions` SET `role_id`='5' WHERE role_id = 23;
+-- UPDATE `q_permissions` SET `role_id`='6' WHERE role_id = 24;
+-- UPDATE `q_permissions` SET `role_id`='7' WHERE role_id = 25;
+-- UPDATE `q_permissions` SET `role_id`='8' WHERE role_id = 26;
+-- UPDATE `q_permissions` SET `role_id`='9' WHERE role_id = 27;
+-- UPDATE `q_permissions` SET `role_id`='10' WHERE role_id = 28;
+-- UPDATE `q_permissions` SET `role_id`='11' WHERE role_id = 29;
+-- UPDATE `q_permissions` SET `role_id`='12' WHERE role_id = 30;
+-- UPDATE `q_permissions` SET `role_id`='13' WHERE role_id = 31;
+-- UPDATE `q_permissions` SET `role_id`='14' WHERE role_id = 32;
+-- UPDATE `q_permissions` SET `role_id`='15' WHERE role_id = 33;
+-- UPDATE `q_permissions` SET `role_id`='16' WHERE role_id = 34;
+-- UPDATE `q_permissions` SET `role_id`='17' WHERE role_id = 35;
+-- UPDATE `q_permissions` SET `role_id`='18' WHERE role_id = 36;
+-- UPDATE `q_permissions` SET `role_id`='19' WHERE role_id = 37;
+-- 14 July
+UPDATE accounts
+SET
+    CurrentBalanceCr = 0
+WHERE
+    CurrentBalanceCr IS NULL;
 
-    -- UPDATE `q_permissions` SET `role_id`='3' WHERE role_id = 21
-    -- UPDATE `q_permissions` SET `role_id`='2' WHERE role_id = 20
-    -- UPDATE `q_permissions` SET `role_id`='4' WHERE role_id = 22
-    -- UPDATE `q_permissions` SET `role_id`='5' WHERE role_id = 23;
-    -- UPDATE `q_permissions` SET `role_id`='6' WHERE role_id = 24;
-    -- UPDATE `q_permissions` SET `role_id`='7' WHERE role_id = 25;
-    -- UPDATE `q_permissions` SET `role_id`='8' WHERE role_id = 26;
-    -- UPDATE `q_permissions` SET `role_id`='9' WHERE role_id = 27;
-    -- UPDATE `q_permissions` SET `role_id`='10' WHERE role_id = 28;
-    -- UPDATE `q_permissions` SET `role_id`='11' WHERE role_id = 29;
-    -- UPDATE `q_permissions` SET `role_id`='12' WHERE role_id = 30;
-    -- UPDATE `q_permissions` SET `role_id`='13' WHERE role_id = 31;
-    -- UPDATE `q_permissions` SET `role_id`='14' WHERE role_id = 32;
-    -- UPDATE `q_permissions` SET `role_id`='15' WHERE role_id = 33;
-    -- UPDATE `q_permissions` SET `role_id`='16' WHERE role_id = 34;
-    -- UPDATE `q_permissions` SET `role_id`='17' WHERE role_id = 35;
-    -- UPDATE `q_permissions` SET `role_id`='18' WHERE role_id = 36;
-    -- UPDATE `q_permissions` SET `role_id`='19' WHERE role_id = 37;
+UPDATE accounts
+SET
+    CurrentBalanceDr = 0
+WHERE
+    CurrentBalanceDr IS NULL;
 
-    -- 14 July
-    UPDATE accounts
-    SET
-        CurrentBalanceCr = 0
-    WHERE
-        CurrentBalanceCr IS NULL;
-
-    UPDATE accounts
-    SET
-        CurrentBalanceDr = 0
-    WHERE
-        CurrentBalanceDr IS NULL;
-
-    ALTER TABLE accounts
-    MODIFY COLUMN CurrentBalanceCr DECIMAL(20, 3) NOT NULL DEFAULT 0,
-    MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
+ALTER TABLE accounts
+MODIFY COLUMN CurrentBalanceCr DECIMAL(20, 3) NOT NULL DEFAULT 0,
+MODIFY COLUMN CurrentBalanceDr DECIMAL(20, 3) NOT NULL DEFAULT 0;
 
 -- LOAD DATA INFILE '/var/lib/mysql-files/staffs.csv'
 -- INTO TABLE staffs
@@ -1415,53 +1413,54 @@ SET
 --                 END,
 --     q_role_id = NULLIF(@q_role_id, '');
 
+UPDATE `balance_sheet`
+SET
+    `show_sub` = 'PAndLGroup'
+WHERE (`balance_sheet`.`id` = 4);
 
 UPDATE `balance_sheet`
-SET `show_sub`='PAndLGroup'
-WHERE (`balance_sheet`.`id` = 4)
-;
-UPDATE `balance_sheet`
-SET `show_sub`='PAndLGroup'
-WHERE (`balance_sheet`.`id` = 5)
-;
+SET
+    `show_sub` = 'PAndLGroup'
+WHERE (`balance_sheet`.`id` = 5);
 
-ALTER TABLE transaction_request ADD COLUMN related_request VARCHAR(255);
-ALTER TABLE `agent_tds` CHANGE COLUMN `remark` `remark` TEXT(1000) NULL;
+ALTER TABLE transaction_request
+ADD COLUMN related_request VARCHAR(255);
+
+ALTER TABLE `agent_tds`
+CHANGE COLUMN `remark` `remark` TEXT(1000) NULL;
 
 ALTER TABLE xbank_employees ADD COLUMN relation VARCHAR(255);
+
 ALTER TABLE xbank_employees ADD COLUMN AdharNumber VARCHAR(255);
+
 ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
-
-
-
--- SELECT 
---     a.AccountNumber, 
---     SUM(t.amountCr) AS total_amountCr, 
---     (SELECT MAX(p.Amount) 
---      FROM premiums p 
+-- SELECT
+--     a.AccountNumber,
+--     SUM(t.amountCr) AS total_amountCr,
+--     (SELECT MAX(p.Amount)
+--      FROM premiums p
 --      WHERE p.account_id = a.id) AS Premium_amount,
---     (SELECT COUNT(*) 
---      FROM premiums p 
+--     (SELECT COUNT(*)
+--      FROM premiums p
 --      WHERE p.account_id = a.id) AS Premium_count
--- FROM 
+-- FROM
 --     transaction_row t
--- JOIN 
+-- JOIN
 --     accounts a ON t.account_id = a.id
--- JOIN 
+-- JOIN
 --     transactions tt ON t.transaction_id = tt.id
--- WHERE 
+-- WHERE
 --     a.account_type IN ('DDS', 'Recurring')
 --     AND a.ActiveStatus = true
 --     AND a.MaturedStatus = false
 --     AND tt.transaction_type_id IN (10, 20)
 --     AND t.created_at <= CURDATE()
--- GROUP BY 
+-- GROUP BY
 --     a.AccountNumber;
 
-
 -- WITH RankedPremiums AS (
---     SELECT 
+--     SELECT
 --         account_id,
 --         id AS premium_id,
 --         DueDate,
@@ -1469,9 +1468,9 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --         ROW_NUMBER() OVER (PARTITION BY account_id ORDER BY id) AS premium_number
 --     FROM premiums
 -- )
--- SELECT DISTINCT 
---     a.AccountNumber AS account_number, 
---     a.ActiveStatus, 
+-- SELECT DISTINCT
+--     a.AccountNumber AS account_number,
+--     a.ActiveStatus,
 --     rp.DueDate,
 --     rp.premium_number,
 --     a.scheme_json->"$.Interest" AS Interest,
@@ -1479,11 +1478,11 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --     a.scheme_json->"$.NumberOfPremiums" AS NumberOfPremiums,
 --     a.Amount AS LoanAmount,
 --     a.account_type,
---     CONCAT(b.Code, ' ', 'Interest Received On', ' ', a.scheme_name) AS interest_account, 
+--     CONCAT(b.Code, ' ', 'Interest Received On', ' ', a.scheme_name) AS interest_account,
 --     ROUND(
 --         CASE
 --             WHEN a.scheme_json->"$.ReducingOrFlatRate" = 'Reducing' THEN
---                 (a.Amount * (a.scheme_json->"$.Interest" / 100) * 
+--                 (a.Amount * (a.scheme_json->"$.Interest" / 100) *
 --                 (POWER(1 + (a.scheme_json->"$.Interest" / 100 / 12), a.scheme_json->"$.NumberOfPremiums") - 1)) /
 --                 (12 * (POWER(1 + (a.scheme_json->"$.Interest" / 100 / 12), a.scheme_json->"$.NumberOfPremiums") - 1))
 --             WHEN a.account_type = 'Loan Against Deposit' THEN
@@ -1494,11 +1493,11 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --         END
 --     , 2) AS calculated_interest,
 --     CASE
---         WHEN a.extra_info->"$.penalty" != 'null' AND CAST(a.extra_info->"$.penalty" AS DECIMAL(10, 2)) > 0 THEN 
+--         WHEN a.extra_info->"$.penalty" != 'null' AND CAST(a.extra_info->"$.penalty" AS DECIMAL(10, 2)) > 0 THEN
 --             ROUND(rp.Amount * CAST(a.extra_info->"$.penalty" AS DECIMAL(10, 2)) / 100)
---         WHEN a.scheme_json->"$.panelty" != 'null' AND CAST(a.scheme_json->"$.panelty" AS DECIMAL(10, 2)) > 0 THEN 
+--         WHEN a.scheme_json->"$.panelty" != 'null' AND CAST(a.scheme_json->"$.panelty" AS DECIMAL(10, 2)) > 0 THEN
 --             ROUND(rp.Amount * CAST(a.scheme_json->"$.panelty" AS DECIMAL(10, 2)) / 100)
---         ELSE 
+--         ELSE
 --             LEAST(IFNULL(d.loan_panelty_per_day, 0) * 30, 300)
 --     END AS new_panelty_charged
 -- FROM accounts a
@@ -1520,7 +1519,7 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 
 -- Create a temporary table with the summed amounts
 -- CREATE TEMPORARY TABLE temp_account_balances AS
--- SELECT 
+-- SELECT
 --     account_id,
 --     SUM(amountCr) as totalCr,
 --     SUM(amountDr) as totalDr
@@ -1533,49 +1532,50 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 -- -- Update the accounts table
 -- UPDATE accounts a
 -- JOIN temp_account_balances t ON a.id = t.account_id
--- SET 
+-- SET
 --     a.CurrentBalanceCr = t.totalCr,
 --     a.CurrentBalanceDr = t.totalDr;
 
 -- -- Drop the temporary table
 -- DROP TEMPORARY TABLE temp_account_balances;
 
-
 -- SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));
-
 
 ALTER TABLE transactions ADD COLUMN receipt_image VARCHAR(255);
 
 UPDATE transaction_row tr
 JOIN transactions t ON tr.transaction_id = t.id
-SET tr.reference_account_id = t.reference_id WHERE tr.reference_account_id is null;
+SET
+    tr.reference_account_id = t.reference_id
+WHERE
+    tr.reference_account_id is null;
 
 CREATE TABLE transaction_gst_inward (
-  id INT NOT NULL AUTO_INCREMENT,
-  transaction_type_id INT,
-  transaction_id INT,
-  transaction_row_id INT,
-  account_id INT,
-  supplier_id INT,
-  taxable_amount DECIMAL(20, 3) DEFAULT 0,
-  cgst DECIMAL(20, 3) DEFAULT 0,
-  sgst DECIMAL(20, 3) DEFAULT 0,
-  igst DECIMAL(20, 3) DEFAULT 0,
-  total_gst DECIMAL(20, 3) DEFAULT 0,
-  total_amount DECIMAL(20, 3) DEFAULT 0,
-  transaction_created_at DATETIME,
-  branch_id INT,
-  scheme_id INT,
-  balance_sheet_id INT,
-  invoice_no INT,
-  Narration TEXT,
-  status VARCHAR(10),
-  tax_rate VARCHAR(10),
-  created_at DATETIME,
-  updated_at DATETIME,
-  allow_date DATETIME,
-  PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    id INT NOT NULL AUTO_INCREMENT,
+    transaction_type_id INT,
+    transaction_id INT,
+    transaction_row_id INT,
+    account_id INT,
+    supplier_id INT,
+    taxable_amount DECIMAL(20, 3) DEFAULT 0,
+    cgst DECIMAL(20, 3) DEFAULT 0,
+    sgst DECIMAL(20, 3) DEFAULT 0,
+    igst DECIMAL(20, 3) DEFAULT 0,
+    total_gst DECIMAL(20, 3) DEFAULT 0,
+    total_amount DECIMAL(20, 3) DEFAULT 0,
+    transaction_created_at DATETIME,
+    branch_id INT,
+    scheme_id INT,
+    balance_sheet_id INT,
+    invoice_no INT,
+    Narration TEXT,
+    status VARCHAR(10),
+    tax_rate VARCHAR(10),
+    created_at DATETIME,
+    updated_at DATETIME,
+    allow_date DATETIME,
+    PRIMARY KEY (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- WITH CTE AS (
 --     SELECT
@@ -1591,62 +1591,68 @@ CREATE TABLE transaction_gst_inward (
 --     tr.voucher_no = 2480 + CTE.row_num - 1
 -- WHERE t.branch_id = 28;
 
-ALTER TABLE `accounts` CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
+ALTER TABLE `accounts`
+CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
 
 SET sql_mode = REPLACE ( @@sql_mode, 'NO_ZERO_DATE', '' );
+
 ALTER TABLE transactions MODIFY COLUMN invoice_no VARCHAR(50);
+
 SET sql_mode = CONCAT(@@sql_mode, ',NO_ZERO_DATE');
 
+ALTER TABLE `accounts`
+ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
 
-ALTER TABLE `accounts` ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
-ALTER TABLE accounts_pending ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
+ALTER TABLE accounts_pending
+ADD `approved_by_id` INT NOT NULL DEFAULT '0' AFTER `staff_id`;
 
+ALTER TABLE accounts ADD COLUMN inactive_date DATE DEFAULT NULL;
 
-ALTER TABLE accounts
-ADD COLUMN inactive_date DATE DEFAULT NULL;
 ALTER TABLE accounts_pending
 ADD COLUMN inactive_date DATE DEFAULT NULL;
 
-
 /* Share cetificate and share  create according to sm balance query */
 -- Step 1: Create share certificates (this remains the same)
-INSERT INTO share_certificate (current_member_id, status, created_at, ActiveStatus)
-SELECT 
-    a.member_id,
-    'Issue',
-    CURRENT_DATE(),
-    true
-FROM 
-    accounts a
-WHERE 
-    a.account_type = 'SM' 
-    AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
+INSERT INTO
+    share_certificate (
+        current_member_id,
+        status,
+        created_at,
+        ActiveStatus
+    )
+SELECT a.member_id, 'Issue', CURRENT_DATE(), true
+FROM accounts a
+WHERE
+    a.account_type = 'SM'
+    AND (
+        a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr
+    ) > 0;
 
 -- Step 2: Create a temporary table to store certificate data
 -- INSERT INTO share_certificate (current_member_id, status, created_at, ActiveStatus)
--- SELECT 
+-- SELECT
 --     a.member_id,
 --     'Issued',
 --     CURRENT_DATE(),
 --     true
--- FROM 
+-- FROM
 --     accounts a
--- WHERE 
---     a.account_type = 'SM' 
+-- WHERE
+--     a.account_type = 'SM'
 --     AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
 
 -- -- Step 2: Create a temporary table to store certificate data
 -- CREATE TEMPORARY TABLE temp_certificate_data AS
--- SELECT 
+-- SELECT
 --     sc.id AS certificate_id,
 --     a.member_id,
 --     FLOOR((a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) / 100) AS share_count
--- FROM 
+-- FROM
 --     share_certificate sc
--- JOIN 
+-- JOIN
 --     accounts a ON sc.current_member_id = a.member_id
--- WHERE 
---     a.account_type = 'SM' 
+-- WHERE
+--     a.account_type = 'SM'
 --     AND (a.CurrentBalanceCr + a.openingBalanceCr - a.CurrentBalanceDr - a.openingBalanceDr) > 0;
 
 -- -- Step 3: Create shares for each certificate with continuous numbering
@@ -1654,7 +1660,7 @@ WHERE
 
 -- -- Dynamically generate the required number of rows based on the share count
 -- INSERT INTO share (current_member_id, no, status, buyback_locking_months, transfer_locking_months, share_certificate_id, ActiveStatus, created_at)
--- SELECT 
+-- SELECT
 --     tcd.member_id,
 --     @row_number := @row_number + 1 AS no,
 --     'Issued',
@@ -1663,9 +1669,9 @@ WHERE
 --     tcd.certificate_id,
 --     true,
 --     CURRENT_DATE()
--- FROM 
+-- FROM
 --     temp_certificate_data tcd
--- JOIN 
+-- JOIN
 --     (SELECT @row := @row + 1 AS n
 --      FROM (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t1,
 --           (SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) t2,
@@ -1680,13 +1686,19 @@ WHERE
 -- -- Step 4: Drop the temporary table
 -- DROP TEMPORARY TABLE temp_certificate_data;
 
+ALTER TABLE `mo_account_association`
+CHANGE `from_date` `from_date` DATE NULL DEFAULT NULL;
 
-ALTER TABLE `mo_account_association` CHANGE `from_date` `from_date` DATE NULL DEFAULT NULL;
-ALTER TABLE `mo_account_association` CHANGE `_to_date` `_to_date` DATE NULL DEFAULT NULL;
-
+ALTER TABLE `mo_account_association`
+CHANGE `_to_date` `_to_date` DATE NULL DEFAULT NULL;
 
 -- 09-10-2024
 ALTER TABLE accounts ADD COLUMN locking_type VARCHAR(255);
+
 ALTER TABLE accounts_pending ADD COLUMN locking_type VARCHAR(255);
 
-ALTER TABLE `transaction_request` ADD `transaction_json` LONGTEXT NULL AFTER `related_request`;
+ALTER TABLE `transaction_request`
+ADD `transaction_json` LONGTEXT NULL AFTER `related_request`;
+
+-- 19-10-2024
+ALTER TABLE agent_tds ADD COLUMN `tds_for` VARCHAR(255) NULL;

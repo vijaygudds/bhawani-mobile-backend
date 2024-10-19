@@ -45,9 +45,13 @@ export class LACTDSEntryReport extends BaseHook {
                         }
                     }
                     break;
-                case 'Member':
+                case 'Salary':
                     groupBy = 'at_acc.id';
-                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "TDS"`;
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "TDS" AND at.tds_for = 'Salary' `;
+                    break;
+                case 'Member/Staff':
+                    groupBy = 'at_acc.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND  at.tds_for IN ('Member') `;
                     break;
                 case 'Supplier':
                     groupBy = 's.id';
@@ -65,8 +69,8 @@ export class LACTDSEntryReport extends BaseHook {
                     break;
                 case 'Rent':
                     // Assuming dealers are a type of account or have a separate table
-                    groupBy = 'related_acc.id';
-                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at.agent_id IS NULL AND at.related_account_id IS NOT NULL`;
+                    groupBy = 'at_acc.id';
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at.agent_id IS NULL AND at.account_id IS NOT NULL AND at.tds_for = 'Rent' `;
                     break;
                 default:
                     throw new Error('Invalid report type');

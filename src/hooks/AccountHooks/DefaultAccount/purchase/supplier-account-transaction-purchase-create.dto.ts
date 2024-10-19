@@ -1,4 +1,4 @@
-import { IsString, ValidateNested } from 'class-validator';
+import { IsOptional, IsString, ValidateNested } from 'class-validator';
 
 export class TaxDTO {
     label: string;
@@ -48,6 +48,9 @@ export class DefaultSupplierAccountPurchaseTransactionDataDTO {
     // @IsNotEmpty()
     invoice_no: number | null;
 
+    @IsString()
+    @IsOptional()
+    tds_for: string | null;
     @IsString()
     // @IsNotEmpty()
     narration: string | null;
