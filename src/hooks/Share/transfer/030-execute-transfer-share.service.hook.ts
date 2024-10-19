@@ -17,6 +17,7 @@ import { share } from 'rxjs';
 import ShareHistory from 'src/models/ShareHistory';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
 import { Member } from 'src/models/Member';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
@@ -266,6 +267,13 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                         is_active: true,
                     },
                 });
+                if (!smMember) {
+                    throw new ValidationException({
+                        debit_account: [
+                            'Member is Not Loaded or not Active Please Check ',
+                        ],
+                    });
+                }
                 smMember.is_active = false;
                 await smMember.save({ transaction });
             }
