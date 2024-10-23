@@ -60,7 +60,7 @@ export class AppService {
             );
         });
     }
-    @Cron('00 04 * * *', {
+    @Cron('05 09 * * *', {
         name: 'member-emi-due-sms',
         timeZone: 'Asia/Kolkata',
     })
