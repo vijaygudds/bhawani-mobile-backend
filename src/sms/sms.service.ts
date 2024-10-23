@@ -46,6 +46,7 @@ export class SmsService {
         // throw new Error('Invalid');
         try {
             const response = await firstValueFrom(this.httpService.get(url));
+            console.log('SMS response received', response.data);
             return response.data; // Or handle the response as needed
         } catch (error) {
             // Handle error

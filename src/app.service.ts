@@ -19,7 +19,7 @@ export class AppService {
         return 'Hello World!';
     }
 
-    @Cron('39 16 * * *', {
+    @Cron('39 23 * * *', {
         name: 'closing-cron',
         timeZone: 'Asia/Kolkata',
     })
