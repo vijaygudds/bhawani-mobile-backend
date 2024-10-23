@@ -116,16 +116,16 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
                 --     END
                 --     SEPARATOR ', '
                 -- ) AS related_accounts,
-                a.created_at AS account_created_at,
+                Max(a.created_at) AS account_created_at,
                 m.name AS member_name,
                 m.FatherName AS father_name,
                 m.PermanentAddress AS permanent_address,
                 m.PhoneNos AS phone_no,
                 a.scheme_name,
-                CASE
-                    WHEN a.MaturedStatus = 1 THEN 'Matured'
-                    ELSE 'UnMatured'
-                END AS maturity_status,
+                -- CASE
+                --     WHEN a.MaturedStatus = 1 THEN 'Matured'
+                --     ELSE 'UnMatured'
+                -- END AS maturity_status,
                 SUM(
                     COALESCE(
                         COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
