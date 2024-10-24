@@ -150,13 +150,19 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         console.log('processingFees', processingFees);
 
         if (insuranceAmount) {
+            console.log('if insuranceAmount', insuranceAmount);
+            console.log(
+                'previousData.modelInstance.branch_id',
+                previousData.modelInstance.branch_id,
+            );
+
             if (
                 previousData.modelInstance.account_type ===
                 'Loan Against Deposit'
             ) {
                 account = await this.accountModel.findOne({
                     where: {
-                        branch_id: previousData.modelInstance.branch_id,
+                        // branch_id: previousData.modelInstance.branch_id,
                         member_id: previousData.modelInstance.member_id,
                         account_type: 'SM',
                     },
@@ -216,7 +222,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
                     gstTaxAmount,
                 );
             }
-
+            console.log('Insurance Account', account);
             await trans.addCreditAccount(
                 account.AccountNumber,
                 insuranceAmount,
@@ -241,7 +247,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         console.log('Debit Accountdsfds', debitAccount.AccountNumber);
         await trans.addCreditAccount(debitAccount.AccountNumber, accountCredit);
         console.log('after this', debitAccount.AccountNumber);
-
+        throw new Error('AccountCredit');
         previousData.data.transaction_uuid = trans.uuid;
         previousData.data.transaction_id = await trans.execute();
         return previousData;
