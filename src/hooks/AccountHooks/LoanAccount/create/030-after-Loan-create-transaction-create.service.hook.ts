@@ -247,7 +247,6 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         console.log('Debit Accountdsfds', debitAccount.AccountNumber);
         await trans.addCreditAccount(debitAccount.AccountNumber, accountCredit);
         console.log('after this', debitAccount.AccountNumber);
-        throw new Error('AccountCredit');
         previousData.data.transaction_uuid = trans.uuid;
         previousData.data.transaction_id = await trans.execute();
         return previousData;
