@@ -142,6 +142,15 @@ export class AccountForPrint extends BaseHook {
         const accountsJson = [];
         for (const account of accounts) {
             const accJson = account.toJSON();
+            accJson.bike_surrendered_on = new MyDate(
+                accJson.bike_surrendered_on,
+            ).toStringFormatDate();
+            accJson.legal_process_given_date = new MyDate(
+                accJson.legal_process_given_date,
+            ).toStringFormatDate();
+            accJson.legal_filing_date = new MyDate(
+                accJson.legal_filing_date,
+            ).toStringFormatDate();
             accJson.totalEmiCount = await this.accountService.getPremiumsCount(
                 accJson.id,
                 transaction,
