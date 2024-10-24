@@ -89,7 +89,7 @@ export class AccountWithdrawlDataDTO {
     transaction_reference: string;
     @IsString()
     @IsOptional()
-    transaction_reference_type: 'cash' | 'online' | 'cheque';
+    transaction_reference_type: 'cash' | 'online' | 'cheque' | 'transfer';
 
     @ValidateNested({ each: true })
     credit_account: CreditAccount;

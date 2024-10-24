@@ -438,7 +438,7 @@ export class AccountService {
         debitAccount: string,
         user: UserDTO,
         transaction?: Transaction,
-        transaction_reference_type?: 'cash' | 'online' | 'cheque',
+        transaction_reference_type?: 'cash' | 'online' | 'cheque' | 'transfer',
         transaction_reference?: string,
         transaction_uuid?: string,
     ) /* : Promise<number> */ {

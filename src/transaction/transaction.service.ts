@@ -38,7 +38,7 @@ export class TransactionService {
         onlyTransaction: boolean,
         sequelizeTransaction: Transaction,
         reference_id?: number,
-        transaction_reference_type?: 'cash' | 'online' | 'cheque',
+        transaction_reference_type?: 'cash' | 'online' | 'cheque' | 'transfer',
         transaction_reference?: string,
         uuid?: string,
     ): TransactionContext {

@@ -123,5 +123,5 @@ export class DDSAccountCreateDataDTO {
     @IsString()
     transaction_reference: string;
     @IsString()
-    transaction_reference_type: 'cash' | 'online' | 'cheque';
+    transaction_reference_type: 'cash' | 'online' | 'cheque' | 'transfer';
 }
