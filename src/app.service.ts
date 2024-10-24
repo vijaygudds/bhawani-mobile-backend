@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { ClsService } from 'nestjs-cls';
 import { MemberService } from './member/member.service';
 import { SmsService } from './sms/sms.service';
+import { MyDate } from './helper/my-date';
 
 @Injectable()
 export class AppService {
@@ -60,7 +61,7 @@ export class AppService {
             );
         });
     }
-    @Cron('05 09 * * *', {
+    @Cron('05 9 * * *', {
         name: 'member-emi-due-sms',
         timeZone: 'Asia/Kolkata',
     })
@@ -88,9 +89,12 @@ export class AppService {
             } else {
                 for (const p of premiums) {
                     const tempId = '1007330999452649033';
+                    const dueDate = new MyDate(p.DueDate).toStringFormatDate(
+                        true,
+                    );
                     const phoneNumber = p.PhoneNos.split(',')[0].split('/')[0];
                     // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${p.DueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
-                    const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${p.DueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+                    const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
                     // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${p.DueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
                     const sendSMS = await this.smsService.sendMessage(
                         phoneNumber,
@@ -106,11 +110,14 @@ export class AppService {
             // } else {
             //     let count = 0; // Initialize counter
             //     for (const p of premiums) {
-            //         if (count >= 2) break; // Stop the loop after 2 iterations
+            //         if (count >= 1) break; // Stop the loop after 2 iterations
 
             //         const tempId = '1007330999452649033';
+            //         const dueDate = new MyDate(p.DueDate).toStringFormatDate(
+            //             true,
+            //         );
             //         const phoneNumber = p.PhoneNos.split(',')[0].split('/')[0];
-            //         const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${p.DueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+            //         const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
 
             //         const sendSMS = await this.smsService.sendMessage(
             //             phoneNumber,
