@@ -19,11 +19,13 @@ export class SaveSignatureFileForSMAccountOnCreate extends BaseHook {
         transaction: Transaction,
     ): Promise<AfterHookParamsWithFiles<SMAccount, SMAccountDataDTO>> {
         console.log('previousData.files', previousData.files);
-
+        const signatureFile = previousData.files.find(
+            (file) => file.fieldname === 'signature_file',
+        );
         const filePath = await this.fileService.uploadFile(
             `uploads/Accounts/SM/Account_${previousData.modelInstance.AccountNumber}`,
             'signature',
-            previousData.files[0],
+            signatureFile,
         );
 
         previousData.modelInstance.sig_image = filePath;
