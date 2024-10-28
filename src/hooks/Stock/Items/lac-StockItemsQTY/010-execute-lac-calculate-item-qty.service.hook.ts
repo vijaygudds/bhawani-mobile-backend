@@ -112,7 +112,7 @@ export class StockBalanceReportHook extends BaseHook {
                 category_name,
                 branch_id,
                 container_id,
-                container_row_idStockMovements
+                container_row_id
             HAVING available_stock != 0
             ORDER BY item_name
         `;
