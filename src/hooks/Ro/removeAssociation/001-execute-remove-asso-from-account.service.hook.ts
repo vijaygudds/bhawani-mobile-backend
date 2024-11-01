@@ -53,7 +53,7 @@ export class ExecuteRemoveRoFromAssociateAccountForRo extends BaseHook {
                 await exitingAssociation.save({ transaction });
                 console.log('exitingAssociation', exitingAssociation._to_date);
             }
-            console.log(exitingAssociation._to_date);
+            // console.log(exitingAssociation._to_date);
             // throw new Error('ex');
             account.mo_id = 0;
             await account.save({ transaction });
