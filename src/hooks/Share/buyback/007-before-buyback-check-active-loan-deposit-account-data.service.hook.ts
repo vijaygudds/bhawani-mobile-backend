@@ -47,7 +47,7 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
                 // id: { [Op.ne]: previousData.data.deposit_in_account.id },
                 ActiveStatus: true,
                 scheme_type: {
-                    [Op.in]: ['SavingAndCurrent', 'DDS', 'FixedAndMis', 'Loan'],
+                    [Op.in]: ['Recurring','DDS', 'FixedAndMis', 'Loan'],
                 },
             },
         });
