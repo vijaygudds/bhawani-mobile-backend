@@ -71,9 +71,16 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
                 );
             }
 
+            // if (account_type && account_type.length > 0) {
+            //     conditions.push(
+            //         `a.account_type IN ('${account_type.join("','")}')`,
+            //     );
+            // }
             if (account_type && account_type.length > 0) {
                 conditions.push(
-                    `a.account_type IN ('${account_type.join("','")}')`,
+                    `(a.account_type IN ('${account_type.join(
+                        "','",
+                    )}') OR at.related_account_id IS NULL)`,
                 );
             }
 
@@ -98,7 +105,7 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
                     (SELECT am.PanNo FROM members AS am JOIN agents AS ag ON ag.member_id = am.id WHERE ag.id = a.agent_id) AS agent_pan_no
                 FROM 
                     agent_tds AS at
-                JOIN accounts AS a ON a.id = at.related_account_id
+                LEFT JOIN accounts AS a ON a.id = at.related_account_id
                 ${accountConditions}
                 GROUP BY 
                     at.id;
@@ -116,7 +123,7 @@ export class LACAccountWiseAgentTDSReport extends BaseHook {
                 SUM(at.gst) AS total_gst
             FROM 
                 agent_tds AS at
-            JOIN accounts AS a ON a.id = at.related_account_id
+            LEFT JOIN accounts AS a ON a.id = at.related_account_id
             ${accountConditions}
         `;
 
