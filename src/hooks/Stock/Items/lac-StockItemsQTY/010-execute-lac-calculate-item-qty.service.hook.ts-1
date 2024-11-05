@@ -28,7 +28,9 @@ export class StockBalanceReportHook extends BaseHook {
         } = previousData.fetchOptions as any;
 
         const filters: any = {
-            as_on_date: as_on_date || new Date(),
+            as_on_date: as_on_date
+                ? as_on_date + '23:59:59'
+                : as_on_date || new Date(),
             branch_id,
             container_id,
             container_row_id,

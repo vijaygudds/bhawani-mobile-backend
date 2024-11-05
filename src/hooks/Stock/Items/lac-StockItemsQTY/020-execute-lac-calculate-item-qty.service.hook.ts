@@ -21,8 +21,6 @@ export class LACStockItemsQtyCalculate extends BaseHook {
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
-        // console.log('Stock Executing', previousData);
-        // throw new Error('Stock Exec');
         const {
             limit,
             offset,
@@ -57,127 +55,126 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             offset,
         };
 
+        // Individual quantity expressions without signs
         const quantityExpressions = [
             this.buildQuantityExpression('Opening', [1], filters),
             this.buildQuantityExpression('Purchase', [2], filters),
-            this.buildQuantityExpression('Purchase_Return', [3], filters, true),
+            this.buildQuantityExpression('Purchase_Return', [3], filters),
+            this.buildLocationSpecificExpression(
+                'Internal_Move_In',
+                [4],
+                filters,
+                'to',
+            ),
+            this.buildLocationSpecificExpression(
+                'Internal_Move_Out',
+                [4],
+                filters,
+                'from',
+            ),
+            this.buildLocationSpecificExpression(
+                'Branch_Transfer_In',
+                [5],
+                filters,
+                'to',
+            ),
+            this.buildLocationSpecificExpression(
+                'Branch_Transfer_Out',
+                [5],
+                filters,
+                'from',
+            ),
             this.buildQuantityExpression('Issued', [6], filters),
             this.buildQuantityExpression('Consumed', [7], filters),
             this.buildQuantityExpression('Dead', [10], filters),
             this.buildQuantityExpression('Submitted', [8, 9], filters),
         ];
 
+        // Net stock calculation with correct number of arguments
         const netStockExpression = `
-            (${this.buildQuantityExpression(
-                'Opening',
-                [1],
-                filters,
-                false,
-                true,
-                false,
-            )}) +
-            (${this.buildQuantityExpression(
-                'Purchase',
-                [2],
-                filters,
-                false,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Purchase_Return',
-                [3],
-                filters,
-                true,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Issued',
-                [6],
-                filters,
-                false,
-                true,
-                false,
-            )}) +
-            (${this.buildQuantityExpression(
-                'Submitted',
-                [8, 9],
-                filters,
-                false,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Consumed',
-                [7],
-                filters,
-                false,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Dead',
-                [10],
-                filters,
-                false,
-                true,
-                false,
-            )})
-            AS net_stock
-        `;
-
-        const availableStockExpression = `
-            (${this.buildQuantityExpression(
-                'Opening',
-                [1],
-                filters,
-                false,
-                true,
-                false,
-            )}) +
-            (${this.buildQuantityExpression(
-                'Purchase',
-                [2],
-                filters,
-                false,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Purchase_Return',
-                [3],
-                filters,
-                true,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Issued',
-                [6],
-                filters,
-                false,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Consumed',
-                [7],
-                filters,
-                false,
-                true,
-                false,
-            )}) -
-            (${this.buildQuantityExpression(
-                'Dead',
-                [10],
-                filters,
-                false,
-                true,
-                false,
-            )})
-            AS available_stock
-        `;
+         COALESCE((${this.buildQuantityExpression(
+             'Opening',
+             [1],
+             filters,
+             true,
+             false,
+         )}), 0) +
+         COALESCE((${this.buildQuantityExpression(
+             'Purchase',
+             [2],
+             filters,
+             true,
+             false,
+         )}), 0) +
+         COALESCE((${this.buildLocationSpecificExpression(
+             'Internal_Move_In',
+             [4],
+             filters,
+             'to',
+             true,
+             false,
+         )}), 0) -
+         COALESCE((${this.buildQuantityExpression(
+             'Purchase_Return',
+             [3],
+             filters,
+             true,
+             false,
+         )}), 0) -
+         COALESCE((${this.buildLocationSpecificExpression(
+             'Internal_Move_Out',
+             [4],
+             filters,
+             'from',
+             true,
+             false,
+         )}), 0) +
+         COALESCE((${this.buildLocationSpecificExpression(
+             'Branch_Transfer_In',
+             [5],
+             filters,
+             'to',
+             true,
+             false,
+         )}), 0) -
+         COALESCE((${this.buildLocationSpecificExpression(
+             'Branch_Transfer_Out',
+             [5],
+             filters,
+             'from',
+             true,
+             false,
+         )}), 0) -
+         COALESCE((${this.buildQuantityExpression(
+             'Issued',
+             [6],
+             filters,
+             true,
+             false,
+         )}), 0) -
+         COALESCE((${this.buildQuantityExpression(
+             'Consumed',
+             [7],
+             filters,
+             true,
+             false,
+         )}), 0) -
+         COALESCE((${this.buildQuantityExpression(
+             'Dead',
+             [10],
+             filters,
+             true,
+             false,
+         )}), 0) +
+         COALESCE((${this.buildQuantityExpression(
+             'Submitted',
+             [8, 9],
+             filters,
+             true,
+             false,
+         )}), 0)
+         AS net_stock
+     `;
 
         let dynamicSql = `
             SELECT 
@@ -189,8 +186,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 category.id AS category_id,
                 category.name AS category_name,
                 ${quantityExpressions.join(', ')},
-                ${netStockExpression},
-                ${availableStockExpression}
+                ${netStockExpression}
             FROM 
                 stocknew_items item
             LEFT JOIN 
@@ -203,9 +199,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         `;
 
         dynamicSql += this.appendWhereClause(filters);
-
         dynamicSql += ` GROUP BY item.id, category.id`;
-
         dynamicSql += this.appendOrderByClause(sortBy, sortByDescending);
         dynamicSql += this.appendLimitOffsetClause(filters);
 
@@ -213,47 +207,95 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             type: QueryTypes.SELECT,
             replacements: filters,
         });
-
+        console.log('Generated SQL Query:', dynamicSql);
+        console.log('Filters applied:', filters);
         return {
             count: report.length,
             rows: report,
         };
     }
 
-    private buildQuantityExpression(
+    private buildLocationSpecificExpression(
         name: string,
         transactionTypes: number[],
         filters: any,
-        isSubtract: boolean = false,
+        locationType: 'to' | 'from',
         skipGroupBy: boolean = false,
         includeAlias: boolean = true,
     ): string {
-        const operator = isSubtract ? '-' : '+';
-        const locationCheck = isSubtract ? 'from' : 'to';
-
         let expression = `SUM(IF(tt.id IN (${transactionTypes.join(',')})`;
 
         if (!skipGroupBy) {
-            if (filters.branch_id)
-                expression += ` AND st.${locationCheck}_branch_id = :branch_id`;
-            if (filters.container_id)
-                expression += ` AND st.${locationCheck}_container_id = :container_id`;
-            if (filters.container_row_id)
-                expression += ` AND st.${locationCheck}_container_row_id = :container_row_id`;
+            // if (filters.branch_id)
+            //     expression += ` AND st.${locationType}_branch_id = :branch_id`;
+            // if (filters.container_id)
+            //     expression += ` AND st.${locationType}_container_id = :container_id`;
+            // if (filters.container_row_id)
+            //     expression += ` AND st.${locationType}_container_row_id = :container_row_id`;
             if (filters.staff_id)
-                expression += ` AND st.${locationCheck}_staff_id = :staff_id`;
+                expression += ` AND st.${locationType}_staff_id = :staff_id`;
             if (filters.dealer_id)
-                expression += ` AND st.${locationCheck}_dealer_id = :dealer_id`;
+                expression += ` AND st.${locationType}_dealer_id = :dealer_id`;
             if (filters.agent_id)
-                expression += ` AND st.${locationCheck}_agent_id = :agent_id`;
+                expression += ` AND st.${locationType}_agent_id = :agent_id`;
+            if (locationType === 'to') {
+                if (filters.branch_id)
+                    expression += ` AND st.to_branch_id = :branch_id`;
+                if (filters.container_id)
+                    expression += ` AND st.to_container_id = :container_id`;
+                if (filters.container_row_id)
+                    expression += ` AND st.to_container_row_id = :container_row_id`;
+                // Add additional conditions as needed
+            } else if (locationType === 'from') {
+                if (filters.branch_id)
+                    expression += ` AND st.from_branch_id = :branch_id`;
+                if (filters.container_id)
+                    expression += ` AND st.from_container_id = :container_id`;
+                if (filters.container_row_id)
+                    expression += ` AND st.from_container_row_id = :container_row_id`;
+                // Add additional conditions as needed
+            }
         }
 
-        expression += `, ${operator}st.qty, 0))`;
+        expression += `, st.qty, 0))`;
 
         if (includeAlias) {
             expression += ` AS ${name.toLowerCase()}_qty`;
         }
-        console.log('expression', expression);
+
+        return expression;
+    }
+
+    private buildQuantityExpression(
+        name: string,
+        transactionTypes: number[],
+        filters: any,
+        skipGroupBy: boolean = false,
+        includeAlias: boolean = true,
+    ): string {
+        let expression = `SUM(IF(tt.id IN (${transactionTypes.join(',')})`;
+
+        if (!skipGroupBy) {
+            if (filters.branch_id)
+                expression += ` AND (st.from_branch_id = :branch_id OR st.to_branch_id = :branch_id)`;
+            if (filters.container_id)
+                expression += ` AND (st.from_container_id = :container_id OR st.to_container_id = :container_id)`;
+            if (filters.container_row_id)
+                expression += ` AND (st.from_container_row_id = :container_row_id OR st.to_container_row_id = :container_row_id)`;
+            if (filters.staff_id)
+                expression += ` AND (st.from_staff_id = :staff_id OR st.to_staff_id = :staff_id)`;
+            if (filters.dealer_id)
+                expression += ` AND (st.from_dealer_id = :dealer_id OR st.to_dealer_id = :dealer_id)`;
+            if (filters.agent_id)
+                expression += ` AND (st.from_agent_id = :agent_id OR st.to_agent_id = :agent_id)`;
+        }
+
+        expression += `, st.qty, 0))`;
+
+        if (includeAlias) {
+            expression += ` AS ${name.toLowerCase()}_qty`;
+        }
+
         return expression;
     }
 
