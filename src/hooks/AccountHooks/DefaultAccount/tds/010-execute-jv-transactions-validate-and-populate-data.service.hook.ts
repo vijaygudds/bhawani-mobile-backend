@@ -174,6 +174,7 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
         //         Credit: ['CR DR Must be Same'],
         //     });
         // }
+        previousData.data.transaction_uuid = trans.uuid;
         previousData.data.transaction_id = await trans.execute();
 
         return previousData;
