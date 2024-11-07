@@ -61,7 +61,8 @@ export class LACTDSDetailsListReport extends BaseHook {
                 case 'Dealer':
                     // Assuming dealers are a type of account or have a separate table
                     // groupBy = 'at_acc.id';
-                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "DEALER PROVISION"`;
+                    // additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND at_acc.scheme_name = "DEALER PROVISION"`;
+                    additionalWhere = `at.created_at BETWEEN '${from_date}' AND '${to_date}' AND (at_acc.scheme_name IN ('Provision','DEALER PROVISION') OR at.tds_for = 'Dealer')`;
                     break;
                 case 'Professional':
                     // Assuming dealers are a type of account or have a separate table
@@ -85,6 +86,7 @@ export class LACTDSDetailsListReport extends BaseHook {
                    -- ag.code_no,
                    -- at.agent_id,
                    -- at.account_id,
+                   at.id AS tds_id,
                     m.name AS member_name,
                     s.name AS supplier_name,
                     s.pan_no AS supplier_pan,

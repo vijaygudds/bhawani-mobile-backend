@@ -113,6 +113,14 @@ export class LACStockItemsQtyCalculate extends BaseHook {
              'to',
              true,
              false,
+         )}), 0) +
+         COALESCE((${this.buildLocationSpecificExpression(
+             'Branch_Transfer_In',
+             [5],
+             filters,
+             'to',
+             true,
+             false,
          )}), 0) -
          COALESCE((${this.buildQuantityExpression(
              'Purchase_Return',
@@ -128,15 +136,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
              'from',
              true,
              false,
-         )}), 0) +
-         COALESCE((${this.buildLocationSpecificExpression(
-             'Branch_Transfer_In',
-             [5],
-             filters,
-             'to',
-             true,
-             false,
-         )}), 0) -
+         )}), 0)  -
          COALESCE((${this.buildLocationSpecificExpression(
              'Branch_Transfer_Out',
              [5],
@@ -207,8 +207,8 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             type: QueryTypes.SELECT,
             replacements: filters,
         });
-        console.log('Generated SQL Query:', dynamicSql);
-        console.log('Filters applied:', filters);
+        // console.log('Generated SQL Query:', dynamicSql);
+        // console.log('Filters applied:', filters);
         return {
             count: report.length,
             rows: report,

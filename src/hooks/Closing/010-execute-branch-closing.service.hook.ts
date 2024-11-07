@@ -116,7 +116,8 @@ export class BranchClosingHook extends BaseHook {
                     return previousData;
                 } else {
                     if (autoClosing) {
-                        const closingMessage = `ERROR: Closing done for ${successfulClosings} / ${totalBranches} branches and got error in ${closing.branch.name} branch on ${currentDate}`;
+                        // const closingMessage = `ERROR: Closing done for ${successfulClosings} / ${totalBranches} branches and got error in ${closing.branch.name} branch on ${currentDate}`;
+                        const closingMessage = `ERROR: Closing done for ${successfulClosings} / ${totalBranches} branches and got error in ${closing.branch.name} branch on ${currentDate} For-BCCSLTD.`;
                         this.eventsGateway.sendClosingEvent(closingMessage);
                     }
                     throw error;
@@ -128,7 +129,8 @@ export class BranchClosingHook extends BaseHook {
         const totalTime = (closingEnd - closingStart) / 1000;
 
         if (autoClosing) {
-            const successMessage = `SUCCESS: Total ${totalBranches} branches closing done in ${totalTime} seconds on ${currentDate}.`;
+            // const successMessage = `SUCCESS: Total ${totalBranches} branches closing done in ${totalTime} seconds on ${currentDate}.`;
+            const successMessage = `SUCCESS: Total ${totalBranches} branches closing done in ${totalTime} seconds on ${currentDate}. For -BCCSLTD.`;
             this.eventsGateway.sendClosingEvent(successMessage);
         }
 
