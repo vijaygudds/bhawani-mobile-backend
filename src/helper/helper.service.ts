@@ -15,22 +15,48 @@ import { v4 as uuidv4 } from 'uuid';
 export class HelperService {
     private defaultDateInstance: MyDate | null = null;
 
-    addPremiumModeInterval(date: MyDate, premiumMode: string): MyDate {
+    private adjustDateToMonthEnd(originalDay: number, date: MyDate): MyDate {
+        const lastDayOfTargetMonth = date.lastDateOfMonth().getDateOfMonth();
+        const targetDay = Math.min(originalDay, lastDayOfTargetMonth);
+
+        return new MyDate(
+            new Date(date.getFullYear(), date.getMonth(), targetDay),
+        );
+    }
+
+    addPremiumModeInterval(
+        date: MyDate,
+        premiumMode: string,
+        originalDay?: number,
+    ): MyDate {
         const dateSystem = date;
+        let newDate: MyDate;
+
         switch (premiumMode) {
             case RECURRING_MODE_YEARLY:
-                return dateSystem.addYears(1);
+                newDate = dateSystem.addYears(1);
+                break;
             case RECURRING_MODE_HALF_YEARLY:
-                return dateSystem.addMonths(6);
+                newDate = dateSystem.addMonths(6);
+                break;
             case RECURRING_MODE_QUARTERLY:
-                return dateSystem.addMonths(3);
+                newDate = dateSystem.addMonths(3);
+                break;
             case RECURRING_MODE_MONTHLY:
-                return dateSystem.addMonths(1);
+                newDate = dateSystem.addMonths(1);
+                break;
             case RECURRING_MODE_DAILY:
                 return dateSystem.addDays(1);
             default:
                 throw new Error('Invalid Premium Mode');
         }
+
+        // If originalDay is provided, adjust the date to respect the original day or month end
+        if (originalDay) {
+            return this.adjustDateToMonthEnd(originalDay, newDate);
+        }
+
+        return newDate;
     }
 
     dateSystem(dateInput: Date | string | undefined = undefined): MyDate {
