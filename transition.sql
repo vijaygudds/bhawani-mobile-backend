@@ -1288,7 +1288,7 @@ SET
     CurrentAddress_Json = '{"current_colony":"","current_village":"","current_post":"","current_tehsil":"","current_district":"","current_city":"","current_landmark":"","current_pin_code":""}'
     -- WHERE
     --     CurrentAddress_Json IS NULL;
--- 14-06-24
+    -- 14-06-24
 
 CREATE TABLE account_legal_info (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1702,3 +1702,9 @@ ADD `transaction_json` LONGTEXT NULL AFTER `related_request`;
 
 -- 19-10-2024
 ALTER TABLE agent_tds ADD COLUMN `tds_for` VARCHAR(255) NULL;
+
+-- ALTER TABLE `mo_account_association`
+-- CHANGE `from_date` `from_date` DATE NULL DEFAULT NULL;
+
+-- ALTER TABLE `mo_account_association`
+-- CHANGE `_to_date` `_to_date` DATE NULL DEFAULT NULL;

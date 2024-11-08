@@ -110,6 +110,7 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
                 emiStartDate = this.helperService.addPremiumModeInterval(
                     emiStartDate,
                     premiumMode,
+                    applicableDateDay,
                 );
             }
             await this.premiumModel.create(

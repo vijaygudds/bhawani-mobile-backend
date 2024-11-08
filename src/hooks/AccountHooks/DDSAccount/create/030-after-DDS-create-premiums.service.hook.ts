@@ -82,6 +82,7 @@ export class CreatePremiumsInTableOnDDSAccountOnCreate extends BaseHook {
                 emiStartDate = this.helperService.addPremiumModeInterval(
                     emiStartDate,
                     premiumMode,
+                    applicableDateDay,
                 );
                 console.log('emiStartDate loop', emiStartDate);
             }
