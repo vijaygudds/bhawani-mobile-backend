@@ -35,10 +35,12 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             staff_id,
             dealer_id,
             agent_id,
-            from_date,
-            to_date,
+            assets,
+            // to_date,
         } = previousData.fetchOptions as any;
-
+        const as_on_date = previousData.fetchOptions['as_on_date']
+            ? previousData.fetchOptions['as_on_date'] + ' 23:59:59'
+            : undefined;
         const filters = {
             item_id,
             branch_id,
@@ -49,8 +51,8 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             staff_id,
             dealer_id,
             agent_id,
-            from_date,
-            to_date,
+            assets,
+            as_on_date,
             limit,
             offset,
         };
@@ -77,17 +79,21 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 [5],
                 filters,
                 'to',
+                false,
+                true,
             ),
             this.buildLocationSpecificExpression(
                 'Branch_Transfer_Out',
                 [5],
                 filters,
                 'from',
+                false,
+                true,
             ),
             this.buildQuantityExpression('Issued', [6], filters),
             this.buildQuantityExpression('Consumed', [7], filters),
             this.buildQuantityExpression('Dead', [10], filters),
-            this.buildQuantityExpression('Submitted', [8, 9], filters),
+            this.buildQuantityExpression('Submitted', [8], filters),
         ];
 
         // Net stock calculation with correct number of arguments
@@ -119,9 +125,9 @@ export class LACStockItemsQtyCalculate extends BaseHook {
              [5],
              filters,
              'to',
-             true,
              false,
-         )}), 0) -
+             false,
+         )}), 0)  -
          COALESCE((${this.buildQuantityExpression(
              'Purchase_Return',
              [3],
@@ -142,7 +148,7 @@ export class LACStockItemsQtyCalculate extends BaseHook {
              [5],
              filters,
              'from',
-             true,
+             false,
              false,
          )}), 0) -
          COALESCE((${this.buildQuantityExpression(
@@ -158,23 +164,24 @@ export class LACStockItemsQtyCalculate extends BaseHook {
              filters,
              true,
              false,
-         )}), 0) -
-         COALESCE((${this.buildQuantityExpression(
-             'Dead',
-             [10],
-             filters,
-             true,
-             false,
-         )}), 0) +
+         )}), 0)  +
          COALESCE((${this.buildQuantityExpression(
              'Submitted',
-             [8, 9],
+             [8],
              filters,
              true,
              false,
          )}), 0)
          AS net_stock
      `;
+        /* -
+         COALESCE((${this.buildQuantityExpression(
+             'Dead',
+             [10],
+             filters,
+             true,
+             false,
+         )}), 0) */
 
         let dynamicSql = `
             SELECT 
@@ -306,21 +313,33 @@ export class LACStockItemsQtyCalculate extends BaseHook {
         if (filters.category_id)
             whereClause += ` AND item.category_id = :category_id`;
         if (filters.item_id) whereClause += ` AND item.id = :item_id`;
-        if (filters.from_date)
-            whereClause += ` AND st.created_at >= :from_date`;
-        if (filters.to_date) whereClause += ` AND st.created_at <= :to_date`;
+        // if (filters.from_date)
+        //     whereClause += ` AND st.created_at >= :from_date`;
+        if (filters.as_on_date)
+            whereClause += ` AND st.created_at < :as_on_date`;
         if (filters.branch_id)
             whereClause += ` AND (st.from_branch_id = :branch_id OR st.to_branch_id = :branch_id)`;
-        if (filters.container_id)
-            whereClause += ` AND (st.from_container_id = :container_id OR st.to_container_id = :container_id)`;
-        if (filters.container_row_id)
-            whereClause += ` AND (st.from_container_row_id = :container_row_id OR st.to_container_row_id = :container_row_id)`;
-        if (filters.staff_id)
-            whereClause += ` AND (st.from_staff_id = :staff_id OR st.to_staff_id = :staff_id)`;
-        if (filters.dealer_id)
-            whereClause += ` AND (st.from_dealer_id = :dealer_id OR st.to_dealer_id = :dealer_id)`;
-        if (filters.agent_id)
-            whereClause += ` AND (st.from_agent_id = :agent_id OR st.to_agent_id = :agent_id)`;
+        if (filters.assets !== null) {
+            switch (filters.assets) {
+                case 'Exclude':
+                    whereClause += ` AND item.is_fixed_asset = 0 `;
+                    // console.log('filters.assets', filters.assets);
+                    break;
+                case 'Only':
+                    whereClause += ` AND (item.is_fixed_asset = 1 )`;
+                    break;
+            }
+        }
+        // if (filters.container_id)
+        //     whereClause += ` AND (st.from_container_id = :container_id OR st.to_container_id = :container_id)`;
+        // if (filters.container_row_id)
+        //     whereClause += ` AND (st.from_container_row_id = :container_row_id OR st.to_container_row_id = :container_row_id)`;
+        // if (filters.staff_id)
+        //     whereClause += ` AND (st.from_staff_id = :staff_id OR st.to_staff_id = :staff_id)`;
+        // if (filters.dealer_id)
+        //     whereClause += ` AND (st.from_dealer_id = :dealer_id OR st.to_dealer_id = :dealer_id)`;
+        // if (filters.agent_id)
+        //     whereClause += ` AND (st.from_agent_id = :agent_id OR st.to_agent_id = :agent_id)`;
         return whereClause;
     }
 

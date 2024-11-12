@@ -33,49 +33,25 @@ export const StockTransactionActions: ActionListDTO = {
             okLabel: 'Save',
         },
 
-        condition: {
-            is_active: false,
-        },
+        condition: {},
         returnModel: false,
     },
-    deactivate: {
-        name: 'deactivate',
-        label: 'Deactivate',
+    delete: {
+        name: 'delete',
+        label: 'Delete',
         icon: 'unpublished',
-        description: 'Deactivate a Item',
+        description: 'Delete a Item Transaction',
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Deactivate Item?',
-            message: 'Are you sure you want to deactivate this Item?',
-            okLabel: 'Deactivate',
+            title: 'Delete Item Transaction?',
+            message: 'Are you sure you want to Delete this Item Transaction?',
+            okLabel: 'Delete',
             cancelLabel: 'Cancel',
         },
 
-        condition: {
-            is_active: true,
-        },
-        returnModel: false,
-    },
-    activate: {
-        name: 'activate',
-        label: 'Activate',
-        icon: 'unpublished',
-        description: 'Activate a Item',
-        mode: 'SingleRecord',
-        loadBy: 'id',
-        ui: {
-            mode: 'confirmation',
-            title: 'Deactivate Item?',
-            message: 'Are you sure you want to deactivate this Item?',
-            okLabel: 'Deactivate',
-            cancelLabel: 'Cancel',
-        },
-
-        condition: {
-            is_active: true,
-        },
+        condition: {},
         returnModel: false,
     },
 };
