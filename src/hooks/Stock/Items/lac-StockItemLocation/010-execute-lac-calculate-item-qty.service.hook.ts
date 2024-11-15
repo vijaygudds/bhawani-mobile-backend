@@ -108,21 +108,24 @@ export class StockBalanceReportHook extends BaseHook {
         }
 
         if (filters.branch_id) {
-            conditions.push(
-                '(st.to_branch_id = :branch_id OR st.from_branch_id = :branch_id)',
-            );
+            // conditions.push(
+            //     '(st.to_branch_id = :branch_id OR st.from_branch_id = :branch_id)',
+            // );
+            conditions.push('(st.to_branch_id = :branch_id )');
         }
 
         if (filters.container_id) {
-            conditions.push(
-                '(st.to_container_id = :container_id OR st.from_container_id = :container_id)',
-            );
+            // conditions.push(
+            //     '(st.to_container_id = :container_id OR st.from_container_id = :container_id)',
+            // );
+            conditions.push('(st.to_container_id = :container_id )');
         }
 
         if (filters.container_row_id) {
-            conditions.push(
-                '(st.to_container_row_id = :container_row_id OR st.from_container_row_id = :container_row_id)',
-            );
+            // conditions.push(
+            //     '(st.to_container_row_id = :container_row_id OR st.from_container_row_id = :container_row_id)',
+            // );
+            conditions.push('(st.to_container_row_id = :container_row_id )');
         }
 
         return conditions.length ? 'AND ' + conditions.join(' AND ') : '';

@@ -192,6 +192,8 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 item.is_fixed_asset,
                 category.id AS category_id,
                 category.name AS category_name,
+                (SELECT rate FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) as latest_rate,
+                (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) as latest_quantity,
                 ${quantityExpressions.join(', ')},
                 ${netStockExpression}
             FROM 

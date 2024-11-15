@@ -15,7 +15,7 @@ export const ItemActions: ActionListDTO = {
             okLabel: 'Add',
             cancelLabel: 'Cancel',
         },
-
+        abstract: true,
         returnModel: false,
     },
     edit: {

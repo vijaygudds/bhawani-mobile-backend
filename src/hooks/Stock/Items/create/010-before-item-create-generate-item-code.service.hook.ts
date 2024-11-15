@@ -25,8 +25,8 @@ export class ItemCreateGenerateItemCode extends BaseHook {
         transaction: Transaction,
     ): Promise<BeforeHookParams<CreateItemDTO>> {
         // console.log('previousData.data items   === ', previousData.data);
-        // console.log('previousData.data cat   === ', previousData.data.items);
-
+        console.log('previousData.data cat   === ', previousData.data.items);
+        // throw new Error('previousData.data');
         for (const item of previousData.data.items) {
             if (!item) continue;
             let itemCode: string = '';
@@ -58,7 +58,7 @@ export class ItemCreateGenerateItemCode extends BaseHook {
                 description: item.description,
                 is_fixed_asset: item.is_fixed_asset,
                 is_active: item.is_active,
-                category_id: item.category_id.id,
+                category_id: item.category_id,
             };
             await this.itemModel.create(itemData, { transaction });
             // await this.qnatkControllerService.addNew<UserDTO>(

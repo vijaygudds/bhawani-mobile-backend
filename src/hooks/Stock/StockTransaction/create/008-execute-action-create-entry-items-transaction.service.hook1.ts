@@ -38,7 +38,12 @@ export class CreateTransactionOnExecuteAction extends BaseHook {
             TRA_PURCHASE_ENTRY_ID
         ) {
             console.log('Prucase Data 008 ===>>>>> ', previousData.data);
-            // throw new Error('Prucase Data Debug ');
+            console.log('Prucase Data 008 ===>>>>> ', previousData.user);
+            console.log(
+                'previousData.user.workingDate ===>>>>> ',
+                previousData.user.workingDate,
+            );
+            throw new Error('Prucase Data Debug ');
             await this.stockTransaction.create(
                 {
                     narration: previousData.data.narration,

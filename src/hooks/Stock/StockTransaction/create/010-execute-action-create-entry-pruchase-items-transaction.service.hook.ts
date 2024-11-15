@@ -78,7 +78,8 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                         to_agent_id: 0,
                         to_dealer_id: 0,
                         to_supplier_id: 0,
-                        created_at: previousData.user.workingDate.toString(),
+                        created_at:
+                            previousData.user.workingDate.toString(false),
                     },
                     { transaction },
                 );

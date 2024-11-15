@@ -387,6 +387,25 @@ export const AccountActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    updatePremiums: {
+        name: 'updatePremiums',
+        label: 'updatePremiums',
+        icon: 'import_export',
+        description: 'updatePremiums',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        hideInAcl: true,
+        ui: {
+            mode: 'confirmation',
+            title: 'updatePremiums',
+            message: 'updatePremiums ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Execute Update Premium',
+        },
+        abstract: true,
+        condition: {},
+        returnModel: false,
+    },
 
     details: {
         name: 'detail',

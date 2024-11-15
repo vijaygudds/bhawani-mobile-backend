@@ -166,7 +166,7 @@ export class UnifiedStockTransactionHook extends BaseHook {
             item_id: previousData.data.item_id,
             qty: previousData.data.qty,
             rate: previousData.data.rate,
-            created_at: previousData.user.workingDate.toString(),
+            created_at: previousData.user.workingDate.toString(false),
         };
         // console.log('previousData.data', previousData.data);
         console.log('transactionData', transactionData);
