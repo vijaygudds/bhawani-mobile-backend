@@ -172,7 +172,6 @@ export class LACStockItemsQtyCalculate extends BaseHook {
              true,
              false,
          )}), 0)
-         AS net_stock
      `;
         /* -
          COALESCE((${this.buildQuantityExpression(
@@ -188,14 +187,28 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 item.id AS item_id,
                 item.name AS item_name,
                 item.code AS item_code,
-                item.is_active,
-                item.is_fixed_asset,
+                
+                (SELECT
+                        CASE 
+                            WHEN item.is_active = 1 THEN 'YES'
+                            ELSE 'NO'
+                    END ) AS is_active,
+                (SELECT
+                        CASE 
+                            WHEN item.is_fixed_asset = 1 THEN 'YES'
+                            ELSE 'NO'
+                    END ) AS is_fixed_asset,
                 category.id AS category_id,
                 category.name AS category_name,
-                (SELECT rate FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) as latest_rate,
-                (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) as latest_quantity,
+                COALESCE((SELECT rate FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) / (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) AS latest_rate,
+               -- COALESCE((SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) AS latest_quantity,
                 ${quantityExpressions.join(', ')},
-                ${netStockExpression}
+                ${netStockExpression} AS net_stock,
+                ROUND(
+                    COALESCE((SELECT rate FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) / 
+                    (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) * 
+                    (${netStockExpression}), 2
+                ) AS avg_amount
             FROM 
                 stocknew_items item
             LEFT JOIN 
