@@ -24,7 +24,7 @@ export class AppService {
         return 'Hello World!';
     }
 
-    @Cron('39 23 * * *', {
+    @Cron('40 22 * * *', {
         name: 'closing-cron',
         timeZone: 'Asia/Kolkata',
     })

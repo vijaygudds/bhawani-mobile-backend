@@ -15,6 +15,7 @@ import { EventsGateway } from '../../events/events.gateway';
 import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransaction } from 'src/models/AccountTransaction';
 import Branch from 'src/models/Branch';
+import { SmsService } from 'src/sms/sms.service';
 
 @Hook(HookNames.BRANCH_CLOSING)
 @Injectable()
@@ -35,6 +36,7 @@ export class BranchClosingHook extends BaseHook {
         @InjectModel(AccountTransaction)
         private readonly accountTransactionModel: typeof AccountTransaction,
         @InjectModel(Closing) private readonly closingModel: typeof Closing,
+        private smsService: SmsService,
     ) {
         super();
     }
@@ -116,8 +118,16 @@ export class BranchClosingHook extends BaseHook {
                     return previousData;
                 } else {
                     if (autoClosing) {
+                        const phoneNumber = '9509619520';
+                        const tempId = '1007753412987057993';
                         // const closingMessage = `ERROR: Closing done for ${successfulClosings} / ${totalBranches} branches and got error in ${closing.branch.name} branch on ${currentDate}`;
                         const closingMessage = `ERROR: Closing done for ${successfulClosings} / ${totalBranches} branches and got error in ${closing.branch.name} branch on ${currentDate} For-BCCSLTD.`;
+                        const sendSMS = await this.smsService.sendMessage(
+                            phoneNumber,
+                            closingMessage,
+                            tempId,
+                        );
+                        console.log('sendSMS => ', sendSMS);
                         this.eventsGateway.sendClosingEvent(closingMessage);
                     }
                     throw error;
@@ -129,8 +139,16 @@ export class BranchClosingHook extends BaseHook {
         const totalTime = (closingEnd - closingStart) / 1000;
 
         if (autoClosing) {
+            const phoneNumber = '9509619520';
+            const tempId = '1007153882044670564';
             // const successMessage = `SUCCESS: Total ${totalBranches} branches closing done in ${totalTime} seconds on ${currentDate}.`;
             const successMessage = `SUCCESS: Total ${totalBranches} branches closing done in ${totalTime} seconds on ${currentDate}. For -BCCSLTD.`;
+            const sendSMS = await this.smsService.sendMessage(
+                phoneNumber,
+                successMessage,
+                tempId,
+            );
+            console.log('sendSMS => ', sendSMS);
             this.eventsGateway.sendClosingEvent(successMessage);
         }
 

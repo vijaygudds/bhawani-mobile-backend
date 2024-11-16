@@ -122,7 +122,8 @@ export class VoucherService {
     private isTransactionInPreviousDate(transactionDate: string): boolean {
         // Get current date in IST
         const now = new Date();
-        const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+        // const istDate = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+        const istDate = new Date(now.getTime());
 
         // Set time to midnight for comparison
         istDate.setHours(0, 0, 0, 0);
