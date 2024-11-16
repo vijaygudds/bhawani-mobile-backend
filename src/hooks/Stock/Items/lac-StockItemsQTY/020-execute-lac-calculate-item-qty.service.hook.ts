@@ -56,7 +56,8 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             limit,
             offset,
         };
-
+        console.log('is_active', is_active);
+        // throw new Error('is_active');
         // Individual quantity expressions without signs
         const quantityExpressions = [
             this.buildQuantityExpression('Opening', [1], filters),
@@ -187,7 +188,6 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                 item.id AS item_id,
                 item.name AS item_name,
                 item.code AS item_code,
-                
                 (SELECT
                         CASE 
                             WHEN item.is_active = 1 THEN 'YES'
@@ -229,11 +229,26 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             type: QueryTypes.SELECT,
             replacements: filters,
         });
+
+        // const sumSql = `
+        //             SELECT
+        //                 SUM(COALESCE(CAST(latest_rate AS DECIMAL(15,2)), 0)) AS total_rate,
+        //                 SUM(COALESCE(CAST(avg_amount AS DECIMAL(15,2)), 0)) AS total_amount
+        //             FROM (
+        //                 ${dynamicSql}
+        //             ) AS subquery;
+        //         `;
+
+        // const totals = await this.sequelize.query(sumSql, {
+        //     type: QueryTypes.SELECT,
+        //     replacements: { filters },
+        // });
         // console.log('Generated SQL Query:', dynamicSql);
         // console.log('Filters applied:', filters);
         return {
             count: report.length,
             rows: report,
+            // totals: totals[0],
         };
     }
 
