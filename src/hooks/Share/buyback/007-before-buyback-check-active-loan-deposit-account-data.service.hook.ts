@@ -13,6 +13,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import Share from 'src/models/Share';
 import { SharePurchaseDataDTO } from '../share-create.dto';
 import Account from 'src/models/Account';
+import { ShareService } from 'src/share/share.service';
 
 @Injectable()
 export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
@@ -23,6 +24,7 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
         private helperService: HelperService,
         @InjectModel(Account)
         private accountModel: typeof Account,
+        private shareService: ShareService,
     ) {
         super();
     }
@@ -40,47 +42,59 @@ export class CheckShareCountOfBuyBackShareAccountData extends BaseHook {
             'current member ===>  ',
             previousData.data.debit_account.member,
         );
-
-        const existLoanAndDepositAccount = await this.accountModel.findAll({
-            where: {
-                member_id: previousData.data.debit_account.member.id,
-                // id: { [Op.ne]: previousData.data.deposit_in_account.id },
-                ActiveStatus: true,
-                scheme_type: {
-                    [Op.in]: ['Recurring','DDS', 'FixedAndMis', 'Loan'],
+        const totalShare = await this.shareService.getTotalShareCount(
+            previousData.data.Amount,
+            previousData.data.debit_account.member.id,
+            transaction,
+        );
+        const transferShare = await this.shareService.convertAmountToNumber(
+            previousData.data.Amount,
+        );
+        if (transferShare === totalShare) {
+            // throw new ValidationException({
+            //     Amount: ['You have already bought share for this amount'],
+            // });
+            const existLoanAndDepositAccount = await this.accountModel.findAll({
+                where: {
+                    member_id: previousData.data.debit_account.member.id,
+                    // id: { [Op.ne]: previousData.data.deposit_in_account.id },
+                    ActiveStatus: true,
+                    scheme_type: {
+                        [Op.in]: ['Recurring', 'DDS', 'FixedAndMis', 'Loan'],
+                    },
                 },
-            },
-        });
-        const foundAccounts: any[] = [];
-
-        // Iterate over the results and push each account into the array
-        existLoanAndDepositAccount.forEach((account) => {
-            // if (
-            //     account.scheme_type !== 'Loan' &&
-            //     account.id !== previousData.data.deposit_in_account.id
-            // ) {
-            //     foundAccounts.push(account.AccountNumber); // Convert the Sequelize instance to JSON
-            // }
-            if (
-                !(
-                    account.scheme_type === 'Loan' &&
-                    account.id === previousData.data.deposit_in_account.id
-                )
-            ) {
-                foundAccounts.push(account.AccountNumber); // Push the AccountNumber to foundAccounts
-            }
-        });
-
-        // Now you can use foundAccounts array for display purposes
-        console.log('Found Accounts:', foundAccounts);
-        if (foundAccounts.length > 0) {
-            throw new ValidationException({
-                debit_account: [
-                    'Cannot BuyBack Share Transaction  your Active Account Exist Please DeActive First Then Try Again' +
-                        SPACE +
-                        foundAccounts,
-                ],
             });
+            const foundAccounts: any[] = [];
+
+            // Iterate over the results and push each account into the array
+            existLoanAndDepositAccount.forEach((account) => {
+                // if (
+                //     account.scheme_type !== 'Loan' &&
+                //     account.id !== previousData.data.deposit_in_account.id
+                // ) {
+                //     foundAccounts.push(account.AccountNumber); // Convert the Sequelize instance to JSON
+                // }
+                if (
+                    !(
+                        account.scheme_type === 'Loan' &&
+                        account.id === previousData.data.deposit_in_account.id
+                    )
+                ) {
+                    foundAccounts.push(account.AccountNumber); // Push the AccountNumber to foundAccounts
+                }
+            });
+
+            // Now you can use foundAccounts array for display purposes
+            console.log('Found Accounts:', foundAccounts);
+            if (foundAccounts.length > 0) {
+                throw new ValidationException({
+                    debit_account: [
+                        'Cannot BuyBack Share Transaction  your Active Account Exist Please DeActive First Then Try Again' +
+                            SPACE +
+                            foundAccounts,
+                    ],
+                });
+            }
         }
         // throw new Error('Could');
         console.log('Check Active Loan & Deposit Account on this Member  Ok ');

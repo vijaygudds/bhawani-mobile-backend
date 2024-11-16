@@ -13,6 +13,7 @@ import Document from 'src/models/Document';
 import FDAccount from 'src/models/Accounts/FixedAndMis/FDAccount';
 import Branch from 'src/models/Branch';
 import JointMember from 'src/models/JointMember';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class FDAccountCertificateForPrint extends BaseHook {
@@ -138,6 +139,14 @@ export class FDAccountCertificateForPrint extends BaseHook {
                       ),
                   );
 
+        accJson.created_at = new MyDate(
+            accJson.created_at,
+        ).toStringFormatDate();
+        accJson.maturity_date = new MyDate(
+            accJson.maturity_date,
+        ).toStringFormatDate();
+        accJson.current_date =
+            previousData.user.workingDate.toStringFormatDate();
         accJson.maturityAmountInWord = this.accountService.numberToWords(
             accJson.account_type === 'MIS'
                 ? accJson.Amount

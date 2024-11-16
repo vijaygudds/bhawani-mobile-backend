@@ -14,6 +14,7 @@ import BankBranch from './BankBranch';
 import { DataTypes } from 'sequelize';
 import MemberDocuments from './MemberDocuments';
 import ShareCertificate from './ShareCertificate';
+import AccountDocuments from './AccountDocuments';
 
 @Table({
     tableName: 'members',
@@ -236,8 +237,8 @@ export class Member extends Model {
     @HasMany(() => ShareCertificate, 'current_member_id')
     shareCertificate: ShareCertificate[];
 
-    @HasMany(() => MemberDocuments, 'member_id')
-    memberDocuments: MemberDocuments[];
+    @HasMany(() => AccountDocuments, 'member_id')
+    memberDocuments: AccountDocuments[];
 
     @Column({
         type: DataTypes.JSON,

@@ -52,16 +52,14 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
         >,
         transaction: Transaction,
     ) {
-        console.log(
-            'MarkDeactivatedAccount ',
-            previousData.data.MarkDeactivated,
-        );
+        console.log('MarkDeactivated ', previousData.data.MarkDeactivated);
         console.log('SM ACCOUNT ', previousData.data.debit_account);
         console.log(
             'MarkDeactivatedLoanAccount ',
             previousData.data.MarkDeactivatedLoanAccount,
         );
-        console.log('Loan ACCOUNT ', previousData.data.deposit_in_account);
+        // console.log('Loan ACCOUNT ', previousData.data.deposit_in_account);
+        // throw new Error('MarkDeactivatedAccount');
         const currentMemberId = previousData.data.debit_account.member.id;
         const transferAmount = previousData.data.Amount;
         // const transferShareCount = Math.floor(transferAmount / 100); // Assuming 100 Rs per share
@@ -73,13 +71,16 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
             const activeShares = await this.shareModel.findAll({
                 where: { current_member_id: currentMemberId, ActiveStatus: 1 },
                 order: [['id', 'ASC']],
+                // limit: transferShareCount,
                 transaction,
             });
+            console.log('transferShareCount', transferShareCount);
             console.log('activeShares', activeShares.length);
             console.log(
                 'previousData.data.MarkDeactivated',
                 previousData.data.MarkDeactivated,
             );
+
             let lastCertificateId = null;
             const deactivateCertificates = {};
             const deactivateCertificatesArray = [];
