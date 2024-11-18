@@ -33,8 +33,9 @@ export class BeforeDeleteSchemeDeleteAutoCreatedAccountsWithScheme extends BaseH
     ): Promise<BeforeHookParams<any>> {
         try {
             const schemeToDelete = previousData.data;
-            const type = schemeToDelete.type; // Assuming the scheme has a 'type' field
-
+            const type = this.getLoanSchemeType(schemeToDelete); // Assuming the scheme has a 'type' field
+            console.log('schemeToDelete', schemeToDelete);
+            console.log('schemeToDelete type', type);
             // Mapping scheme types to AccountArray keys
             const schemeTypeToArrayKey = {
                 Recurring: 'RDSchemeDefaultAccounts',
@@ -53,12 +54,13 @@ export class BeforeDeleteSchemeDeleteAutoCreatedAccountsWithScheme extends BaseH
             //     );
             //     return previousData;
             // }
+            console.log('array key', arrayKey);
 
             const defaultAccounts = this.AccountArray[arrayKey] || [];
 
             console.log('schemeToDelete', schemeToDelete);
             console.log('defaultAccounts', defaultAccounts);
-            // throw new Error(`Scheme type ${schemeType}`);
+            // throw new Error(`Scheme type ${schemeTypeToArrayKey[type]}`);
             const branches = await this.branchModel.findAll({ transaction });
 
             for (const branch of branches) {
@@ -110,4 +112,12 @@ export class BeforeDeleteSchemeDeleteAutoCreatedAccountsWithScheme extends BaseH
             throw error;
         }
     }
+    getLoanSchemeType = (schemeToDelete: any) => {
+        if (schemeToDelete.SchemeType === 'Loan') {
+            console.log('schemeTYpe');
+            return schemeToDelete.SchemeType; // Use SchemeType for loan schemes
+        }
+        console.log('TYpe');
+        return schemeToDelete.type; // Use regular type for other schemes
+    };
 }
