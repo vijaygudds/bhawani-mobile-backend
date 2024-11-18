@@ -12,64 +12,96 @@ export class ListRunBalanceSheetAccountsList extends BaseHook {
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
-        const branchId = (previousData.fetchOptions.where as any).branchId;
-        const schemeId = previousData.fetchOptions.where['schemeId'];
-        const schemeGroupArray = previousData.fetchOptions.where['SchemeGroup'];
+        console.log('previousData', previousData.fetchOptions);
+        // throw new Error(`ListRunBalanceSheetAccountsList`);
+        const branchId = (previousData.fetchOptions as any).branch_id;
+        const schemeId = previousData.fetchOptions['schemeId'];
+        const schemeGroupArray = previousData.fetchOptions['SchemeGroup'];
 
-        const fromDate = (previousData.fetchOptions.where as any).fromDate;
-        const toDate = (previousData.fetchOptions.where as any).toDate;
+        const fromDate = (previousData.fetchOptions as any).fromDate;
+        const toDate = (previousData.fetchOptions as any).toDate;
 
         const limit = previousData.fetchOptions.limit;
         const offset = previousData.fetchOptions.offset;
         const sortBy = previousData.fetchOptions['sortBy'];
         const sortByDescending = previousData.fetchOptions['sortByDescending'];
 
-        let condition = '';
-        if (schemeId) condition = `accounts.scheme_id = ${schemeId}`;
+        // Build conditions array
+        const conditions = [];
+
+        // Add branch condition only if branchId is defined
+        if (branchId !== undefined) {
+            conditions.push(`accounts.branch_id = ${branchId}`);
+        }
+
+        // Add scheme conditions
+        if (schemeId) {
+            conditions.push(`accounts.scheme_id = ${schemeId}`);
+        }
         if (schemeGroupArray) {
             const quotedSchemeGroup = schemeGroupArray
                 .map((group) => `'${group.trim()}'`)
                 .join(',');
-            condition = `accounts.SchemeGroup in (${quotedSchemeGroup})`;
+            conditions.push(`accounts.SchemeGroup in (${quotedSchemeGroup})`);
         }
+
+        // Combine all conditions
+        const whereClause =
+            conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : '';
 
         let sqlForAccountList = `
         SELECT 
             accounts.id,
             accounts.AccountNumber,
+            accounts.ActiveStatus,
             accounts.openingBalanceCr as OpeningBalanceCr,
             accounts.openingBalanceDr as OpeningBalanceDr,
-            SUM(transaction_row.amountCr) AS totalAmountCr,
-            SUM(transaction_row.amountDr) AS totalAmountDr
+            SUM(COALESCE(transaction_row.amountCr, 0)) AS totalAmountCr,
+            SUM(COALESCE(transaction_row.amountDr, 0)) AS totalAmountDr,
+            ABS(SUM(COALESCE(transaction_row.amountCr, 0)) + accounts.openingBalanceCr - SUM(COALESCE(transaction_row.amountDr, 0)) + accounts.openingBalanceDr) AS finalBalance
         FROM 
             accounts
         LEFT JOIN 
             transaction_row ON accounts.id = transaction_row.account_id
-        WHERE 
-            transaction_row.created_at <= '${toDate} 23:59:59'
-            AND accounts.branch_id = ${branchId}
-            AND ${condition}
+        ${whereClause}
+        AND transaction_row.created_at <= '${toDate} 23:59:59'
+            -- AND accounts.branch_id = ${branchId}
         GROUP BY 
-            accounts.id
+            accounts.id,
+            accounts.AccountNumber,
+            accounts.ActiveStatus,
+            accounts.openingBalanceCr,
+            accounts.openingBalanceDr
+        HAVING 
+            ABS(SUM(COALESCE(transaction_row.amountCr, 0)) + MAX(accounts.openingBalanceCr) - SUM(COALESCE(transaction_row.amountDr, 0)) + MAX(accounts.openingBalanceDr)) != 0    
     `;
 
         // Query for counting total rows
         const sqlForTotalCount = `
-        SELECT COUNT(DISTINCT accounts.id) as totalCount
-        FROM accounts
-        LEFT JOIN transaction_row ON accounts.id = transaction_row.account_id
-        WHERE transaction_row.created_at <= '${toDate} 23:59:59'
-        AND accounts.branch_id = ${branchId}
-        AND ${condition};
+        WITH filtered_accounts AS (
+            SELECT 
+                accounts.id,
+                accounts.openingBalanceCr,
+                accounts.openingBalanceDr,
+                SUM(COALESCE(transaction_row.amountCr, 0)) as total_cr,
+                SUM(COALESCE(transaction_row.amountDr, 0)) as total_dr
+            FROM 
+                accounts
+            LEFT JOIN 
+                transaction_row ON accounts.id = transaction_row.account_id
+            ${whereClause}
+            AND transaction_row.created_at <= '${toDate} 23:59:59'
+            
+                -- AND accounts.branch_id = ${branchId}
+            GROUP BY 
+                accounts.id,
+                accounts.openingBalanceCr,
+                accounts.openingBalanceDr
+            HAVING 
+                ABS(SUM(COALESCE(transaction_row.amountCr, 0)) + openingBalanceCr - SUM(COALESCE(transaction_row.amountDr, 0)) + openingBalanceDr) != 0
+        )
+        SELECT COUNT(*) as totalCount FROM filtered_accounts;
     `;
-
-        // Execute the query for total count
-        const totalCountResult = (await this.sequelize.query(sqlForTotalCount, {
-            type: QueryTypes.SELECT,
-        })) as any;
-
-        // Extract the total count
-        const totalCount = totalCountResult[0].totalCount;
 
         // Implementing sorting
         if (sortBy) {
@@ -83,17 +115,17 @@ export class ListRunBalanceSheetAccountsList extends BaseHook {
             sqlForAccountList += ` LIMIT ${limit} OFFSET ${offset}`;
         }
 
-        const SchemeGroupResult = await this.sequelize.query(
-            sqlForAccountList,
-            {
+        // Execute queries
+        const [totalCountResult, SchemeGroupResult] = await Promise.all([
+            this.sequelize.query(sqlForTotalCount, { type: QueryTypes.SELECT }),
+            this.sequelize.query(sqlForAccountList, {
                 type: QueryTypes.SELECT,
-            },
-        );
-        // throw new Error('Test');
+            }),
+        ]);
 
         return {
             rows: SchemeGroupResult,
-            count: totalCount,
+            count: (totalCountResult[0] as any).totalCount,
         };
     }
 }
