@@ -1227,7 +1227,10 @@ SET
 UPDATE agent_tds AS td
 INNER JOIN accounts AS a ON td.account_id = a.id
 SET
-    td.saving_branch_id = a.branch_id;
+    td.saving_branch_id = a.branch_id
+WHERE
+    td.agent_id IS NOT NULL
+    AND td.created_at BETWEEN '2024-04-01' AND '2024-11-19 23:59:59';
 
 UPDATE agent_tds AS td
 INNER JOIN accounts AS a ON td.related_account_id = a.id

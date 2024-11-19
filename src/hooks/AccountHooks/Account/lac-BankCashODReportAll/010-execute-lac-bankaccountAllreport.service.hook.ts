@@ -19,6 +19,10 @@ export class LACBankAccountAndODAndCashReportAddSums extends BaseHook {
 
         const fromDate = previousData.user.workingDate.toString() + ' 23:59:59';
         const toDate = previousData.user.workingDate.addDays(1).toString();
+        const branch_id =
+            previousData.user.branch_id === 1
+                ? undefined
+                : previousData.user.branch_id;
 
         const sql: string = `
     WITH FilteredAccountsAndTransactions AS (
@@ -36,6 +40,7 @@ export class LACBankAccountAndODAndCashReportAddSums extends BaseHook {
         WHERE
             a.Group IN (${groups.map((group) => `'${group}'`).join(', ')})
             AND a.ActiveStatus = true
+            ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
         GROUP BY
             a.id
     )

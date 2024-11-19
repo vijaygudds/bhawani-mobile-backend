@@ -15,11 +15,17 @@ export class LACBankAccountReportAddSums extends BaseHook {
         const group = previousData.fetchOptions['group'];
         const fromDate = previousData.user.workingDate.toString();
         const toDate = previousData.user.workingDate.addDays(1).toString();
-
+        const branch_id =
+            previousData.user.branch_id === 1
+                ? undefined
+                : previousData.user.branch_id;
+        // console.log('branch_id', branch_id);
+        // throw new Error('Invalid');
         const sql: string = `
                     SELECT 
                         a.id,
                         a.AccountNumber,
+                        a.branch_id,
                         a.Group,
                         a.bank_ifsc,
                         a.OpeningBalanceCr,
@@ -36,6 +42,7 @@ export class LACBankAccountReportAddSums extends BaseHook {
                     WHERE 
                         a.Group = '${group}'
                         AND a.ActiveStatus = true
+                        ${branch_id ? `AND a.branch_id = ${branch_id}` : ''}
                     GROUP BY 
                         a.id
                     `;

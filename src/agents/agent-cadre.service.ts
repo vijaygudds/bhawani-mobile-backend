@@ -185,6 +185,7 @@ export class AgentCadreService {
 
         const trans_id = await trans.execute();
 
+        const agentSavingBranchID = (await agent.$get('account')).branch_id;
         await this.agentTDSModel.create(
             {
                 agent_id: agent.id,
@@ -198,7 +199,8 @@ export class AgentCadreService {
                 net_commission: amount - tds,
                 member_id: account.member_id,
                 related_branch_id: debitAccount.branch_id,
-                saving_branch_id: account.branch_id,
+                // saving_branch_id: account.branch_id,
+                saving_branch_id: agentSavingBranchID,
             },
             {
                 transaction,
@@ -278,7 +280,8 @@ export class AgentCadreService {
         );
 
         const trans_id = await trans.execute();
-
+        const collectorSavingBranchID = (await collector.$get('account'))
+            .branch_id;
         await this.agentTDSModel.create(
             {
                 agent_id: collector.id,
@@ -292,7 +295,8 @@ export class AgentCadreService {
                 net_commission: commission - tds,
                 member_id: account.member_id,
                 related_branch_id: debitAccount.branch_id,
-                saving_branch_id: account.branch_id,
+                // saving_branch_id: account.branch_id,
+                saving_branch_id: collectorSavingBranchID,
             },
             {
                 transaction,
@@ -383,7 +387,7 @@ export class AgentCadreService {
         );
 
         const trans_id = await trans.execute();
-
+        const agentSavingBranchID = (await agent.$get('account')).branch_id;
         await this.agentTDSModel.create(
             {
                 agent_id: agent.id,
@@ -397,7 +401,8 @@ export class AgentCadreService {
                 net_commission: commission - tds,
                 member_id: account.member_id,
                 related_branch_id: debitAccount.branch_id,
-                saving_branch_id: account.branch_id,
+                // saving_branch_id: account.branch_id,
+                saving_branch_id: agentSavingBranchID,
             },
             {
                 transaction,
