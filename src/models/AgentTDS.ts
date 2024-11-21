@@ -1,6 +1,7 @@
 import {
     BelongsTo,
     Column,
+    CreatedAt,
     ForeignKey,
     Model,
     Table,
@@ -54,6 +55,8 @@ export default class AgentTDS extends Model {
         type: DataTypes.DECIMAL(10, 2),
     })
     gst: number;
+    @CreatedAt
+    created_at: Date;
 
     @Column({
         type: DataTypes.INTEGER,
