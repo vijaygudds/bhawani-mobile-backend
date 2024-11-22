@@ -82,7 +82,7 @@ export class ValidateDefaultAccountDataAndCreateTDSTransaction extends BaseHook 
         let tdsEntryTotalCommission = 0;
         let tdsEntryTotalGSt = 0;
 
-        console.log('agent', agent);
+        // console.log('agent', agent);
         await this.agentTDSModel.create(
             {
                 agent_id: agent ? agent.id : null,
