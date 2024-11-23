@@ -12,6 +12,7 @@ import { Member } from './Member';
 import Agent from './Agent';
 import { Dealer } from './Dealer';
 import AgentGuarantor from './AgentGuarantor';
+import Staff from './Staff';
 
 @Table({
     tableName: 'documents_submitted',
@@ -35,6 +36,14 @@ export default class AccountDocuments extends Model {
         allowNull: true,
     })
     accounts_id: number;
+    @Column({
+        type: DataTypes.INTEGER,
+        allowNull: true,
+    })
+    submitted_by_id: number;
+
+    @BelongsTo(() => Staff, 'submitted_by_id')
+    submittedBy: Staff;
 
     @BelongsTo(() => Account, 'accounts_id')
     accountDocuments: Account;
