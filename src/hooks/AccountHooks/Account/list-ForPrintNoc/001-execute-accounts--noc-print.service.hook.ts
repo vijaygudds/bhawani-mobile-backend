@@ -1,0 +1,928 @@
+import { Injectable } from '@nestjs/common';
+import { Sequelize } from 'sequelize-typescript';
+import { QueryTypes, Transaction, where } from 'sequelize';
+import { UserDTO } from 'src/dto/user-token.dto';
+import { ILACExecute } from 'src/qnatk/src';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { InjectModel } from '@nestjs/sequelize';
+import Account from 'src/models/Account';
+import { Member } from 'src/models/Member';
+import Staff from 'src/models/Staff';
+import Premium from 'src/models/Premium';
+import { Op } from 'sequelize';
+import { AccountService } from 'src/account/account.service';
+import {
+    TRA_INTEREST_POSTING_IN_LOAN,
+    TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+    TRA_PENALTY_AMOUNT_RECEIVED,
+} from 'src/dto/constants';
+import AccountGuarantors from 'src/models/AccountGuarantor';
+import Document from 'src/models/Document';
+import AccountDocuments from 'src/models/AccountDocuments';
+import { LegalAccountInfo } from 'src/models/Legal/LegalAccountInfo';
+import { MemorandumTransactionRow } from 'src/models/Memorandum/MemorandumTransactionRow';
+import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
+import { TransactionService } from 'src/transaction/transaction.service';
+import { Dealer } from 'src/models/Dealer';
+import Branch from 'src/models/Branch';
+import { MyDate } from 'src/helper/my-date';
+import Closing from 'src/models/Closing';
+import { promises } from 'dns';
+import Agent from 'src/models/Agent';
+import { first, of } from 'rxjs';
+import e from 'express';
+import { LegalCase } from 'src/models/Legal/LegalCase';
+
+@Injectable()
+export class AccountForPrintNOC extends BaseHook {
+    constructor(
+        @InjectModel(Account) private accountModel: typeof Account,
+        @InjectModel(Premium) private premiumModel: typeof Premium,
+        @InjectModel(LegalAccountInfo)
+        private legalInfo: typeof LegalAccountInfo,
+        @InjectModel(LegalCase)
+        private caseDetails: typeof LegalCase,
+        @InjectModel(Member) private memberModel: typeof Member,
+        @InjectModel(Document) private documentAllModel: typeof Document,
+        @InjectModel(AccountDocuments)
+        private submittedDocument: typeof AccountDocuments,
+        @InjectModel(AccountGuarantors)
+        private guarantorModel: typeof AccountGuarantors,
+        @InjectModel(MemorandumTransactionRow)
+        private memoRowModel: typeof MemorandumTransactionRow,
+        @InjectModel(AccountTransactionRow)
+        private rowModel: typeof AccountTransactionRow,
+        @InjectModel(Dealer)
+        private dealerModel: typeof Dealer,
+        @InjectModel(Branch)
+        private branchModel: typeof Branch,
+        @InjectModel(Closing)
+        private closingModel: typeof Closing,
+
+        private accountService: AccountService,
+        private transactionService: TransactionService,
+    ) {
+        super();
+    }
+    async execute(
+        previousData: ILACExecute<UserDTO>,
+        transaction: Transaction,
+    ): Promise<any> {
+        const AccountNumbers = (previousData.fetchOptions.where as any)
+            .AccountNumbers;
+
+        const accounts = await this.accountModel.findAll({
+            // attributes: [
+            //     'id',
+            //     'AccountNumber',
+            //     'member_id',
+            //     'agent_id',
+            //     'Amount',
+            //     'branch_id',
+            //     'staff_id',
+            //     'created_at',
+            // ],
+            include: [
+                {
+                    model: Member,
+                    as: 'member',
+                    // attributes: [
+                    //     'id',
+                    //     'name',
+                    //     'FatherOrHusbandName',
+                    //     'CurrentAddress',
+                    //     'PermanentAddress',
+                    // ],
+                    include: [
+                        {
+                            model: Account,
+                            as: 'accounts',
+                            attributes: ['id', 'AccountNumber'],
+                            where: { account_type: 'SM' },
+                        },
+                    ],
+                },
+                {
+                    model: Staff,
+                    as: 'staff',
+                    attributes: ['id', 'name'],
+                },
+                {
+                    model: Branch,
+                    as: 'branch',
+                    attributes: ['id', 'name'],
+                },
+                {
+                    model: Agent,
+                    as: 'agent',
+                    attributes: ['id', 'code_no', 'AccountNumber'],
+                    include: [
+                        {
+                            model: Member,
+                            as: 'member',
+                            attributes: [
+                                'id',
+                                'name',
+                                'FatherOrHusbandName',
+                                'PermanentAddress',
+                                'CurrentAddress',
+                                'PhoneNos',
+                                'AdharNumber',
+                                'PanNo',
+                            ],
+                        },
+                    ],
+                },
+            ],
+            where: {
+                AccountNumber: { [Op.in]: AccountNumbers }, // Use the array of account numbers here
+                ActiveStatus: false,
+            },
+        });
+
+        const accountsJson = [];
+        for (const account of accounts) {
+            const accJson = account.toJSON();
+            accJson.bike_surrendered_on = new MyDate(
+                accJson.bike_surrendered_on,
+            ).toStringFormatDate();
+            accJson.legal_process_given_date = new MyDate(
+                accJson.legal_process_given_date,
+            ).toStringFormatDate();
+            accJson.legal_filing_date = new MyDate(
+                accJson.legal_filing_date,
+            ).toStringFormatDate();
+            accJson.totalEmiCount = await this.accountService.getPremiumsCount(
+                accJson.id,
+                transaction,
+            );
+            accJson.LoanAmountInWord = this.accountService.numberToWords(
+                accJson.Amount,
+            );
+            accJson.memberSMAccountNumber =
+                accJson.member.accounts[0].AccountNumber;
+
+            accJson.PaidEmiCount =
+                await this.accountService.getPaidPremiumsCount(
+                    accJson,
+                    previousData.user.workingDate.toString(),
+                    transaction,
+                );
+            accJson.dueEmiCount = await this.accountService.getDuePremiumsCount(
+                accJson,
+                previousData.user.workingDate.toString(),
+            );
+            accJson.overdue_premium_count =
+                await this.accountService.getOverDuePremiumsCount(
+                    accJson,
+                    previousData.user.workingDate.toString(),
+                );
+            accJson.DuePremiumsAmount =
+                await this.accountService.getDuePremiumsAmount(accJson);
+            console.log('duePremiumsAmount:', accJson.duePremiumsAmount); // Debugging output
+            accJson.OverDuePremiumsAmount =
+                await this.accountService.getDuePremiumsAmount(
+                    accJson,
+                    previousData.user.workingDate.toString(),
+                );
+            accJson.dueDateDay = await this.accountService.getDueDateDay(
+                accJson.id,
+                transaction,
+            );
+            accJson.lastPremiumDueDate =
+                await this.accountService.getLastPremiumDate(
+                    accJson.id,
+                    transaction,
+                );
+            const lastPremiumDate = new MyDate(accJson.lastPremiumDueDate);
+
+            // Get only the date digit
+            accJson.onlyPremiumDate = lastPremiumDate.getDateOfMonth();
+
+            accJson.emi_amount = await this.accountService.getPremiumAmount(
+                accJson.id,
+                transaction,
+            );
+            accJson.monthly_interest_amount =
+                accJson.emi_amount * accJson.totalEmiCount;
+            accJson.PenaltyCharged = await this.premiumModel.sum(
+                'PaneltyCharged',
+                {
+                    where: {
+                        account_id: account.id,
+                    },
+                    transaction,
+                },
+            );
+            // where: { account_id: accJson.id },
+            // transaction,
+            accJson.due_panelty = await this.accountService.getDuePenality(
+                accJson.id,
+                TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+                transaction,
+            );
+            accJson.other_charges = await this.accountService.getOtherCharges(
+                accJson.id,
+                transaction,
+            );
+            accJson.OtherReceived = await this.accountService.getOtherReceived(
+                accJson,
+                transaction,
+                previousData.user.workingDate.toString(),
+            );
+            accJson.remaining_other_amount =
+                accJson.other_charges - accJson.OtherReceived;
+
+            accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            accJson.gst_amount_dr = await this.memoRowModel.sum('amountDr', {
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            // console.log('gst amount cr', accJson.gst_amount_cr);
+            accJson.gst_due = accJson.gst_amount_dr - accJson.gst_amount_cr;
+
+            accJson.AmountCreditedPenalty =
+                (await this.rowModel.sum('amountCr', {
+                    where: {
+                        account_id: accJson.id,
+                        transaction_type_id:
+                            await this.transactionService.getTransactionTypeId(
+                                TRA_PENALTY_AMOUNT_RECEIVED,
+                            ),
+                    },
+                    transaction,
+                })) || 0;
+
+            const premiums = await this.premiumModel.findAll({
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            accJson.AmountCreditedEMI = premiums.reduce((sum, premium) => {
+                return sum + premium.Amount * premium.Paid;
+            }, 0);
+            accJson.remaining_EMI_amount =
+                accJson.monthly_interest_amount - accJson.AmountCreditedEMI;
+
+            // Get the first premium date
+            const firstPremium = await this.premiumModel.findOne({
+                where: { account_id: accJson.id },
+                order: [['DueDate', 'ASC']],
+                transaction,
+            });
+            accJson.first_premium_date = firstPremium
+                ? firstPremium.DueDate
+                : null;
+
+            // Get the last premium date
+            // const lastPremium = await this.premiumModel.findOne({
+            //     where: { account_id: accJson.id },
+            //     order: [['DueDate', 'DESC']],
+            //     transaction,
+            // });
+            // accJson.last_premium_date = lastPremium
+            //     ? lastPremium.DueDate
+            //     : null;
+            // accJson.Paid = this.premiumModel.findOne({
+            //     attributes: ['Paid'],
+            //     where: { account_id: accJson.id },
+            //     transaction,
+            // });
+            // accJson.AmountCreditedEMI = accJson.totalDueAmount =
+            //     accJson.emi_amount *
+            //     ;
+            accJson.total_overdue_amount =
+                accJson.OverDuePremiumsAmount +
+                accJson.due_panelty +
+                accJson.gst_due +
+                accJson.remaining_other_amount;
+            accJson.dealer = await this.dealerModel.findOne({
+                attributes: ['id', 'name', 'loan_panelty_per_day'],
+                where: { id: accJson.dealer_id },
+                transaction,
+            });
+            // accJson.loan_panelty_per_day = accJson.dealer.loan_panelty_per_day;
+            // accJson.branch_daily_dates = this.branchModel.findOne({
+            //     attributes: ['id', 'name'],
+            //     where: { id: accJson.dealer_id },
+            //     transaction,
+            // });
+            // accJson.due_panelty + accJson.other_charges;
+
+            accJson.preCloserDiscount = await this.calculatePreCloserDiscount(
+                accJson,
+                previousData.user.workingDate,
+            );
+
+            const closing = await this.closingModel.findOne({
+                attributes: ['daily'],
+                where: { branch_id: accJson.branch_id },
+                transaction,
+            });
+            // console.log('closing', new MyDate(closing.daily));
+            accJson.daily = new MyDate(closing.daily);
+            console.log('daily', accJson.daily);
+            const today = previousData.user.workingDate;
+
+            accJson.uncounted_panelty_days =
+                today.daysDifference(accJson.daily.getDate()) - 1;
+            // console.log(
+            //     'accJson.uncounted_panelty_days',
+            //     accJson.uncounted_panelty_days,
+            // );
+            console.log(
+                'accJson.accJson.PenaltyCharged',
+                accJson.PenaltyCharged,
+                typeof accJson.PenaltyCharged,
+            );
+            console.log(
+                'accJson.accJson.uncounted_panelty_days',
+                accJson.uncounted_panelty_days,
+                typeof accJson.uncounted_panelty_days,
+            );
+
+            accJson.loan_panelty_per_day = accJson.dealer.loan_panelty_per_day
+                ? parseFloat(accJson.dealer.loan_panelty_per_day)
+                : 0;
+            console.log(
+                'accJson.accJson.loan_panelty_per_day',
+                accJson.loan_panelty_per_day,
+                typeof accJson.loan_panelty_per_day,
+            );
+            console.log(
+                'accJson.PenaltyCharged',
+                accJson.PenaltyCharged,
+                typeof accJson.loan_panelty_per_day,
+            );
+            accJson.totalPenalty =
+                accJson.PenaltyCharged +
+                accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
+            console.log('accJson.totalPenalty', accJson.totalPenalty);
+            accJson.remainingPenalty =
+                accJson.totalPenalty - accJson.AmountCreditedPenalty;
+            accJson.AmountCreditedTotal =
+                accJson.AmountCreditedEMI +
+                accJson.AmountCreditedPenalty +
+                accJson.OtherReceived +
+                accJson.gst_amount_cr;
+
+            accJson.AmountCreditedOther =
+                accJson.AmountCreditedTotal -
+                (accJson.AmountCreditedEMI + accJson.AmountCreditedPenalty);
+
+            // accJson.total_overdue_amount =
+            //     accJson.OverDuePremiumsAmount +
+            //     accJson.due_panelty +
+            //     accJson.other_charges;
+            accJson.time_over_interest = await this.timeOverInterest(
+                accJson,
+                previousData.user.workingDate,
+            );
+            if (accJson.time_over_interest > 0) {
+                console.log(
+                    'accJson.time_over_interest < 0',
+                    accJson.time_over_interest,
+                );
+                accJson.forCloseCharge = 0;
+            } else {
+                console.log('esle vjsdlk', accJson.time_over_interest);
+                accJson.forCloseCharge = await this.calculateForCloseCharge(
+                    accJson,
+                    previousData.user.workingDate,
+                );
+            }
+            console.log(
+                'accJson.monthly_interest_amount',
+                accJson.monthly_interest_amount,
+            );
+            console.log('accJson.totalPenalty', accJson.totalPenalty);
+            console.log('accJson.other_charges', accJson.other_charges);
+            console.log('accJson.gst_amount_dr', accJson.gst_amount_dr);
+            console.log('accJson.preCloserDiscount', accJson.preCloserDiscount);
+            console.log(
+                'accJson.time_over_interest',
+                accJson.time_over_interest,
+            );
+            accJson.AmountDebitedTotal =
+                accJson.monthly_interest_amount +
+                accJson.totalPenalty +
+                accJson.other_charges +
+                accJson.gst_amount_dr +
+                accJson.preCloserDiscount +
+                accJson.time_over_interest /* +
+                accJson.forCloseCharge */;
+            /* ForClose Amount */
+
+            if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
+                accJson.forCloseAmount =
+                    accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
+                accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
+
+                accJson.forCloseAmountInWord =
+                    this.accountService.numberToWords(accJson.forCloseAmount);
+                accJson.forCloseDoubleAmountInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseDoubleAmount,
+                    );
+            } else {
+                accJson.statementBalance =
+                    accJson.CurrentBalanceDr +
+                    accJson.OpeningBalanceDr -
+                    (accJson.CurrentBalanceCr + accJson.OpeningBalanceCr);
+                const forCloseAmountWithOutCharge =
+                    accJson.statementBalance +
+                    accJson.gst_due +
+                    accJson.time_over_interest; /* +
+                    accJson.forCloseCharge */
+                accJson.forCloseDoubleAmountWithOutCharge =
+                    forCloseAmountWithOutCharge;
+                console.log(
+                    'forCloseAmountWithOutCharge',
+                    forCloseAmountWithOutCharge,
+                    typeof forCloseAmountWithOutCharge,
+                );
+                if (accJson.time_over_interest > 0) {
+                    console.log(
+                        'accJson.time_over_interest < 0',
+                        accJson.time_over_interest,
+                    );
+                    accJson.charge = 0;
+                } else {
+                    console.log('esle vjsdlk', accJson.time_over_interest);
+                    accJson.charge = forCloseAmountWithOutCharge * 0.05;
+                }
+                console.log(
+                    'accJson.charge',
+                    accJson.charge,
+                    typeof accJson.charge,
+                );
+                const forClose = (
+                    forCloseAmountWithOutCharge + accJson.charge
+                ).toFixed(2);
+                accJson.statementBalance = accJson.statementBalance.toFixed(2);
+                accJson.forCloseCharge = accJson.forCloseCharge.toFixed(2);
+                accJson.charge = accJson.charge.toFixed(2);
+                accJson.forCloseAmount = forClose;
+                accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
+
+                accJson.forCloseAmountInWord =
+                    this.accountService.numberToWords(accJson.forCloseAmount);
+                accJson.forCloseDoubleAmountInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseDoubleAmount,
+                    );
+            }
+            const duePremiumsCount = accJson.dueEmiCount;
+            const overduePremiumCount = accJson.overdue_premium_count;
+            const premiumCount = duePremiumsCount - overduePremiumCount;
+            const interestSum = this.calculateLastNEMIsInterest(
+                accJson.Amount,
+                accJson.scheme_json.Interest,
+                accJson.totalEmiCount,
+                premiumCount,
+            );
+            console.log(`AccountNUmber: ${accJson.AccountNumber}`);
+            console.log(
+                `Sum of interest for the last ${premiumCount} EMIs: ${interestSum.toFixed(
+                    2,
+                )}`,
+            );
+
+            if (accJson.extra_info && accJson.extra_info.co_applicant) {
+                accJson.coApplicant = await this.memberModel.findOne({
+                    attributes: [
+                        'id',
+                        'name',
+                        'FatherOrHusbandName',
+                        'PermanentAddress',
+                        'CurrentAddress',
+                        'PhoneNos',
+                        'AdharNumber',
+                        'PanNo',
+                    ],
+                    where: { id: accJson.extra_info.co_applicant },
+                    limit: 1,
+                    transaction,
+                });
+            }
+            const guarantor = await this.guarantorModel.findOne({
+                where: { account_id: accJson.id },
+                limit: 1,
+                transaction,
+            });
+            if (guarantor) {
+                accJson.guarantor = await this.memberModel.findOne({
+                    where: { id: guarantor.member_id },
+                    include: [
+                        {
+                            model: Account,
+                            as: 'accounts',
+                            attributes: ['id', 'AccountNumber'],
+                            where: { account_type: 'SM', ActiveStatus: true },
+                        },
+                    ],
+                    transaction,
+                });
+            }
+            accJson.guarantorSMAccountNumber =
+                accJson?.guarantor?.accounts[0].AccountNumber;
+
+            accJson.legalInfo = await this.legalInfo.findOne({
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            accJson.legalCaseDetails = await this.caseDetails.findOne({
+                where: { account_id: accJson.id },
+                transaction,
+            });
+            const allSubDoc = await this.submittedDocument.findAll({
+                include: [
+                    {
+                        model: Document,
+                        as: 'document',
+                        attributes: ['id', 'name'],
+                    },
+                ],
+                where: { accounts_id: accJson.id },
+                transaction,
+            });
+
+            accJson.docNames = []; // Initialize accJson.docNames as an empty array
+
+            for (const doc of allSubDoc) {
+                const propertyName = doc.document?.name.replace(/\s+/g, '_'); // Replace spaces with underscores
+                accJson[propertyName] = doc?.Description; // Dynamically create properties with modified names
+                // accJson.docNames.push(propertyName); // Push modified document names into accJson.docNames array
+            }
+            accountsJson.push(accJson);
+        }
+
+        return accountsJson;
+    }
+
+    public async calculateForCloseCharge(
+        account: any,
+        today: MyDate,
+    ): Promise<number> {
+        const duePremiumsCount = account.dueEmiCount;
+        const overduePremiumCount = account.overdue_premium_count;
+        const premiumCount = duePremiumsCount - overduePremiumCount;
+        const firstPremiumDate = new MyDate(account.first_premium_date);
+        const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
+
+        const dateDiff = lastPremiumDate.daysDifference(today.getDate());
+
+        const effectiveToday = dateDiff > 0 ? lastPremiumDate : today;
+
+        console.log('date Diff  ', dateDiff);
+        console.log('firstPremiumDate ', firstPremiumDate.getDate());
+        console.log('lastPremiumDate ', lastPremiumDate.getDate());
+        console.log('today', today.getDate());
+        console.log('effectiveToday ', effectiveToday.getDate());
+
+        const months =
+            effectiveToday.monthsDifference(firstPremiumDate.getDate()) + 1;
+
+        const monthlyInterest = Math.round(
+            (((account.Amount * (account.scheme_json.Interest / 100)) / 12) *
+                (account.totalEmiCount + 1)) /
+                account.totalEmiCount,
+        );
+
+        let forCloseCharges = 0;
+        console.log('account.totalEmiCount', account.totalEmiCount);
+        console.log('months ', months);
+        console.log('monthlyInterest ', monthlyInterest);
+        console.log('forclose cal ', account.totalEmiCount - months);
+
+        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+            forCloseCharges = Math.round(
+                premiumCount * ((monthlyInterest * 40) / 100.0),
+            );
+        } else {
+            if (
+                account.scheme_json.ReducingPreClosureInterestCal ===
+                'Remaining Interest'
+            ) {
+                const interestSum = this.calculateLastNEMIsInterest(
+                    account.Amount,
+                    account.scheme_json.Interest,
+                    account.totalEmiCount,
+                    account.dueEmiCount - account.overdue_premium_count,
+                );
+                console.log('interestSum', interestSum);
+                forCloseCharges = Math.round((interestSum * 40) / 100.0);
+                console.log('interestSum ForClose Chanrge', forCloseCharges);
+            } else {
+                const amount =
+                    account.CurrentBalanceDr +
+                    account.OpeningBalanceDr -
+                    (account.CurrentBalanceCr + account.OpeningBalanceCr);
+                const forCloseAmountWithOutCharge = amount + account.gst_due;
+                console.log('amount', amount);
+                console.log('gst due', account.gst_due);
+                console.log(
+                    'forCloseAmountWithOutCharge',
+                    forCloseAmountWithOutCharge,
+                );
+                forCloseCharges = forCloseAmountWithOutCharge * 0.05;
+                console.log(
+                    'forCloseAmountWithOutCharge',
+                    forCloseAmountWithOutCharge * 0.05,
+                );
+            }
+            console.log(
+                'forCloseCharges',
+                forCloseCharges,
+                typeof forCloseCharges,
+            );
+        }
+        return forCloseCharges;
+    }
+    public async calculatePreCloserDiscount(
+        account: any,
+        today: MyDate,
+    ): Promise<number> {
+        let forCloseCharge = 0;
+        const firstPremiumDate = new MyDate(account.first_premium_date);
+        const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
+        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+            console.log('pre Closer');
+
+            const effectiveToday =
+                today < lastPremiumDate ? today : lastPremiumDate;
+
+            const interval = {
+                years:
+                    effectiveToday.getFullYear() -
+                    firstPremiumDate.getFullYear(),
+                months: effectiveToday.getMonth() - firstPremiumDate.getMonth(),
+            };
+            const months = interval.months + interval.years * 12 + 1;
+
+            const monthlyInterest = Math.round(
+                (((account.Amount * (account.scheme_json.Interest / 100)) /
+                    12) *
+                    (account.totalEmiCount + 1)) /
+                    account.totalEmiCount,
+            );
+
+            forCloseCharge = Math.round(
+                (account.totalEmiCount - months) *
+                    ((monthlyInterest * 60) / 100.0),
+            );
+        } else {
+            if (
+                account.scheme_json.ReducingPreClosureInterestCal ===
+                'Remaining Interest'
+            ) {
+                const interestSum = this.calculateLastNEMIsInterest(
+                    account.Amount,
+                    account.scheme_json.Interest,
+                    account.totalEmiCount,
+                    account.dueEmiCount - account.overdue_premium_count,
+                );
+                console.log('interestSum', interestSum);
+                forCloseCharge = Math.round((interestSum * 60) / 100.0);
+                console.log('interestSum ForClose Chanrge', forCloseCharge);
+            }
+        }
+
+        return -forCloseCharge;
+    }
+    // public async timeOverInterest(
+    //     account: any,
+    //     today: MyDate, // Assuming MyDate is a class representing dates
+    // ): Promise<number> {
+    //     let timeOverCharge = 0;
+    //     const lastPremiumDate = new MyDate(
+    //         account.lastPremiumDueDate,
+    //     ).addMonths(1);
+    //     const amount =
+    //         account.CurrentBalanceDr +
+    //         account.OpeningBalanceDr -
+    //         (account.CurrentBalanceCr + account.OpeningBalanceCr);
+    //     const balance = amount + account.gst_due;
+    //     console.log('balance', balance);
+    //     if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+    //         console.log('time over today', today);
+    //         console.log('time over lastPremiumDate', lastPremiumDate);
+    //         if (lastPremiumDate > today) {
+    //             return 0;
+    //         }
+
+    //         // // Calculate days difference
+    //         const daysDiff = today.daysDifference(lastPremiumDate.getDate());
+    //         console.log('time over daysDiff', daysDiff);
+
+    //         // // Calculate time over charge
+    //         timeOverCharge = Math.round(
+    //             ((balance * (18 / 100)) / 365) * daysDiff,
+    //         );
+    //     } else {
+    //         let interest = 0;
+    //         console.log('time Over balance', amount);
+    //         // const reducingBalance = balance + account.gst_due;
+    //         console.log('time Over reducingBalance', balance);
+    //         if (parseFloat(account.scheme_json.Interest) < 18) {
+    //             interest = parseFloat(account.scheme_json.Interest);
+    //             console.log('IF time Over Interest', interest);
+    //         } else {
+    //             interest = parseFloat(account.scheme_json.Interest) + 2;
+    //             console.log('else time Over Interest', interest);
+    //             console.log('else time Over gst', account.gst_due);
+    //         }
+    //         const lastReducingPremiumDate = new MyDate(
+    //             account.lastPremiumDueDate,
+    //         );
+
+    //         const daysDiff = today.daysDifference(
+    //             lastReducingPremiumDate.getDate(),
+    //         );
+    //         // console.log('time over Reducing daysDiff', daysDiff);
+    //         // Calculate 20% annual interest
+    //         const annualInterestRate = interest; // For example, if you want 20% annual interest
+    //         // const days = 108;
+
+    //         // Convert the annual interest rate to a daily rate
+    //         const dailyInterestRate = annualInterestRate / 365;
+    //         // console.log('daily interest rate', dailyInterestRate);
+    //         // Calculate the interest for the given number of days
+    //         const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
+    //         // console.log('totalInterestRate', totalInterestRate);
+
+    //         // Calculate the time over charge
+    //         timeOverCharge = Math.round(balance * totalInterestRate);
+    //         // console.log('time Over charges', timeOverCharge);
+    //         if (lastReducingPremiumDate > today) {
+    //             timeOverCharge = 0;
+    //         }
+    //     }
+
+    //     return timeOverCharge ? timeOverCharge : 0;
+    // }
+    public async timeOverInterest(
+        account: any,
+        today: MyDate, // Assuming MyDate is a class representing dates
+    ): Promise<number> {
+        let timeOverCharge = 0;
+        const lastPremiumDate = new MyDate(
+            account.lastPremiumDueDate,
+        ).addMonths(1);
+        let interest = 0;
+        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+            interest = 18;
+        } else {
+            interest = 0;
+            if (parseFloat(account.scheme_json.Interest) < 18) {
+                interest = parseFloat(account.scheme_json.Interest);
+                console.log('IF time Over Interest', interest);
+            } else {
+                interest = parseFloat(account.scheme_json.Interest) + 2;
+                console.log('else time Over Interest', interest);
+                console.log('else time Over gst', account.gst_due);
+            }
+        }
+
+        const balanceCr = await this.accountService.getAccountBalanceAsOfDate(
+            account,
+            lastPremiumDate.toString(),
+            'Cr',
+        );
+        const balanceDr = await this.accountService.getAccountBalanceAsOfDate(
+            account,
+            lastPremiumDate.toString(),
+            'Dr',
+        );
+
+        const afterLastBalanceRows = await this.rowModel.findAll({
+            where: {
+                account_id: account.id,
+                created_at: { [Op.gt]: lastPremiumDate.toString() },
+            },
+        });
+        const lastOpeningBalance = balanceDr - balanceCr;
+        let firstDateToCheckDiff = lastPremiumDate;
+        console.log('lastOpeningBalance ', lastOpeningBalance);
+        let balance = lastOpeningBalance;
+        if (lastPremiumDate > today) {
+            return 0;
+        }
+        console.log('balance ', balance);
+        console.log('interest', interest);
+        for (const tr of afterLastBalanceRows) {
+            console.log('before', firstDateToCheckDiff);
+            console.log('beforeBalance', balance);
+            const trCreatedAt = new MyDate(tr.created_at);
+            const dateDiff = trCreatedAt.daysDifference(
+                firstDateToCheckDiff.getDate(),
+            );
+            console.log('dateDiff ', dateDiff);
+            firstDateToCheckDiff = trCreatedAt;
+            timeOverCharge += Math.round(
+                ((balance * (interest / 100)) / 365) * dateDiff,
+            );
+            balance = balance + tr.amountDr - tr.amountCr;
+            console.log('after date', firstDateToCheckDiff);
+            console.log('after balance', balance);
+            console.log('timeOverCharge Loop', timeOverCharge);
+        }
+
+        // console.log('lastOpeningBalance >>>', lastOpeningBalance);
+        // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+        console.log('time over today', today);
+        console.log('time over lastPremiumDate', lastPremiumDate);
+        if (lastPremiumDate > today) {
+            return 0;
+        }
+
+        // // Calculate days difference
+        const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
+        console.log('after Loop balance', balance);
+        console.log('after Loop firstDateToCheckDiff', firstDateToCheckDiff);
+        console.log('time over daysDiff', daysDiff);
+
+        // // Calculate time over charge
+        timeOverCharge += Math.round(
+            ((balance * (interest / 100)) / 365) * daysDiff,
+        );
+        console.log('after Loop time over ', timeOverCharge);
+        // } else {
+        //     let interest = 0;
+        //     // console.log('time Over balance', amount);
+        //     // const reducingBalance = balance + account.gst_due;
+        //     // console.log('time Over reducingBalance', balance);
+        //     if (parseFloat(account.scheme_json.Interest) < 18) {
+        //         interest = parseFloat(account.scheme_json.Interest);
+        //         console.log('IF time Over Interest', interest);
+        //     } else {
+        //         interest = parseFloat(account.scheme_json.Interest) + 2;
+        //         console.log('else time Over Interest', interest);
+        //         console.log('else time Over gst', account.gst_due);
+        //     }
+        //     const lastReducingPremiumDate = new MyDate(
+        //         account.lastPremiumDueDate,
+        //     );
+        //     const daysDiff = today.daysDifference(
+        //         lastReducingPremiumDate.getDate(),
+        //     );
+        //     // console.log('time over Reducing daysDiff', daysDiff);
+        //     // Calculate 20% annual interest
+        //     const annualInterestRate = interest; // For example, if you want 20% annual interest
+        //     // const days = 108;
+        //     // Convert the annual interest rate to a daily rate
+        //     const dailyInterestRate = annualInterestRate / 365;
+        //     // console.log('daily interest rate', dailyInterestRate);
+        //     // Calculate the interest for the given number of days
+        //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
+        //     // console.log('totalInterestRate', totalInterestRate);
+        //     // Calculate the time over charge
+        //     // timeOverCharge = Math.round(balance * totalInterestRate);
+        //     // console.log('time Over charges', timeOverCharge);
+        //     if (lastReducingPremiumDate > today) {
+        //         timeOverCharge = 0;
+        //     }
+        // }
+
+        return timeOverCharge ? timeOverCharge : 0;
+    }
+    public calculateLastNEMIsInterest(
+        principal,
+        annualInterestRate,
+        totalEMIs,
+        lastNEMIs,
+    ) {
+        // Convert annual interest rate to per-EMI rate
+        const ratePerEMI = annualInterestRate / 12 / 100;
+
+        // Calculate EMI amount
+        const emi =
+            (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+            (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+
+        let remainingBalance = principal;
+        let totalInterest = 0;
+
+        // Calculate balance at the start of the period we're interested in
+        for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+            const principalForThisEMI = emi - interestForThisEMI;
+            remainingBalance -= principalForThisEMI;
+            console.log('interestForThisEMI', interestForThisEMI.toFixed(), i);
+        }
+
+        // Calculate interest for the last N EMIs
+        for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+            totalInterest += interestForThisEMI;
+            const principalForThisEMI = emi - interestForThisEMI;
+            remainingBalance -= principalForThisEMI;
+        }
+        console.log('totalInterest', totalInterest);
+        const int = Math.round((totalInterest * 40) / 100.0);
+        console.log('int', int);
+        return totalInterest;
+    }
+}

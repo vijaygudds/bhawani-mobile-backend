@@ -15,4 +15,6 @@ export default class ContentFile extends Model {
     account_type: string;
     @Column
     content: string;
+    @Column
+    sub_type: string;
 }

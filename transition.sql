@@ -1714,3 +1714,5 @@ ALTER TABLE agent_tds ADD COLUMN `tds_for` VARCHAR(255) NULL;
 
 ALTER TABLE documents_submitted
 ADD `submitted_by_id` INT NOT NULL DEFAULT '0';
+
+ALTER TABLE content_files ADD COLUMN `sub_type` VARCHAR(255) NULL;
