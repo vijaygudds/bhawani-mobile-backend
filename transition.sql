@@ -1711,3 +1711,6 @@ ALTER TABLE agent_tds ADD COLUMN `tds_for` VARCHAR(255) NULL;
 
 -- ALTER TABLE `mo_account_association`
 -- CHANGE `_to_date` `_to_date` DATE NULL DEFAULT NULL;
+
+ALTER TABLE documents_submitted
+ADD `submitted_by_id` INT NOT NULL DEFAULT '0';

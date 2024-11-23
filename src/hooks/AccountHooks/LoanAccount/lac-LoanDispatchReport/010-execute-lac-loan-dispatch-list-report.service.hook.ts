@@ -153,7 +153,10 @@ export class LACLoanDispatchReport extends BaseHook {
                             JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
                             CONCAT(m.name, ' [', m.member_no, ']') AS member,
                             m.FatherName,
-                            m.CurrentAddress,
+                            CASE 
+                                WHEN m.CurrentAddress IS NULL OR m.CurrentAddress = '' THEN m.PermanentAddress
+                                ELSE m.CurrentAddress
+                            END AS Address,
                             (SELECT AccountNumber FROM accounts WHERE member_id = m.id AND account_type = 'SM' AND ActiveStatus = true LIMIT 1) AS member_sm_account,
                             m.PhoneNos,
                             g.guarantor_name,
