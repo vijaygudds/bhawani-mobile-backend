@@ -47,7 +47,7 @@ export class LACFundFlowReport extends BaseHook {
             const month = currentDate.getMonth();
 
             // Get first and last day of the current month
-            const firstDay = new Date(year, month, 1);
+            const firstDay = new Date(year, month, 2);
             const lastDay = new Date(year, month + 1, 0);
 
             // Adjust the range boundaries to respect `fromDate` and `toDate`
@@ -72,7 +72,9 @@ export class LACFundFlowReport extends BaseHook {
             });
 
             // Move to the first day of the next month
+            console.log('currentDate before:', currentDate);
             currentDate = new MyDate(new Date(year, month + 1, 1));
+            console.log('currentDate: after', currentDate);
         }
 
         console.log('Generated Month Ranges:', monthRanges);
@@ -108,7 +110,7 @@ export class LACFundFlowReport extends BaseHook {
         const loanInwardTransactionType = [18];
         const loanOutwardTransactionType = [18];
         const allInwardTransactiontype = [9, 4, 10, 20, 18];
-        const allOurwardTransactiontype = [
+        const allOutwardTransactiontype = [
             5, 24, 25, 26, 9, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82,
             83, 84, 86, 87,
         ];
@@ -132,7 +134,7 @@ export class LACFundFlowReport extends BaseHook {
         } else if (account_type === 'All' && report_type === 'Inward') {
             transactionType = allInwardTransactiontype;
         } else if (account_type === 'All' && report_type === 'Outward') {
-            transactionType = allOurwardTransactiontype;
+            transactionType = allOutwardTransactiontype;
         }
 
         const conditions = [];
