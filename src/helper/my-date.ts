@@ -227,4 +227,14 @@ export class MyDate {
     isSmallerThan(other: MyDate): boolean {
         return this.date < other.getDate();
     }
+    isSmallerThanOrEqual(otherDate: Date): boolean {
+        return this.date.getTime() <= otherDate.getTime();
+    }
+
+    isSameMonthAs(otherDate: MyDate): boolean {
+        return (
+            this.date.getFullYear() === otherDate.getFullYear() &&
+            this.date.getMonth() === otherDate.getMonth()
+        );
+    }
 }
