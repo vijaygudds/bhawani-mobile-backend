@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsString } from 'class-validator';
 
 export class SupplierDataDTO {
     @IsString()
@@ -9,6 +9,8 @@ export class SupplierDataDTO {
     // @IsNotEmpty()
     organization: string;
 
+    @IsBoolean()
+    createAccount: boolean;
     // @IsNumber()
     // @IsNotEmpty()
     // member_id: number | null;

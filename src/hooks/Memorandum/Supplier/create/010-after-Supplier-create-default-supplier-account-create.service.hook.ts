@@ -41,67 +41,71 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
         // previousData.data.member_no =
         // await this.memberService.generateNextMemberNumber();
         // this._validateData(previousData.data, CreateMemberDTO);
-        console.log('previous Supplier Data => ', previousData);
-        try {
-            const branch = await this.branchModel.findOne({
-                where: { id: previousData.user.branch_id },
-                transaction,
-            });
-            // await previousData.user.branch..$get('branch', {
-            //     where: {
-            //         id: previousData.user.branch_id,
-            //     },
-            //     transaction,
-            // });
-            const accountScheme = await this.schemeModel.findOne({
-                where: { name: 'Sundry Creditor' },
-                transaction,
-            });
-            const accountNumber =
-                branch.Code +
-                SPACE +
-                previousData.modelInstance.name +
-                SPACE +
-                previousData.modelInstance.organization;
-            await this.accountModel.create(
-                {
-                    AccountNumber: accountNumber,
-                    DefaultAC: 0,
-                    scheme_id: accountScheme.id,
-                    ModeOfOperation: 'Self',
-                    ActiveStatus: 1,
-                    member_id: 2,
-                    branch_id: previousData.user.branch_id,
-                    staff_id: previousData.user.id,
-                    Amount: 0,
-                    affectsBalanceSheet: 1,
-                    PAndLGroup: accountScheme.name,
-                    Group: accountScheme.name,
-                    account_type: 'Default',
-                    repayment_mode: 'Cash',
-                    insurance_tenure: '1 Year',
-                    new_or_renew: 'New',
-                    dealer_id: 0,
-                    bike_surrendered: 0,
-                    is_given_for_legal_process: 0,
-                    is_in_legal: 0,
-                    agent_id: 0,
-                    bank_account_limit: 0,
-                    scheme_name: accountScheme.name,
-                    scheme_type: accountScheme.SchemeType,
-                    scheme_sub_type: accountScheme.type,
-                    scheme_json: accountScheme.toJSON(),
-                    related_type: 'Model_Supplier',
-                    related_type_id: previousData.modelInstance.id,
-                    // other properties if needed
-                },
-                {
+        console.log('previous Supplier Data => ', previousData.data);
+        if (previousData.data.createAccount) {
+            // throw new Error('createAccount');
+            try {
+                const branch = await this.branchModel.findOne({
+                    where: { id: previousData.user.branch_id },
                     transaction,
-                },
-            );
-        } catch (error) {
-            throw error;
+                });
+                // await previousData.user.branch..$get('branch', {
+                //     where: {
+                //         id: previousData.user.branch_id,
+                //     },
+                //     transaction,
+                // });
+                const accountScheme = await this.schemeModel.findOne({
+                    where: { name: 'Sundry Creditor' },
+                    transaction,
+                });
+                const accountNumber =
+                    branch.Code +
+                    SPACE +
+                    previousData.modelInstance.name +
+                    SPACE +
+                    previousData.modelInstance.organization;
+                await this.accountModel.create(
+                    {
+                        AccountNumber: accountNumber,
+                        DefaultAC: 0,
+                        scheme_id: accountScheme.id,
+                        ModeOfOperation: 'Self',
+                        ActiveStatus: 1,
+                        member_id: 2,
+                        branch_id: previousData.user.branch_id,
+                        staff_id: previousData.user.id,
+                        Amount: 0,
+                        affectsBalanceSheet: 1,
+                        PAndLGroup: accountScheme.name,
+                        Group: accountScheme.name,
+                        account_type: 'Default',
+                        repayment_mode: 'Cash',
+                        insurance_tenure: '1 Year',
+                        new_or_renew: 'New',
+                        dealer_id: 0,
+                        bike_surrendered: 0,
+                        is_given_for_legal_process: 0,
+                        is_in_legal: 0,
+                        agent_id: 0,
+                        bank_account_limit: 0,
+                        scheme_name: accountScheme.name,
+                        scheme_type: accountScheme.SchemeType,
+                        scheme_sub_type: accountScheme.type,
+                        scheme_json: accountScheme.toJSON(),
+                        related_type: 'Model_Supplier',
+                        related_type_id: previousData.modelInstance.id,
+                        // other properties if needed
+                    },
+                    {
+                        transaction,
+                    },
+                );
+            } catch (error) {
+                throw error;
+            }
         }
+        // throw new Error('last');
         return previousData;
     }
 }

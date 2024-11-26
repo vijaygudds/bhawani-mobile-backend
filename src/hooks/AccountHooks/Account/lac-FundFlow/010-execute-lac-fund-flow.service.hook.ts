@@ -47,7 +47,7 @@ export class LACFundFlowReport extends BaseHook {
             const month = currentDate.getMonth();
 
             // Get first and last day of the current month
-            const firstDay = new Date(year, month, 2);
+            const firstDay = new Date(year, month, 2); // add 2 days in second from date to received second month 1 day
             const lastDay = new Date(year, month + 1, 0);
 
             // Adjust the range boundaries to respect `fromDate` and `toDate`
