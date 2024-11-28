@@ -16,6 +16,7 @@ import Staff from '../Staff';
 import Agent from '../Agent';
 import Supplier from '../Memorandum/Supplier';
 import { Dealer } from '../Dealer';
+import Employee from '../Employee';
 
 @Table({
     tableName: 'stocknew_transactions',
@@ -44,19 +45,31 @@ export default class StockTransaction extends Model {
     @BelongsTo(() => StockTransactionTemplate, 'transaction_template_type_id')
     TransactionTemplate: StockTransactionTemplate;
 
-    @ForeignKey(() => Staff)
+    @ForeignKey(() => Employee)
     @Column
     from_staff_id: number;
 
-    @BelongsTo(() => Staff, 'from_staff_id')
-    fromStaff: Staff;
+    @BelongsTo(() => Employee, 'from_staff_id')
+    fromStaff: Employee;
+    // @ForeignKey(() => Staff)
+    // @Column
+    // from_staff_id: number;
 
-    @ForeignKey(() => Staff)
+    // @BelongsTo(() => Staff, 'from_staff_id')
+    // fromStaff: Staff;
+
+    @ForeignKey(() => Employee)
     @Column
     to_staff_id: number;
 
-    @BelongsTo(() => Staff, 'to_staff_id')
-    toStaff: Staff;
+    @BelongsTo(() => Employee, 'to_staff_id')
+    toStaff: Employee;
+    // @ForeignKey(() => Staff)
+    // @Column
+    // to_staff_id: number;
+
+    // @BelongsTo(() => Staff, 'to_staff_id')
+    // toStaff: Staff;
 
     @ForeignKey(() => Agent)
     @Column
