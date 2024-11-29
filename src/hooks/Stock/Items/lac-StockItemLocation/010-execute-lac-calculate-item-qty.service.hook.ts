@@ -108,10 +108,10 @@ export class StockBalanceReportHook extends BaseHook {
         }
 
         if (filters.branch_id) {
-            // conditions.push(
-            //     '(st.to_branch_id = :branch_id OR st.from_branch_id = :branch_id)',
-            // );
-            conditions.push('(st.to_branch_id = :branch_id )');
+            conditions.push(
+                '(st.to_branch_id = :branch_id OR st.from_branch_id = :branch_id)',
+            );
+            // conditions.push('(st.to_branch_id = :branch_id )');
         }
 
         if (filters.container_id) {
