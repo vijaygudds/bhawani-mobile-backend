@@ -89,16 +89,20 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             if (recovery_type !== 'All') {
                 switch (recovery_type) {
                     case 'is_in_legal':
-                        conditions.push(
-                            `a.is_in_legal = true AND a.legal_filing_date <= tr.created_at`,
-                        );
+                        // conditions.push(
+                        //     `a.is_in_legal = true AND a.legal_filing_date <= tr.created_at`,
+                        // );
+                        conditions.push(`a.is_in_legal = true`);
                         break;
                     case 'is_given_for_legal_process':
                         // conditions.push(
                         //     `a.is_in_legal = false AND a.is_in_arbitration = false AND a.is_given_for_legal_process = true AND a.legal_process_given_date BETWEEN '${from_date}' AND '${to_date}'`,
                         // );
+                        // conditions.push(
+                        //     `a.is_in_legal = false AND a.is_in_arbitration = false AND a.is_given_for_legal_process = true AND a.legal_process_given_date <= tr.created_at`,
+                        // );
                         conditions.push(
-                            `a.is_in_legal = false AND a.is_in_arbitration = false AND a.is_given_for_legal_process = true AND a.legal_process_given_date <= tr.created_at`,
+                            `a.is_in_legal = false AND a.is_in_arbitration = false AND a.is_given_for_legal_process = true`,
                         );
                         break;
                     // case 'is_in_recovery':
@@ -107,31 +111,35 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     //     );
                     //     break;
                     case 'is_in_recovery':
+                        // conditions.push(
+                        //     `a.is_in_legal = false AND a.is_given_for_legal_process = false AND
+                        //     (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL) AND
+                        //     (
+                        //         (
+                        //             a.legal_process_given_date IS NULL AND
+                        //             a.legal_filing_date IS NULL AND
+                        //             a.arbitration_on IS NULL
+                        //         )
+                        //         OR
+                        //         (
+                        //             CASE
+                        //                 WHEN a.legal_process_given_date IS NOT NULL THEN tr.created_at < a.legal_process_given_date
+                        //                 WHEN a.legal_filing_date IS NOT NULL THEN tr.created_at < a.legal_filing_date
+                        //                 WHEN a.arbitration_on IS NOT NULL THEN tr.created_at < a.arbitration_on
+                        //                 ELSE true
+                        //             END
+                        //         )
+                        //     )`,
+                        // );
                         conditions.push(
-                            `a.is_in_legal = false AND a.is_given_for_legal_process = false AND 
-                            (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL) AND
-                            (
-                                (
-                                    a.legal_process_given_date IS NULL AND 
-                                    a.legal_filing_date IS NULL AND 
-                                    a.arbitration_on IS NULL
-                                )
-                                OR
-                                (
-                                    CASE 
-                                        WHEN a.legal_process_given_date IS NOT NULL THEN tr.created_at < a.legal_process_given_date
-                                        WHEN a.legal_filing_date IS NOT NULL THEN tr.created_at < a.legal_filing_date
-                                        WHEN a.arbitration_on IS NOT NULL THEN tr.created_at < a.arbitration_on
-                                        ELSE true
-                                    END
-                                )
-                            )`,
+                            `a.is_in_legal = false AND a.is_given_for_legal_process = false AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL)`,
                         );
                         break;
                     case 'is_in_arbitration':
-                        conditions.push(
-                            `a.is_in_arbitration = true AND a.arbitration_on <= tr.created_at`,
-                        );
+                        // conditions.push(
+                        //     `a.is_in_arbitration = true AND a.arbitration_on <= tr.created_at`,
+                        // );
+                        conditions.push(`a.is_in_arbitration = true`);
                         break;
                 }
             }
