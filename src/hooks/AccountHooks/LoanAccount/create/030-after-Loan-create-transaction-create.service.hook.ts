@@ -57,20 +57,37 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         let insuranceAmount = previousData.data.extra_info.insurance_amount;
         const otherCRAmount =
             previousData.data.extra_info.other_account_cr_amount;
-        let processingFees = previousData.modelInstance.scheme_json
-            .ProcessingFees as number;
-        const processingFeesinPercent = previousData.modelInstance.scheme_json
-            .ProcessingFeesinPercent as number;
+        // let processingFees = previousData.modelInstance.scheme_json
+        //     .ProcessingFees as number;
+        // const processingFeesinPercent = previousData.modelInstance.scheme_json
+        //     .ProcessingFeesinPercent as number;
         console.log('fist amount', previousData.modelInstance.Amount);
-        let accountCredit = previousData.modelInstance.Amount - processingFees;
-        console.log('after processing amount', accountCredit);
+        let processingFees = 0;
+        let accountCredit = previousData.modelInstance.Amount;
+        // let accountCredit = previousData.modelInstance.Amount - processingFees;
+        // console.log('after processing amount', accountCredit);
         const schemeName = previousData.data.scheme_name;
 
-        if (processingFeesinPercent) {
-            processingFees =
-                (previousData.modelInstance.Amount * processingFees) / 100;
+        // if (processingFeesinPercent) {
+        //     processingFees =
+        //         (previousData.modelInstance.Amount * processingFees) / 100;
+        //     accountCredit = previousData.modelInstance.Amount - processingFees;
+        //     console.log('In processing percent', accountCredit);
+        // }
+        // New logic: Only calculate processing fees if otherCRAmount is not present
+
+        if (!otherCRAmount) {
+            let processingFeesinPercent = previousData.modelInstance.scheme_json
+                .ProcessingFeesinPercent as number;
+            processingFees = previousData.modelInstance.scheme_json
+                .ProcessingFees as number;
+
+            if (processingFeesinPercent) {
+                processingFees =
+                    (previousData.modelInstance.Amount * processingFees) / 100;
+            }
+
             accountCredit = previousData.modelInstance.Amount - processingFees;
-            console.log('In processing percent', accountCredit);
         }
         const narration =
             'Loan Account Openned ' +
@@ -119,7 +136,10 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
             previousData.data.Amount,
         );
 
-        if (previousData.modelInstance.account_type != 'Loan Against Deposit') {
+        if (
+            previousData.modelInstance.account_type != 'Loan Against Deposit' &&
+            processingFees > 0
+        ) {
             console.log(
                 'NOt Loan Agisnt Deposti',
                 branchCode +
