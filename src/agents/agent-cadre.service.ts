@@ -156,11 +156,11 @@ export class AgentCadreService {
             uuid,
         );
         const agentMemberPanNo = (await agent.$get('member')).PanNo;
-        console.log('memberPanNo', agentMemberPanNo);
-
-        const tdsPercentage = agentMemberPanNo
-            ? TDS_PERCENTAGE_WITH_PAN
-            : TDS_PERCENTAGE_WITHOUT_PAN;
+        console.log('memberPanNo', agentMemberPanNo.length);
+        const tdsPercentage =
+            agentMemberPanNo.length === 10
+                ? TDS_PERCENTAGE_WITH_PAN
+                : TDS_PERCENTAGE_WITHOUT_PAN;
         console.log(
             'giveCommissionToAgentAccount tdsPercentage',
             tdsPercentage,
@@ -183,8 +183,8 @@ export class AgentCadreService {
             tds,
         );
 
+        // throw new Error('trans_id');
         const trans_id = await trans.execute();
-
         const agentSavingBranchID = (await agent.$get('account')).branch_id;
         await this.agentTDSModel.create(
             {
@@ -228,9 +228,10 @@ export class AgentCadreService {
         const collectorMemberPanNo = (await collector.$get('member')).PanNo;
         console.log('memberPanNo', collectorMemberPanNo);
 
-        const tdsPercentage = collectorMemberPanNo
-            ? TDS_PERCENTAGE_WITH_PAN
-            : TDS_PERCENTAGE_WITHOUT_PAN;
+        const tdsPercentage =
+            collectorMemberPanNo.length === 10
+                ? TDS_PERCENTAGE_WITH_PAN
+                : TDS_PERCENTAGE_WITHOUT_PAN;
         console.log('tdsPercentage', tdsPercentage);
         const tds =
             Math.round(((commission * tdsPercentage) / 100) * 100) / 100;
@@ -325,9 +326,10 @@ export class AgentCadreService {
         const agentMemberPanNo = (await agent.$get('member')).PanNo;
         console.log('memberPanNo', agentMemberPanNo);
 
-        const tdsPercentage = agentMemberPanNo
-            ? TDS_PERCENTAGE_WITH_PAN
-            : TDS_PERCENTAGE_WITHOUT_PAN;
+        const tdsPercentage =
+            agentMemberPanNo.length === 10
+                ? TDS_PERCENTAGE_WITH_PAN
+                : TDS_PERCENTAGE_WITHOUT_PAN;
         console.log('tdsPercentage', tdsPercentage);
         const tds =
             Math.round(((commission * tdsPercentage) / 100) * 100) / 100;
