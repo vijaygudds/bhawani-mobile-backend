@@ -23,6 +23,7 @@ export class LACSchemeWiseAccountList extends BaseHook {
         previousData: ILACExecute<UserDTO>,
         transaction: Transaction,
     ): Promise<any> {
+        console.log('previous data', previousData);
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'];
         const scheme_id = previousData.fetchOptions['scheme_id'];
@@ -41,9 +42,9 @@ export class LACSchemeWiseAccountList extends BaseHook {
                 `a.created_at BETWEEN '${from_date}' AND '${to_date} 23:59:59'`,
             );
         }
-        // if (account_status !== 'All') {
-        //     conditions.push(`a.ActiveStatus = ${account_status}`);
-        // }
+        if (account_status !== 'All') {
+            conditions.push(`a.ActiveStatus = ${account_status}`);
+        }
         if (scheme_status !== 'All') {
             conditions.push(
                 `JSON_EXTRACT(a.scheme_json, '$.ActiveStatus') = ${scheme_status}`,
@@ -70,6 +71,7 @@ export class LACSchemeWiseAccountList extends BaseHook {
                 a.scheme_id,
                 a.scheme_json->>'$.ActiveStatus' AS scheme_status,
                 a.scheme_name,
+                a.scheme_json->>'$.ReducingOrFlatRate' AS type,
                 COUNT(DISTINCT a.id) AS total_account_count,
                 SUM(a.Amount) AS total_amount
             FROM

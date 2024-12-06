@@ -9,7 +9,8 @@ import { TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 interface ReportRow {
     DailyMonthlyDeposit: number;
     total_deposit: number;
-    total_due_till_date: number;
+    total_due: number;
+    till_date_due: number;
     due_amount: number;
     // Add other fields if necessary
 }
@@ -68,75 +69,85 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                     (a.Amount / 30) AS DailyMonthlyDeposit,
                    -- a.Amount AS MonthlyDeposit,
                     
-                   (ABS( DATEDIFF(
-                    LEAST(
-                        '${tillDate}', 
-                        DATE_SUB(
-                            (SELECT MAX(p.DueDate) 
-                            FROM premiums p 
-                            WHERE p.account_id = a.id 
-                            AND p.PaidOn IS NULL
-                            ), 
-                            INTERVAL 1 MONTH)
-                    ),
-                    -- Reference point for the date difference (pre_emi and tillDate)
-                    GREATEST(
-                        '${tillDate}',
-                        DATE_SUB(
-                            (SELECT MAX(p.DueDate) 
-                            FROM premiums p 
-                            WHERE p.account_id = a.id 
-                            AND p.PaidOn IS NULL
-                            ), 
-                            INTERVAL 1 MONTH
-                        )
-                    )
-                    )) * (a.Amount / 30) + (SELECT COUNT(*) 
-                                        FROM premiums p 
-                                        WHERE p.account_id = a.id 
-                                        AND p.DueDate < '${tillDate}' 
-                                        ) * a.Amount) AS total_due_till_date,  
+                 --  (ABS( DATEDIFF(
+                 --   LEAST(
+                 --       '${tillDate}', 
+                 --       DATE_SUB(
+                 --           (SELECT MAX(p.DueDate) 
+                 --           FROM premiums p 
+                 --           WHERE p.account_id = a.id 
+                 --           AND p.PaidOn IS NULL
+                 --           ), 
+                 --           INTERVAL 1 MONTH)
+                 --   ),
+                 --   -- Reference point for the date difference (pre_emi and tillDate)
+                 --   GREATEST(
+                 --       '${tillDate}',
+                 --       DATE_SUB(
+                 --           (SELECT MAX(p.DueDate) 
+                 --           FROM premiums p 
+                 --           WHERE p.account_id = a.id 
+                 --           AND p.PaidOn IS NULL
+                 --           ), 
+                 --           INTERVAL 1 MONTH
+                 --       )
+                 --   )
+                 --   )) * (a.Amount / 30) + (SELECT COUNT(*) 
+                 --                       FROM premiums p 
+                 --                       WHERE p.account_id = a.id 
+                 --                       AND p.DueDate < '${tillDate}' 
+                 --                       ) * a.Amount) AS total_due,  
+                    
+                    (ABS(DATEDIFF(a.created_at, '${tillDate}')) * (a.Amount / 30)) AS total_due,                    
 
                     (SELECT SUM(tr.amountCr) 
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.amountCr > 0 
                         AND tr.transaction_type_id = ${transactionType}) AS total_deposit,
-                    (
-                        ABS(DATEDIFF(
-                            LEAST(
-                                '${tillDate}', 
-                                DATE_SUB(
-                                    (SELECT MAX(p.DueDate) 
-                                    FROM premiums p 
-                                    WHERE p.account_id = a.id 
-                                    AND p.PaidOn IS NULL
-                                    ), 
-                                    INTERVAL 1 MONTH
-                                )
-                            ),
-                            GREATEST(
-                                '${tillDate}',
-                                DATE_SUB(
-                                    (SELECT MAX(p.DueDate) 
-                                    FROM premiums p 
-                                    WHERE p.account_id = a.id 
-                                    AND p.PaidOn IS NULL
-                                    ), 
-                                    INTERVAL 1 MONTH
-                                )
-                            )
-                        )) * (a.Amount / 30) + (SELECT COUNT(*) 
-                            FROM premiums p 
-                            WHERE p.account_id = a.id 
-                            AND p.DueDate < '${tillDate}' 
-                        ) * a.Amount
-                    ) - (SELECT SUM(tr.amountCr) 
-                        FROM transaction_row tr 
-                        WHERE tr.account_id = a.id 
-                        AND tr.amountCr > 0 
-                        AND tr.transaction_type_id = ${transactionType}
-                    ) AS due_amount,
+                    
+                    (ABS(DATEDIFF(a.created_at, '${tillDate}')) * (a.Amount / 30)) 
+                    - (SELECT SUM(tr.amountCr) 
+                         FROM transaction_row tr 
+                         WHERE tr.account_id = a.id 
+                         AND tr.amountCr > 0 
+                         AND tr.transaction_type_id = ${transactionType}
+                     ) AS till_date_due, 
+                    -- (
+                    --     ABS(DATEDIFF(
+                    --         LEAST(
+                    --             '${tillDate}', 
+                    --             DATE_SUB(
+                    --                 (SELECT MAX(p.DueDate) 
+                    --                 FROM premiums p 
+                    --                 WHERE p.account_id = a.id 
+                    --                 AND p.PaidOn IS NULL
+                    --                 ), 
+                    --                 INTERVAL 1 MONTH
+                    --             )
+                    --         ),
+                    --         GREATEST(
+                    --             '${tillDate}',
+                    --             DATE_SUB(
+                    --                 (SELECT MAX(p.DueDate) 
+                    --                 FROM premiums p 
+                    --                 WHERE p.account_id = a.id 
+                    --                 AND p.PaidOn IS NULL
+                    --                 ), 
+                    --                 INTERVAL 1 MONTH
+                    --             )
+                    --         )
+                    --     )) * (a.Amount / 30) + (SELECT COUNT(*) 
+                    --         FROM premiums p 
+                    --         WHERE p.account_id = a.id 
+                    --         AND p.DueDate < '${tillDate}' 
+                    --     ) * a.Amount
+                    -- ) - (SELECT SUM(tr.amountCr) 
+                    --     FROM transaction_row tr 
+                    --     WHERE tr.account_id = a.id 
+                    --     AND tr.amountCr > 0 
+                    --     AND tr.transaction_type_id = ${transactionType}
+                    -- ) AS till_date_due,
                     am.name AS agent,
                     am.PhoneNos AS agent_phone,
                     ag.code_no AS agent_code,
@@ -165,15 +176,17 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                     acc.totalDailyMonthlyDeposit +=
                         row.DailyMonthlyDeposit || 0;
                     acc.totalDeposit += row.total_deposit || 0;
-                    acc.totalDueTillDate += row.total_due_till_date || 0;
-                    acc.totalDueAmount += row.due_amount || 0;
+                    acc.totalDueAmount += row.total_due || 0;
+                    // acc.totalDue += row.total_due || 0;
+                    acc.totalDueTillDate += row.till_date_due || 0;
                     return acc;
                 },
                 {
                     totalDailyMonthlyDeposit: 0,
                     totalDeposit: 0,
-                    totalDueTillDate: 0,
+                    // totalDue: 0,
                     totalDueAmount: 0,
+                    totalDueTillDate: 0,
                 },
             );
 
