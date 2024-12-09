@@ -39,10 +39,14 @@ export class ValidateMisAccountDataAndCreateWithdrawalTransaction extends BaseHo
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,
         // );
+        let narration = TRA_FD_ACCOUNT_AMOUNT_WITHDRAWAL;
+        if (previousData.data.narration) {
+            narration = previousData.data.narration;
+        }
         const trans = this.transactionService.createNewTransaction(
             25,
             previousData.user.branch_id,
-            TRA_FD_ACCOUNT_AMOUNT_WITHDRAWAL,
+            narration,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,

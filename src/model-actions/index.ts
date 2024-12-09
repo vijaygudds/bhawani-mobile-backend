@@ -71,6 +71,8 @@ import JointMember from 'src/models/JointMember';
 import { AccountJointMemberActions } from './Account-JointMember-actions';
 import AgentTDS from 'src/models/AgentTDS';
 import { AgentTDSActions } from './agent-tds-actions';
+import xLog from 'src/models/xLog';
+import { XLogActions } from './xlog-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -152,4 +154,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     GSTInward: GSTInwardActions,
     JointMember: AccountJointMemberActions,
     AgentTDS: AgentTDSActions,
+    xLog: XLogActions,
 };
