@@ -142,6 +142,11 @@ export class AccountForPrint extends BaseHook {
         const accountsJson = [];
         for (const account of accounts) {
             const accJson = account.toJSON();
+            accJson.memberAddress =
+                account.member?.CurrentAddress &&
+                account.member?.CurrentAddress.trim() !== ''
+                    ? account.member?.CurrentAddress
+                    : account.member?.PermanentAddress;
             accJson.bike_surrendered_on = new MyDate(
                 accJson.bike_surrendered_on,
             ).toStringFormatDate();
