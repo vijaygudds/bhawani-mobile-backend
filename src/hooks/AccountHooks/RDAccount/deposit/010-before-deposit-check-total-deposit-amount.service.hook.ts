@@ -60,10 +60,18 @@ export class CheckTotalDepositAmountForRD extends BaseHook {
                 transaction,
             );
 
+        // const totalDepositAmount = Number(
+        //     previousData.modelInstance.CurrentBalanceCr +
+        //         previousData.data.Amount -
+        //         total_interest_paid,
+        // );
         const totalDepositAmount =
-            previousData.modelInstance.CurrentBalanceCr +
-            previousData.data.Amount -
-            total_interest_paid;
+            Math.round(
+                (previousData.modelInstance.CurrentBalanceCr +
+                    previousData.data.Amount -
+                    total_interest_paid) *
+                    100,
+            ) / 100;
         // const totalDepositAmount =
         //     totalCrBalance + previousData.data.Amount - total_interest_paid;
         // const totalDepositAmount = totalCrBalance + previousData.data.Amount;
@@ -87,7 +95,7 @@ export class CheckTotalDepositAmountForRD extends BaseHook {
         console.log('total_interest_paid', total_interest_paid);
         console.log('totalDepositAmount', totalDepositAmount);
         console.log('totalAllowedAmount', totalAllowedAmount);
-
+        // throw new Error('test');
         if (totalDepositAmount > totalAllowedAmount) {
             throw new ValidationException({
                 deposit_in_account: [

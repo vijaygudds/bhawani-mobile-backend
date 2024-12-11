@@ -38,6 +38,26 @@ export const MemberActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    limitedEdit: {
+        name: 'limitedEdit',
+        label: 'Limited Edit',
+        icon: 'edit',
+        description: 'Limited Edit Member',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Limited Edit Member',
+            message: 'Limited Edit Member ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Save',
+        },
+
+        condition: {
+            is_active: true,
+        },
+        returnModel: false,
+    },
     delete: {
         name: 'delete',
         label: 'Delete',
