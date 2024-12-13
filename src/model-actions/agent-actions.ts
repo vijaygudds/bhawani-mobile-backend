@@ -173,4 +173,23 @@ export const AgentActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    cadreHistory: {
+        name: 'cadreHistory',
+        mode: 'SingleRecord',
+        label: 'Cadre History',
+        icon: 'info',
+        iconColor: 'primary',
+        description: 'View details',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'View Details for Cadre  log',
+            message: '...',
+            okLabel: '',
+            cancelLabel: 'Cancel',
+        },
+        condition: {},
+
+        returnModel: false,
+    },
 };

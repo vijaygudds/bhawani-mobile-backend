@@ -144,6 +144,7 @@ import { AuthService } from './auth/auth.service';
 import GstInwardTransactionRow from './models/GstInwardTransactionRow';
 import { GSTInward } from './models/GSTInward';
 import { ScheduleModule } from '@nestjs/schedule';
+import StockSupplier from './models/Stock/StockSupplier';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -222,7 +223,7 @@ export const sequelizeModelArray = [
     Items,
     // StockMember,
     // StockStaff,
-    // StockSupplier,
+    StockSupplier,
     // StockAgent,
     // StockDealer,
 

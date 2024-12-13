@@ -112,7 +112,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id = 18
-                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(DATE(ro_asso._to_date), ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS loan_amount_deposit,
                     
@@ -122,7 +122,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id = 52
-                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(DATE(ro_asso._to_date), ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS penalty_amount_deposit,
                     
@@ -132,7 +132,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(DATE(ro_asso._to_date), ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS other_amount_deposit,
                     
@@ -142,7 +142,7 @@ export class LACRoPerFormanceReport extends BaseHook {
                         FROM transaction_row tr 
                         WHERE tr.account_id = a.id 
                         AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
-                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(ro_asso._to_date, ' 23:59:59'), '${to_date}')
+                        AND tr.created_at BETWEEN DATE(ro_asso.from_date) AND COALESCE(CONCAT(DATE(ro_asso._to_date), ' 23:59:59'), '${to_date}')
                     ), 0
                     ) AS total_amount, 
 

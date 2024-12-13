@@ -19,6 +19,18 @@ export class ExecuteAgentEditHook extends BaseHook {
         previousData.modelInstance.member_id = previousData.data.member_id;
         previousData.modelInstance.username = previousData.data.username;
         previousData.modelInstance.password = previousData.data.password;
+        // if (
+        //     previousData.modelInstance.account_id !==
+        //     previousData.data.account_id
+        // ) {
+        //     previousData.modelInstance.account_id =
+        //         previousData.data.account_id;
+        // }
+        if (
+            previousData.modelInstance.cadre_id !== previousData.data.cadre_id
+        ) {
+            previousData.modelInstance.cadre_id = previousData.data.cadre_id;
+        }
         await previousData.modelInstance.save({ transaction });
         return previousData;
     }
