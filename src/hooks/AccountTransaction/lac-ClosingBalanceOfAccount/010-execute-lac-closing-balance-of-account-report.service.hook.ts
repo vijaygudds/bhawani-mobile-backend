@@ -99,6 +99,10 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                     WHEN a.MaturedStatus = 1 THEN 'Matured'
                     ELSE 'UnMatured'
                 END AS maturity_status,
+                CASE
+                    WHEN a.ActiveStatus = 1 THEN 'Active'
+                    ELSE 'InActive'
+                END AS Active_Status,
                 COALESCE(
                     COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
                     COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
@@ -131,7 +135,7 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 ${accountConditions}
             HAVING
                 closing_balance_of_account <> 0
-        `;
+            `;
 
         return this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
