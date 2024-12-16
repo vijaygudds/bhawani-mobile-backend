@@ -317,17 +317,13 @@ export class BranchClosingHook extends BaseHook {
         previousData: ActionExecuteParams<Closing, BranchClosingDTO, UserDTO>,
         transaction: Transaction,
     ) {
-        // const currentFinancialStartDate = this.helperService
-        //     .dateSystem(previousData.user.workingDate.getDate())
-        //     .getFinancialYear('start');
-
         const branchLastClosingDate = this.helperService.dateSystem(
             branchClosing.daily,
         );
         const todayDate = this.helperService.dateSystem(
             previousData.user.workingDate.getDate(),
         );
-        const daysDiff = todayDate.daysDifference(
+        let daysDiff = todayDate.daysDifference(
             branchLastClosingDate.getDate(),
         );
 
@@ -340,6 +336,16 @@ export class BranchClosingHook extends BaseHook {
             );
             return;
         }
+
+        if (branchClosing.closing === 'AUTO' && daysDiff > 1) {
+            daysDiff = 1;
+            this.eventsGateway.sendClosingEvent(
+                `AUTO Closing: Processing only one day (${branchLastClosingDate
+                    .addDays(1)
+                    .toString()})`,
+            );
+        }
+
         const closingAccounts = [
             'DDS',
             'Default',
