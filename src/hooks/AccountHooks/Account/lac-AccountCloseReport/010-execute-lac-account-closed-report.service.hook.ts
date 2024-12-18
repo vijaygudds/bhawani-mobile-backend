@@ -74,6 +74,7 @@ export class LACAccountClosedReportReport extends BaseHook {
                     a.id,
                     a.AccountNumber,
                     COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
+                    m.PhoneNos,
                     a.created_at,
                     -- a.updated_at AS closed_date,
                     -- a.inactive_date AS inactive_date,
