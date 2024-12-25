@@ -28,6 +28,7 @@ import AccountGuarantors from './AccountGuarantor';
 import AccountDocuments from './AccountDocuments';
 import { MemorandumTransactionRow } from './Memorandum/MemorandumTransactionRow';
 import Supplier from './Memorandum/Supplier';
+import { LegalAccountInfo } from './Legal/LegalAccountInfo';
 
 @Scopes(() => ({
     active: {
@@ -623,4 +624,6 @@ export default class Account extends Model {
     submittedDoc: AccountDocuments[];
     @HasMany(() => MemorandumTransactionRow)
     memorandumRows: MemorandumTransactionRow[];
+    @HasMany(() => LegalAccountInfo)
+    LegalAccountInfo: LegalAccountInfo[];
 }

@@ -22,6 +22,8 @@ export class LegalAccountInfo extends Model {
     @Column
     court_name: string;
     @Column
+    amount: number;
+    @Column
     court_place: string;
 
     @Column

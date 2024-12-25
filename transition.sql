@@ -1716,3 +1716,7 @@ ALTER TABLE documents_submitted
 ADD `submitted_by_id` INT NOT NULL DEFAULT '0';
 
 ALTER TABLE content_files ADD COLUMN `sub_type` VARCHAR(255) NULL;
+
+-- 25-12-2024
+ALTER TABLE `account_legal_info`
+ADD `amount` DECIMAL NOT NULL AFTER `cheque_bounce_notice_delivered_date`;
