@@ -200,13 +200,13 @@ export class LACStockItemsQtyCalculate extends BaseHook {
                     END ) AS is_fixed_asset,
                 category.id AS category_id,
                 category.name AS category_name,
-                COALESCE((SELECT rate FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) / (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) AS latest_rate,
-               -- COALESCE((SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) AS latest_quantity,
+                COALESCE((SELECT rate FROM stocknew_transactions WHERE item_id = item.id AND transaction_template_type_id IN (1,2)  ORDER BY id DESC LIMIT 1) / (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) AS latest_rate,
+               -- COALESCE((SELECT qty FROM stocknew_transactions WHERE item_id = item.id AND transaction_template_type_id IN (1,2) ORDER BY id DESC LIMIT 1), 0) AS latest_quantity,
                 ${quantityExpressions.join(', ')},
                 ${netStockExpression} AS net_stock,
                 ROUND(
-                    COALESCE((SELECT rate FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1) / 
-                    (SELECT qty FROM stocknew_transactions WHERE item_id = item.id ORDER BY id DESC LIMIT 1), 0) * 
+                    COALESCE((SELECT rate FROM stocknew_transactions WHERE item_id = item.id AND transaction_template_type_id IN (1,2) ORDER BY id DESC LIMIT 1) / 
+                    (SELECT qty FROM stocknew_transactions WHERE item_id = item.id  AND transaction_template_type_id IN (1,2) ORDER BY id DESC LIMIT 1), 0) * 
                     (${netStockExpression}), 2
                 ) AS avg_amount
             FROM 
