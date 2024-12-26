@@ -72,16 +72,16 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 NumberOfPremiums * previousData.modelInstance.Amount +
                 total_interest_paid;
 
-            if (totalDepositAmount > totalAllowedAmount) {
-                throw new Error(
-                    "Can't deposit more than allowed amount or " +
-                        (await this.accountService.getDuePremiums(
-                            previousData.modelInstance,
-                            previousData.user.workingDate.toString(),
-                        )) +
-                        ' premiums',
-                );
-            }
+            // if (totalDepositAmount > totalAllowedAmount) {
+            //     throw new Error(
+            //         "Can't deposit more than allowed amount or " +
+            //             (await this.accountService.getDuePremiums(
+            //                 previousData.modelInstance,
+            //                 previousData.user.workingDate.toString(),
+            //             )) +
+            //             ' premiums',
+            //     );
+            // }
         }
 
         return previousData;
