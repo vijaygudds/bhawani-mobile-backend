@@ -43,7 +43,7 @@ export class StockBalanceReportHook extends BaseHook {
                     WHEN st.to_branch_id ${
                         branch_id ? '= :branch_id' : 'IS NOT NULL'
                     }
-                         AND st.transaction_template_type_id IN (1, 2, 5, 8) 
+                         AND st.transaction_template_type_id IN (1, 2,4, 5, 8) 
                     THEN st.qty 
                     ELSE 0 
                 END as quantity
@@ -61,7 +61,7 @@ export class StockBalanceReportHook extends BaseHook {
                     WHEN st.from_branch_id ${
                         branch_id ? '= :branch_id' : 'IS NOT NULL'
                     }
-                         AND st.transaction_template_type_id IN (4, 5, 6, 9, 10) 
+                         AND st.transaction_template_type_id IN (5, 6,4, 7, 9, 10) 
                     THEN -st.qty 
                     ELSE 0 
                 END as quantity
