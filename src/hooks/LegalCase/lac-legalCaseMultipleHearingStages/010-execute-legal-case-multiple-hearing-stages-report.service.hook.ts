@@ -24,6 +24,8 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
         try {
             const court = previousData.fetchOptions['court'];
             const advocate = previousData.fetchOptions['advocate'];
+            const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
+            const account_id = previousData.fetchOptions['account_id'];
             const autorised_person =
                 previousData.fetchOptions['autorised_person'];
 
@@ -43,6 +45,14 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                     'legal_case.autorised_person LIKE :autorised_person',
                 );
                 replacements.autorised_person = `%${autorised_person}%`;
+            }
+            if (ActiveStatus) {
+                conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
+                // replacements.ActiveStatus = ActiveStatus;
+            }
+            if (account_id) {
+                conditions.push(`legal_case.account_id = ${account_id}`);
+                // replacements.ActiveStatus = ActiveStatus;
             }
 
             // Fetch hearing count for each legal case dynamically
@@ -86,7 +96,8 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                     const rank = i + 1;
                     return `
                     MAX(CASE WHEN RankedHearings.rank = ${rank} THEN RankedHearings.stage END) AS stage_${rank},
-                    MAX(CASE WHEN RankedHearings.rank = ${rank} THEN RankedHearings.hearing_date END) AS hearing_date_${rank}
+                    MAX(CASE WHEN RankedHearings.rank = ${rank} THEN RankedHearings.hearing_date END) AS hearing_date_${rank},
+                    MAX(CASE WHEN RankedHearings.rank = ${rank} THEN RankedHearings.remarks END) AS remarks_${rank}
                 `;
                 },
             ).join(',');
@@ -97,6 +108,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                         h1.legalcase_id,
                         h1.hearing_date,
                         h1.stage,
+                        h1.remarks,
                         ROW_NUMBER() OVER (
                             PARTITION BY h1.legalcase_id
                             ORDER BY h1.hearing_date
