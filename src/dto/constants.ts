@@ -228,7 +228,8 @@ export const RATE_PER_SHARE = 100;
 export const BUYBACK_LOCKING_MONTHS = 36;
 export const TRANSFER_LOCKING_MONTHS = 36;
 export const TRA_SHARE_TRANSFER = 'SHARE TRANSFER';
-export const TRA_SHARE_BUYBACK = 'SHARE BUY BACK';
+export const TRA_SHARE_BUYBACK = 'SHARE BUY BACK / TRANSFER';
+// export const TRA_SHARE_BUYBACK = 'SHARE BUY BACK';
 export const TDS_PERCENTAGE_WITHOUT_PAN = 20;
 // export const TDS_PERCENTAGE_WITH_PAN = 5;
 /* date 1 october 2024 se tds rate change ki gai 5 se as per government rules  3-10-24 se implement kiya gya */
