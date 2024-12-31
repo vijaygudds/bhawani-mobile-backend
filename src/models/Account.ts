@@ -616,6 +616,9 @@ export default class Account extends Model {
     @Column
     bank_ifsc: string;
 
+    @Column
+    shareCertificateNo: number;
+
     @HasMany(() => NocLog)
     noc_logs: NocLog[];
     @HasMany(() => AccountGuarantors)

@@ -1720,3 +1720,12 @@ ALTER TABLE content_files ADD COLUMN `sub_type` VARCHAR(255) NULL;
 -- 25-12-2024
 ALTER TABLE `account_legal_info`
 ADD `amount` DECIMAL NOT NULL AFTER `cheque_bounce_notice_delivered_date`;
+
+
+-- 31-12-2024
+UPDATE `transaction_types` SET `name` = 'SHARE BUY BACK / TRANSFER' WHERE `transaction_types`.`id` = 90;
+
+
+
+ALTER TABLE `accounts` ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
+
