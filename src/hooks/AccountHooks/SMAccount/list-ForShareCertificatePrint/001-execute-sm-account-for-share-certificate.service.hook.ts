@@ -99,7 +99,11 @@ export class SMAccountShareCertificateForPrint extends BaseHook {
             .shareCertificateNo;
 
         const updateAccount = await this.accountModel.findOne({
-            where: { id: accountId, account_type: 'SM' },
+            where: {
+                id: accountId,
+                account_type: 'SM',
+                shareCertificateNo: null,
+            },
             transaction,
         });
         if (updateAccount) {

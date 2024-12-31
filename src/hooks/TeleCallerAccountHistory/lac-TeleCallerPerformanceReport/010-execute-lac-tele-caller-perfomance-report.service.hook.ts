@@ -92,7 +92,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id = 18
                     -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
+                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(DATE(tele_asso.final_to_date), ' 23:59:59'), '${to_date}')
                     ) AS loan_amount_deposit,
 
                     -- Penalty Amount Deposit
@@ -101,7 +101,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id = 52
                     -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
+                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(DATE(tele_asso.final_to_date), ' 23:59:59'), '${to_date}')
                     ) AS penalty_amount_deposit,
 
                     -- Other Amount Deposit
@@ -110,7 +110,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id IN (66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
+                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(DATE(tele_asso.final_to_date), ' 23:59:59'), '${to_date}')
                     ) AS other_amount_deposit,
 
                     -- Total Amount
@@ -119,7 +119,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     WHERE tr.account_id = a.id 
                     AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87)
                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
-                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(tele_asso.final_to_date, ' 23:59:59'), '${to_date}')
+                    AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(DATE(tele_asso.final_to_date), ' 23:59:59'), '${to_date}')
                     ) AS total_amount,
 
                     -- Latest transaction_created_date where amount > 0

@@ -450,7 +450,25 @@ export const AccountActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    certificateHistory: {
+        name: 'certificateHistory',
+        mode: 'SingleRecord',
+        label: 'Certificate History',
+        icon: 'info',
+        iconColor: 'primary',
+        description: 'View details',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'View Details for Share Certificate  log',
+            message: '...',
+            okLabel: '',
+            cancelLabel: 'Cancel',
+        },
+        condition: {},
 
+        returnModel: false,
+    },
     details: {
         name: 'detail',
         loadBy: 'id',
