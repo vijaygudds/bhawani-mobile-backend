@@ -1,4 +1,6 @@
+import ShareCertificate from 'src/models/ShareCertificate';
 import { ActionDTO, ActionListDTO } from '../qnatk/src';
+import { Op } from 'sequelize';
 
 export const AccountActions: ActionListDTO = {
     create: {
@@ -236,6 +238,7 @@ export const AccountActions: ActionListDTO = {
         abstract: true,
         returnModel: false,
     },
+
     swapmature: {
         name: 'swapmature',
         label: 'Mature',
@@ -268,6 +271,29 @@ export const AccountActions: ActionListDTO = {
 
         condition: {
             // is_active: true,
+        },
+        abstract: true,
+        returnModel: false,
+    },
+    removeShareCertificate: {
+        name: 'removeShareCertificate',
+        label: 'Remove Share Certificate',
+        icon: 'delete',
+
+        description: 'Remove Existing Share Certificate Number ',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Remove Share Certificate?',
+            message: 'Are you sure you want to Perfom this Action Account?',
+            okLabel: 'Remove',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            account_type: 'SM',
+            // shareCertificateNo: { [Op.ne]: null },
         },
         abstract: true,
         returnModel: false,
