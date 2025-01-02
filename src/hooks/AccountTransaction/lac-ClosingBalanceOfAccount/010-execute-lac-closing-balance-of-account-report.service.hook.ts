@@ -22,8 +22,6 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
             const asOnDate =
                 new MyDate(previousData.fetchOptions['till_date']).toString() +
                 ' 23:59:59';
-            // const { account_type, ActiveStatus, MaturedStatus } =
-            //     previousData.fetchOptions;
             const account_type = previousData.fetchOptions['account_type'];
             const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             const MaturedStatus = previousData.fetchOptions['MaturedStatus'];
@@ -104,8 +102,8 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                     ELSE 'InActive'
                 END AS Active_Status,
                 COALESCE(
-                    COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
-                    COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
+                    COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+                    COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
                     0
                 ) AS closing_balance_of_account,
                 CASE 
@@ -134,7 +132,7 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 AND a.DefaultAC = false
                 ${accountConditions}
             HAVING
-                closing_balance_of_account <> 0
+                closing_balance_of_account <> 0    
             `;
 
         return this.sequelize.query(sql, {
@@ -166,8 +164,8 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
         const sql = `
             SELECT 
                 SUM(COALESCE(
-                    COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
-                    COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
+                    COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+                    COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
                     0
                 )) AS total_closing_balance_of_account
             FROM 

@@ -34,7 +34,8 @@ export class ListRunBalanceSheetSchemeGroup extends BaseHook {
                             ) AS totalDr,
                             SUM(
                                 COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)
-                            ) AS totalCr
+                            ) AS totalCr,
+                             ABS(SUM(COALESCE(tr.totalCr, 0)) + a.openingBalanceCr - SUM(COALESCE(tr.totalDr, 0)) + a.openingBalanceDr) AS finalBalance
                         FROM
                             accounts a
                         LEFT JOIN (
@@ -58,6 +59,8 @@ export class ListRunBalanceSheetSchemeGroup extends BaseHook {
                             AND bs.is_pandl = 0
                         GROUP BY
                             a.SchemeGroup
+                        HAVING
+                            finalBalance != 0   
                         ORDER BY
                             a.SchemeGroup;
 

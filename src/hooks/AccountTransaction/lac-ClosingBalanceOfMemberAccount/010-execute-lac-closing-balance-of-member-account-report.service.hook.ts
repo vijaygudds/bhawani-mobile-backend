@@ -126,13 +126,12 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
                 --     WHEN a.MaturedStatus = 1 THEN 'Matured'
                 --     ELSE 'UnMatured'
                 -- END AS maturity_status,
-                SUM(
-                    COALESCE(
-                        COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
-                        COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
-                        0
-                    )
-                )   AS closing_balance_of_account,
+                
+                COALESCE(
+                    COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+                    COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
+                    0
+                ) AS closing_balance_of_account, 
                 CASE 
                     WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
                     ELSE NULL
@@ -193,8 +192,8 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
         const sql = `
             SELECT 
                 SUM(COALESCE(
-                    COALESCE(a.OpeningBalanceCr + ts.total_credit, 0) -
-                    COALESCE(a.OpeningBalanceDr + ts.total_debit, 0),
+                    COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+                    COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
                     0
                 )) AS total_closing_balance_of_account
             FROM 

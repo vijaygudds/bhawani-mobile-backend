@@ -1728,4 +1728,12 @@ UPDATE `transaction_types` SET `name` = 'SHARE BUY BACK / TRANSFER' WHERE `trans
 
 
 ALTER TABLE `accounts` ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
+ALTER TABLE `accounts_pending` ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
+
+
+
+-- ye query aese account ko lati hai jinka kou bhi tr record nhi hai 
+
+SELECT a.* FROM accounts a WHERE NOT EXISTS ( SELECT 1 FROM transaction_row tr WHERE tr.account_id = a.id ) AND a.SchemeGroup = 'Share Capital' ORDER BY `a`.`OpeningBalanceCr` DESC
+
 

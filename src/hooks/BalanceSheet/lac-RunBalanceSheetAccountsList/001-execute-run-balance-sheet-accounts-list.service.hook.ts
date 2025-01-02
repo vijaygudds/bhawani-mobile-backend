@@ -56,24 +56,21 @@ export class ListRunBalanceSheetAccountsList extends BaseHook {
             accounts.ActiveStatus,
             accounts.openingBalanceCr as OpeningBalanceCr,
             accounts.openingBalanceDr as OpeningBalanceDr,
-            SUM(COALESCE(transaction_row.amountCr, 0)) AS totalAmountCr,
-            SUM(COALESCE(transaction_row.amountDr, 0)) AS totalAmountDr,
-            ABS(SUM(COALESCE(transaction_row.amountCr, 0)) + accounts.openingBalanceCr - SUM(COALESCE(transaction_row.amountDr, 0)) + accounts.openingBalanceDr) AS finalBalance
+            COALESCE(SUM(transaction_row.amountCr), 0) AS totalAmountCr,
+            COALESCE(SUM(transaction_row.amountDr), 0) AS totalAmountDr,
+            ABS(COALESCE(SUM(transaction_row.amountCr), 0) + accounts.openingBalanceCr - COALESCE(SUM(transaction_row.amountDr), 0) + accounts.openingBalanceDr) AS finalBalance
         FROM 
             accounts
         LEFT JOIN 
             transaction_row ON accounts.id = transaction_row.account_id
+            AND transaction_row.created_at <= '${toDate} 23:59:59'
         ${whereClause}
-        AND transaction_row.created_at <= '${toDate} 23:59:59'
-            -- AND accounts.branch_id = ${branchId}
         GROUP BY 
             accounts.id,
             accounts.AccountNumber,
-            accounts.ActiveStatus,
-            accounts.openingBalanceCr,
-            accounts.openingBalanceDr
+            accounts.ActiveStatus
         HAVING 
-            ABS(SUM(COALESCE(transaction_row.amountCr, 0)) + MAX(accounts.openingBalanceCr) - SUM(COALESCE(transaction_row.amountDr, 0)) + MAX(accounts.openingBalanceDr)) != 0    
+            ABS(COALESCE(SUM(transaction_row.amountCr), 0) + MAX(accounts.openingBalanceCr) - COALESCE(SUM(transaction_row.amountDr), 0) + MAX(accounts.openingBalanceDr)) != 0    
     `;
 
         // Query for counting total rows
@@ -83,22 +80,18 @@ export class ListRunBalanceSheetAccountsList extends BaseHook {
                 accounts.id,
                 accounts.openingBalanceCr,
                 accounts.openingBalanceDr,
-                SUM(COALESCE(transaction_row.amountCr, 0)) as total_cr,
-                SUM(COALESCE(transaction_row.amountDr, 0)) as total_dr
+                COALESCE(SUM(transaction_row.amountCr), 0) as total_cr,
+                COALESCE(SUM(transaction_row.amountDr), 0) as total_dr
             FROM 
                 accounts
             LEFT JOIN 
                 transaction_row ON accounts.id = transaction_row.account_id
+                AND transaction_row.created_at <= '${toDate} 23:59:59'
             ${whereClause}
-            AND transaction_row.created_at <= '${toDate} 23:59:59'
-            
-                -- AND accounts.branch_id = ${branchId}
             GROUP BY 
-                accounts.id,
-                accounts.openingBalanceCr,
-                accounts.openingBalanceDr
+                accounts.id
             HAVING 
-                ABS(SUM(COALESCE(transaction_row.amountCr, 0)) + openingBalanceCr - SUM(COALESCE(transaction_row.amountDr, 0)) + openingBalanceDr) != 0
+                ABS(COALESCE(SUM(transaction_row.amountCr), 0) + openingBalanceCr - COALESCE(SUM(transaction_row.amountDr), 0) + openingBalanceDr) != 0
         )
         SELECT COUNT(*) as totalCount FROM filtered_accounts;
     `;
