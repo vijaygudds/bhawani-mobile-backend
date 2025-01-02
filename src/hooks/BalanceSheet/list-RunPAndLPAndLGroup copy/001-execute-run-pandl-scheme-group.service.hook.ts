@@ -1,0 +1,71 @@
+import { Injectable } from '@nestjs/common';
+import { BaseHook } from '../../../qnatk/src/hooks/base-hook';
+import { ILACExecute } from '../../../qnatk/src';
+import { UserDTO } from '../../../dto/user-token.dto';
+import { Sequelize } from 'sequelize-typescript';
+import { QueryTypes } from 'sequelize';
+
+@Injectable()
+export class ListRunProfitLossSchemeGroup extends BaseHook {
+    constructor(private sequelize: Sequelize) {
+        super();
+    }
+
+    async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
+        const branch_id = (previousData.fetchOptions.where as any).branch_id;
+        const balanceSheetId = (previousData.fetchOptions.where as any)
+            .balance_sheet_id;
+        const fromDate = (previousData.fetchOptions.where as any).from_date;
+        const toDate = (previousData.fetchOptions.where as any).to_date;
+
+        const a_branchCondition = branch_id
+            ? `a.branch_id = ${branch_id} AND `
+            : '';
+
+        const tr_branchCondition = branch_id
+            ? `AND tr.branch_id = ${branch_id} `
+            : '';
+
+        const sqlForSchemeGroup: string = `
+            SELECT
+                a.PAndLGroup,
+                SUM(COALESCE(tr.totalDr, 0)) AS totalDr,
+                SUM(COALESCE(tr.totalCr, 0)) AS totalCr
+            FROM
+                accounts a
+            LEFT JOIN (
+                SELECT
+                    tr.account_id,
+                    SUM(tr.amountDr) AS totalDr,
+                    SUM(tr.amountCr) AS totalCr
+                FROM
+                    transaction_row tr
+                WHERE
+                    tr.created_at >= '${fromDate}'
+                    AND tr.created_at <= '${toDate} 23:59:59'
+                    ${tr_branchCondition}
+                    AND tr.balance_sheet_id = ${balanceSheetId}
+                GROUP BY
+                    tr.account_id
+            ) tr ON a.id = tr.account_id
+            JOIN balance_sheet bs ON JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.balance_sheet_id')) = bs.id
+            WHERE
+                ${a_branchCondition}
+                a.scheme_json->>'$.balance_sheet_id' = ${balanceSheetId}
+                AND bs.is_pandl = 1
+            GROUP BY
+                a.PAndLGroup
+            ORDER BY
+                a.PAndLGroup;
+        `;
+
+        const SchemeGroupResult = await this.sequelize.query(
+            sqlForSchemeGroup,
+            {
+                type: QueryTypes.SELECT,
+            },
+        );
+
+        return SchemeGroupResult;
+    }
+}
