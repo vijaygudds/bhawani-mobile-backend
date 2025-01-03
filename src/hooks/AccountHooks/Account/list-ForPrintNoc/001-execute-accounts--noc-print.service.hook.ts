@@ -134,9 +134,16 @@ export class AccountForPrintNOC extends BaseHook {
                     ],
                 },
             ],
+            // where: {
+            //     AccountNumber: { [Op.in]: AccountNumbers }, // Use the array of account numbers here
+            //     ActiveStatus: false,
+            // },
             where: {
-                AccountNumber: { [Op.in]: AccountNumbers }, // Use the array of account numbers here
-                ActiveStatus: false,
+                AccountNumber: { [Op.in]: AccountNumbers }, // AccountNumber condition
+                [Op.or]: [
+                    { is_bike_auctioned: true }, // If bike is auctioned, ignore ActiveStatus
+                    { ActiveStatus: false }, // Otherwise, check ActiveStatus
+                ],
             },
         });
 
