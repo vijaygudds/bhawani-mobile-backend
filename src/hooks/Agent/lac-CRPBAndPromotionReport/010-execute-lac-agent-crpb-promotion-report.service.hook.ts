@@ -149,6 +149,7 @@ export class LACAgentCRPBAndPromotionReport extends BaseHook {
             ${agentCondition}
             ${branchCondition}
             GROUP BY ag.id
+            HAVING self_crpb > 0
            -- HAVING self_crpb >= '${minSelfBusiness}' AND total_group_crpb >= '${minTeamBusiness}'
            -- ${havingCondition}
         `;
