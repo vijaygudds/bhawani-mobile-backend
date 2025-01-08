@@ -50,7 +50,7 @@ export class ExecuteGstR1ReportLac extends BaseHook {
                     'Penal Interest Received On Loan',
                     'BANK INTEREST RECEIVED','MISCELLANEOUS income',
                     'Interest Received on CC','Interest Received On Loan',
-                    'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED',
+                    'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED','Time Over Interest On Loan','Time Over Charge On Loan',
                     'GRATUITY INTEREST RECEIVED','INTEREST RECEIVED ON INCOME TAX REFUND')
                     AND bs.is_pandl = 1
                     GROUP BY a.PAndLGroup
@@ -70,7 +70,7 @@ export class ExecuteGstR1ReportLac extends BaseHook {
                     'Penal Interest Received On Loan',
                     'BANK INTEREST RECEIVED','MISCELLANEOUS income',
                     'Interest Received on CC','Interest Received On Loan',
-                    'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED',
+                    'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED','Time Over Interest On Loan','Time Over Charge On Loan',
                     'GRATUITY INTEREST RECEIVED','INTEREST RECEIVED ON INCOME TAX REFUND')
                     AND bs.is_pandl = 1
             `;

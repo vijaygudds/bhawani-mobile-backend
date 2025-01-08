@@ -161,4 +161,8 @@ export default class NocLog extends Model {
     noc_hold_due_to: string;
     @Column
     is_return_received: boolean;
+    @Column({
+        type: DataTypes.DATE,
+    })
+    return_received_at: Date;
 }

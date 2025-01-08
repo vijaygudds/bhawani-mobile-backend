@@ -18,6 +18,8 @@ export class ExecuteNOCReturnReceiveHook extends BaseHook {
         previousData.modelInstance.return_received_narration =
             previousData.data.return_received_narration;
         previousData.modelInstance.return_received_by_id = previousData.user.id;
+        previousData.modelInstance.return_received_at =
+            previousData.data.return_received_at;
 
         await previousData.modelInstance.save({ transaction });
         return previousData;

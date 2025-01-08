@@ -1737,3 +1737,17 @@ ALTER TABLE `accounts_pending` ADD `shareCertificateNo` INT NULL AFTER `locking_
 SELECT a.* FROM accounts a WHERE NOT EXISTS ( SELECT 1 FROM transaction_row tr WHERE tr.account_id = a.id ) AND a.SchemeGroup = 'Share Capital' ORDER BY `a`.`OpeningBalanceCr` DESC
 
 
+ALTER TABLE `noclog` ADD `return_received_at` DATETIME NULL AFTER `is_return_received`;
+
+/* ye bahut kam ka hai  */
+-- // modelOptions['where']['return_received_at'] = {
+--         //   // $lte: '$dispatch_at$',
+--         //   $lte: { col: 'dispatch_at' },
+--         // };
+
+-- SELECT t.id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transactions t WHERE t.id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' AND t.is_sale_invoice = 1;
+-- 
+-- WITH CTE AS ( SELECT t.id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transactions t WHERE t.id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' AND t.is_sale_invoice = 1 ) UPDATE transactions t JOIN CTE ON t.id = CTE.id SET t.invoice_no = 3196 + CTE.row_num;
+-- SELECT t.id,t.transaction_id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transaction_gst_inward t WHERE t.transaction_id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59';
+-- 
+-- WITH CTE AS ( SELECT t.id,t.transaction_id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transaction_gst_inward t WHERE t.transaction_id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' ) UPDATE transaction_gst_inward t JOIN CTE ON t.id = CTE.id SET t.invoice_no = 3196 + CTE.row_num;
