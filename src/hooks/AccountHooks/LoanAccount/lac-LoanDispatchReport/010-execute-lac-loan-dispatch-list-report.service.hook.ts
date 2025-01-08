@@ -36,6 +36,7 @@ export class LACLoanDispatchReport extends BaseHook {
     ): Promise<any> {
         try {
             const dealer_id = previousData.fetchOptions['dealer_id'];
+            const branch_id = previousData.fetchOptions['branch_id'];
             const from_date = `${previousData.fetchOptions['from_date']}`;
             const to_date = `${previousData.fetchOptions['to_date']} 23:59:59`;
             const account_type = previousData.fetchOptions['account_type'];
@@ -82,6 +83,9 @@ export class LACLoanDispatchReport extends BaseHook {
 
             if (dealer_id) {
                 conditions.push(`a.dealer_id = '${dealer_id}'`);
+            }
+            if (branch_id) {
+                conditions.push(`a.branch_id = '${branch_id}'`);
             }
 
             if (filedType && filedType.length > 0) {

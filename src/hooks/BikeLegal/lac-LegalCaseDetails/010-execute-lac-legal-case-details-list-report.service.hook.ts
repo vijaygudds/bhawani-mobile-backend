@@ -240,7 +240,9 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     a.notice_sent_after_cheque_returned_on,
                     a.legal_case_finalised_on,
                     a.legal_case_not_submitted_reason,
-                    lc.remarks AS legal_case_remark
+                    lc.remarks AS legal_case_remark,
+                    lc.amount AS legal_case_amount,
+                    a.legal_process_given_date
                     
                     ${documentFields}
                 FROM 

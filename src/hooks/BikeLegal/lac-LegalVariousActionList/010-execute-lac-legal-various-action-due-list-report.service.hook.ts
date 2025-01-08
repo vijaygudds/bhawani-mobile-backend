@@ -77,7 +77,7 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                 case 'Cheque Action Pending (Cheque Presented)':
                     conditions.push(
                         `a.ActiveStatus = true  
-                         AND a.is_final_recovery_notice_sent = true 
+                        -- AND a.is_final_recovery_notice_sent = true 
                          AND a.is_cheque_presented_in_bank = true 
                          AND a.is_cheque_returned = false 
                          AND a.is_legal_case_finalised = false
@@ -90,7 +90,7 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                 case 'Cheque Return Notice Due':
                     conditions.push(
                         `a.ActiveStatus = true  
-                         AND a.is_final_recovery_notice_sent = true 
+                        -- AND a.is_final_recovery_notice_sent = true 
                          AND a.is_cheque_presented_in_bank = true 
                          AND a.is_cheque_returned = true 
                          AND a.is_notice_sent_after_cheque_returned = false 
@@ -102,7 +102,7 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                 case 'Legal Case Submit Due':
                     conditions.push(
                         `a.ActiveStatus = true  
-                         AND a.is_final_recovery_notice_sent = true 
+                       --  AND a.is_final_recovery_notice_sent = true 
                          AND a.is_cheque_presented_in_bank = true 
                          AND a.is_cheque_returned = true 
                          AND a.is_notice_sent_after_cheque_returned = true 
