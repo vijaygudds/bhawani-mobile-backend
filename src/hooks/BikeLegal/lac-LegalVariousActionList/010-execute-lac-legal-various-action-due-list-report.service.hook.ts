@@ -156,20 +156,21 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
                     a.Amount AS loan_amount,
                     (SELECT COUNT(*) FROM premiums WHERE account_id = a.id) AS no_of_emi,
                     (SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) AS emi_amount,
-                    (SELECT Count(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_count,
-                    (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_amount,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) AS due_penalty,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 0) AS other_charges,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id ), 0) AS total_cr,
-                    (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_count,
-                    (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_amount,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS received_penalty,
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS other_received,
-                    (COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS remaining_penalty,
-                    COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
-                    COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS other_charge_due,
-                    ((SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) + COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0)) AS total_due,
+                    COALESCE(a.CurrentBalanceDr - a.CurrentBalanceCr, 0) AS CurrentBalance,
+                    -- (SELECT Count(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_count,
+                    -- (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') AS due_premium_amount,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) AS due_penalty,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id IN (${otherChanges})), 0) AS other_charges,
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id ), 0) AS total_cr,
+                    -- (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_count,
+                    -- (SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') AS paid_premium_amount,
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0) AS received_penalty,
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS other_received,
+                    -- (COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) - 
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS remaining_penalty,
+                    -- COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
+                    -- COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS other_charge_due,
+                    -- ((SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) + COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0)) AS total_due,
                     a.final_recovery_notice_sent_on,
                     a.created_at
                     ${documentFields}
@@ -193,18 +194,19 @@ export class LACLegalVariousActionTypeDueListReport extends BaseHook {
             });
 
             const sumSql = `
-                    SELECT 
-                        SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount,
-                        SUM(COALESCE(CAST(due_premium_amount AS DECIMAL(15,2)), 0)) AS total_emi_due_amount,
-                        SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
-                        SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
-                        SUM(COALESCE(CAST(total_cr AS DECIMAL(15,2)), 0)) AS total_cr_sum,
-                        SUM(COALESCE(CAST(paid_premium_amount AS DECIMAL(15,2)), 0)) AS total_paid_premium_amount,
-                        SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
-                        SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
-                        SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
-                        SUM(COALESCE(CAST(other_charge_due AS DECIMAL(15,2)), 0)) AS total_other_charge_due,
-                        SUM(COALESCE(CAST(total_due AS DECIMAL(15,2)), 0)) AS total_due_sum
+                    SELECT
+                        SUM(COALESCE(CAST(CurrentBalance AS DECIMAL(15,2)), 0)) AS total_CurrentBalance
+                        -- SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount,
+                        -- SUM(COALESCE(CAST(due_premium_amount AS DECIMAL(15,2)), 0)) AS total_emi_due_amount,
+                        -- SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
+                        -- SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
+                        -- SUM(COALESCE(CAST(total_cr AS DECIMAL(15,2)), 0)) AS total_cr_sum,
+                        -- SUM(COALESCE(CAST(paid_premium_amount AS DECIMAL(15,2)), 0)) AS total_paid_premium_amount,
+                        -- SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
+                        -- SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
+                        -- SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
+                        -- SUM(COALESCE(CAST(other_charge_due AS DECIMAL(15,2)), 0)) AS total_other_charge_due,
+                        -- SUM(COALESCE(CAST(total_due AS DECIMAL(15,2)), 0)) AS total_due_sum
                     FROM (
                         ${sql}
                     ) AS subquery
