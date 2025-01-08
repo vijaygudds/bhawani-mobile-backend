@@ -221,10 +221,12 @@ export class LACStockItemsQtyCalculate extends BaseHook {
             LEFT JOIN 
                 stocknew_transactiontemplate tt ON st.transaction_template_type_id = tt.id
             WHERE 1=1
+            
         `;
 
         dynamicSql += this.appendWhereClause(filters);
         dynamicSql += ` GROUP BY item.id, category.id`;
+        dynamicSql += ` HAVING net_stock > 0`;
         dynamicSql += this.appendOrderByClause(sortBy, sortByDescending);
         dynamicSql += this.appendLimitOffsetClause(filters);
 
