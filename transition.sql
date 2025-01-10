@@ -1749,5 +1749,11 @@ ALTER TABLE `noclog` ADD `return_received_at` DATETIME NULL AFTER `is_return_rec
 -- 
 -- WITH CTE AS ( SELECT t.id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transactions t WHERE t.id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' AND t.is_sale_invoice = 1 ) UPDATE transactions t JOIN CTE ON t.id = CTE.id SET t.invoice_no = 3196 + CTE.row_num;
 -- SELECT t.id,t.transaction_id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transaction_gst_inward t WHERE t.transaction_id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59';
--- 
--- WITH CTE AS ( SELECT t.id,t.transaction_id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transaction_gst_inward t WHERE t.transaction_id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' ) UPDATE transaction_gst_inward t JOIN CTE ON t.id = CTE.id SET t.invoice_no = 3196 + CTE.row_num;
+
+
+-- SELECT * FROM transaction_gst_inward WHERE status = 'Sale' AND created_at BETWEEN '2024-12-01' AND '2025-01-01 23:59:59' AND id > 1847;
+-- UPDATE transaction_gst_inward SET invoice_no = invoice_no + 1 WHERE status = 'Sale' AND created_at BETWEEN '2024-12-01' AND '2025-01-10 23:59:59' AND id > 1847;
+
+
+-- SELECT a.AccountNumber,a.created_at, a.ActiveStatus, a.MaturedStatus, a.maturity_date, p.DueDate AS LastDueDate FROM accounts a JOIN ( SELECT p.account_id, MAX(p.DueDate) AS MaxDueDate FROM premiums p GROUP BY p.account_id ) p_max ON a.id = p_max.account_id JOIN premiums p ON p.account_id = p_max.account_id AND p.DueDate = p_max.MaxDueDate WHERE a.ActiveStatus = 1 AND a.MaturedStatus = 0 AND p.DueDate = a.maturity_date;
+-- UPDATE accounts a JOIN ( SELECT p.account_id, MAX(p.DueDate) AS MaxDueDate FROM premiums p GROUP BY p.account_id ) p_max ON a.id = p_max.account_id JOIN premiums p ON p.account_id = p_max.account_id AND p.DueDate = p_max.MaxDueDate SET a.maturity_date = DATE_ADD(a.maturity_date, INTERVAL 1 DAY) WHERE a.ActiveStatus = 1 AND a.MaturedStatus = 0 AND a.account_type = 'DDS' AND p.DueDate = a.maturity_date;

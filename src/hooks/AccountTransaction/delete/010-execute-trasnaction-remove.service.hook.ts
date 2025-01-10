@@ -8,6 +8,7 @@ import { AccountTransactionRequest } from 'src/models/AccountTransactionRequest'
 import { AccountTransaction } from 'src/models/AccountTransaction';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import AgentTDS from 'src/models/AgentTDS';
+import { GSTInward } from 'src/models/GSTInward';
 
 @Injectable()
 export class BeforeTransactionRemoveCheckData extends BaseHook {
@@ -22,6 +23,8 @@ export class BeforeTransactionRemoveCheckData extends BaseHook {
         private rowModel: typeof AccountTransactionRow,
         @InjectModel(AgentTDS)
         private tdsModel: typeof AgentTDS,
+        @InjectModel(GSTInward)
+        private gstModel: typeof GSTInward,
         private memberService: MemberService,
     ) {
         super();
@@ -37,6 +40,13 @@ export class BeforeTransactionRemoveCheckData extends BaseHook {
 
         if (deletedRowsData && deletedRowsData.length > 0) {
             for (const relatedRowTrn of deletedRowsData) {
+                const gstEntry = await this.gstModel.findOne({
+                    where: { transaction_id: relatedRowTrn.transaction_id },
+                    transaction,
+                });
+                if (gstEntry) {
+                    await gstEntry.destroy({ transaction });
+                }
                 const deletedTransaction = await this.transactionModel.findOne({
                     where: { id: relatedRowTrn.transaction_id },
                     transaction,

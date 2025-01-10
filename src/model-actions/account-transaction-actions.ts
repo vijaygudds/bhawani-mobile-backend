@@ -116,6 +116,27 @@ export const AccountTransactionActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    updateInvoiceNo: {
+        name: 'updateInvoiceNo',
+        label: 'Update Invoice No',
+        icon: 'unpublished',
+        description:
+            'Update Invoice No with also Update related gst inward invoice  ?',
+        mode: 'MultiRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'confirmation',
+            title: 'Update Invoice No?',
+            message: 'Are you sure you want to Update Invoices No?',
+            okLabel: 'Deactivate',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            is_sale_invoice: true,
+        },
+        returnModel: false,
+    },
     amountedit: {
         name: 'amountedit',
         label: 'Edit Amount',
