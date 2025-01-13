@@ -1757,3 +1757,82 @@ ALTER TABLE `noclog` ADD `return_received_at` DATETIME NULL AFTER `is_return_rec
 
 -- SELECT a.AccountNumber,a.created_at, a.ActiveStatus, a.MaturedStatus, a.maturity_date, p.DueDate AS LastDueDate FROM accounts a JOIN ( SELECT p.account_id, MAX(p.DueDate) AS MaxDueDate FROM premiums p GROUP BY p.account_id ) p_max ON a.id = p_max.account_id JOIN premiums p ON p.account_id = p_max.account_id AND p.DueDate = p_max.MaxDueDate WHERE a.ActiveStatus = 1 AND a.MaturedStatus = 0 AND p.DueDate = a.maturity_date;
 -- UPDATE accounts a JOIN ( SELECT p.account_id, MAX(p.DueDate) AS MaxDueDate FROM premiums p GROUP BY p.account_id ) p_max ON a.id = p_max.account_id JOIN premiums p ON p.account_id = p_max.account_id AND p.DueDate = p_max.MaxDueDate SET a.maturity_date = DATE_ADD(a.maturity_date, INTERVAL 1 DAY) WHERE a.ActiveStatus = 1 AND a.MaturedStatus = 0 AND a.account_type = 'DDS' AND p.DueDate = a.maturity_date;
+
+
+-- ye query sm ke balance or share ki rows ke according difference rows lati hai 
+/* SELECT 
+    s.current_member_id, 
+    a.member_id, 
+    a.AccountNumber, 
+    ROUND((a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100) AS SmBalance, 
+    COUNT(*) AS RowCount 
+FROM 
+    accounts a 
+INNER JOIN 
+    share s 
+ON 
+    s.current_member_id = a.member_id 
+WHERE 
+    a.account_type = 'SM' 
+GROUP BY 
+    s.current_member_id, a.member_id, a.AccountNumber 
+HAVING 
+    ROUND(SUM(a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100) <> 0 
+    AND 
+    COUNT(*) <> ROUND(SUM(a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100); */
+
+
+/* Manully Update share certificate with share tables insert rows */
+/* -- Start a transaction
+START TRANSACTION;
+
+-- Get the next name value for the share_certificate table
+SET @next_name = (SELECT COALESCE(MAX(name), 0) + 1 FROM share_certificate);
+
+-- Insert a new record into the share_certificate table
+INSERT INTO share_certificate (current_member_id, name, status, created_at, submitted_at, ActiveStatus)
+VALUES (
+    64912, 
+    @next_name, 
+    'Issued', 
+    NOW(), 
+    NOW(), 
+    1
+);
+
+-- Get the id of the newly created share_certificate record
+SET @new_share_certificate_id = LAST_INSERT_ID();
+
+-- Determine the next no value for the share table
+SET @next_no = (SELECT COALESCE(MAX(no), 0) + 1 FROM share);
+
+-- Insert multiple rows into the share table
+INSERT INTO share (current_member_id, share_certificate_id, no, status, created_at, buyback_locking_months, transfer_locking_months, ActiveStatus)
+VALUES 
+    (64912, @new_share_certificate_id, @next_no, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 1, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 2, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 3, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 4, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 5, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 6, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 7, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 8, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 9, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 10, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 11, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 12, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 13, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 14, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 15, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 16, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 17, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 18, 'Issued', NOW(), 36, 36, 1),
+    (64912, @new_share_certificate_id, @next_no + 19, 'Issued', NOW(), 36, 36, 1);
+
+-- If everything is successful, commit the transaction
+COMMIT;
+
+-- Rollback in case of an error
+ROLLBACK;
+ */    

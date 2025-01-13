@@ -10,6 +10,7 @@ import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
 import { SPACE, TRA_SAVING_ACCOUNT_AMOUNT_WITHDRAWAL } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { AccountWithdrawlDataDTO } from '../../account-withdrawl.dto';
+import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 
 @Injectable()
 export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends BaseHook {
@@ -19,6 +20,7 @@ export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends Bas
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
     }
@@ -74,6 +76,23 @@ export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends Bas
             previousData.data.credit_account.AccountNumber,
             previousData.data.Amount,
         );
+        if (previousData.data.credit_account.account_type === 'SM') {
+            console.log('SMAccount member', previousData.modelInstance);
+            const shareInfo = {
+                deposit_in_account: {
+                    member: { id: previousData.data.credit_account.member.id },
+                },
+                Amount: previousData.data.Amount,
+                status: 'Issued',
+                ActiveStatus: true,
+            };
+            await this.qnatkControllerService.addNew<UserDTO>(
+                'Share',
+                shareInfo,
+                previousData.user,
+                transaction,
+            );
+        }
 
         await trans.execute();
         await previousData.modelInstance.reload({ transaction });

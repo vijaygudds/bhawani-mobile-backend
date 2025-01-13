@@ -19,6 +19,7 @@ import Scheme from 'src/models/Scheme';
 import { InjectModel } from '@nestjs/sequelize';
 import Account from 'src/models/Account';
 import Branch from 'src/models/Branch';
+import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 
 @Injectable()
 export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook {
@@ -31,6 +32,7 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
         private transactionService: TransactionService,
         private sequelize: Sequelize,
         private accountService: AccountService,
+        private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
     }
@@ -188,6 +190,20 @@ export class CreateDefaultTransactionPendingLoanAccountOnCreate extends BaseHook
                     },
                     limit: 1,
                 });
+                const shareInfo = {
+                    deposit_in_account: {
+                        member: { id: previousData.modelInstance.member_id },
+                    },
+                    Amount: insuranceAmount,
+                    status: 'Issued',
+                    ActiveStatus: true,
+                };
+                await this.qnatkControllerService.addNew<UserDTO>(
+                    'Share',
+                    shareInfo,
+                    previousData.user,
+                    transaction,
+                );
             }
 
             // console.log('accountCredit', accountCredit);
