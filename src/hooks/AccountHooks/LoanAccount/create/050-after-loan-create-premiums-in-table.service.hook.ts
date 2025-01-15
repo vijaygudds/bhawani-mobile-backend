@@ -100,8 +100,13 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
             NumberOfPremiums,
             previousData.data.Amount,
             ReducingOrFlatRate,
+            previousData.modelInstance.account_type,
         );
-
+        console.log(
+            'model instancne =>',
+            previousData.modelInstance.account_type,
+        );
+        // throw new Error('loan sl case check ');
         console.log('emiStartDate =>', emiStartDate);
         console.log('DUEDATE =>', emiStartDate.toString());
         // Create premiums based on the premium mode
@@ -135,6 +140,7 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
         NumberOfPremiums: number,
         Amount: number,
         ReducingOrFlatRate: string,
+        accountType: string,
     ): number {
         let emi: number;
         if (ReducingOrFlatRate === REDUCING_RATE) {
@@ -148,12 +154,17 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
         } else {
             // For flat rate of interest
             let premiumsToCountForInterestInEmp = NumberOfPremiums + 1;
-            if (ReducingOrFlatRate === 'Loan Against Deposit')
+            console.log('no Sl Account', premiumsToCountForInterestInEmp);
+            console.log('ReducingOrFlatRate', ReducingOrFlatRate);
+            if (accountType === 'Loan Against Deposit') {
                 premiumsToCountForInterestInEmp = NumberOfPremiums;
+                console.log('Sl Account', premiumsToCountForInterestInEmp);
+            }
             emi =
                 ((Amount * rates * premiumsToCountForInterestInEmp) / 1200 +
                     Amount) /
                 NumberOfPremiums;
+            console.log('EMI Created', emi);
         }
         return Math.round(emi);
     }
