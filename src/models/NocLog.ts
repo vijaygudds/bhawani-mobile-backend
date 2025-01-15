@@ -4,13 +4,80 @@ import {
     ForeignKey,
     HasMany,
     Model,
+    Scopes,
     Table,
 } from 'sequelize-typescript';
-import { DataTypes } from 'sequelize';
+import { DataTypes, literal, Op } from 'sequelize';
 import Account from './Account';
 import Branch from './Branch';
 import Staff from './Staff';
+@Scopes(() => ({
+    nocNotMadeDueTo: {
+        where: {
+            is_noc_not_made: true,
+            is_dispatch_to_customer: false,
+        },
+    },
+    nocHoldDueTo: {
+        where: {
+            is_noc_hold: true,
+            is_dispatch_to_customer: false,
+        },
+    },
+    nocLyingInBranch: {
+        where: {
+            is_dispatch_to_customer: false,
+            is_return: false,
+            received_by_id: {
+                [Op.ne]: null,
+            },
+        },
+    },
+    nocDispatched: {
+        where: {
+            is_dispatch_to_customer: true,
+        },
+    },
+    nocReturnByBranch: {
+        where: {
+            is_return: true,
+        },
+    },
+    // nocReturnReceivedByHO: {
+    //     where: literal(`
+    //         is_return_received = true AND
+    //         (return_received_at IS NULL OR
+    //          return_received_at <= (
+    //            SELECT MIN(send_at)
+    //            FROM noclog AS other_noc
+    //            WHERE other_noc.accounts_id = NocLog.accounts_id
+    //            AND other_noc.id != NocLog.id
+    //          )
+    //         )
+    //     `),
+    // },
 
+    nocReturnReceivedByHO: {
+        where: literal(`
+            is_return_received = true
+            AND (
+                /* Include rows where return_received_at is NULL */
+                return_received_at IS NULL
+                OR (
+                    /* Include rows where no subsequent send_at exists */
+                    return_received_at IS NOT NULL
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM noclog AS other_noc
+                        WHERE other_noc.accounts_id = NocLog.accounts_id
+                          AND other_noc.id != NocLog.id
+                          AND other_noc.send_at > NocLog.return_received_at
+                    )
+                )
+            )
+        `),
+    },
+}))
 @Table({
     tableName: 'noclog',
     timestamps: false,
