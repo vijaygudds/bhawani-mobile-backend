@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import {
-    BeforeHookParams,
-    BeforeHookParamsWithFiles,
-} from 'src/qnatk/src/dto/Hooks.dto';
+import { BeforeHookParams } from 'src/qnatk/src/dto/Hooks.dto';
 import { AccountService } from '../../../../account/account.service';
 import { Transaction, where } from 'sequelize';
 import { ValidationException } from '../../../../qnatk/src/Exceptions/ValidationException';
@@ -17,6 +14,7 @@ import Account from 'src/models/Account';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import { TransactionService } from 'src/transaction/transaction.service';
 import { Op } from 'sequelize';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
@@ -36,7 +34,7 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
         previousData: BeforeHookParams<any, UserDTO>,
         transaction: Transaction,
     ): Promise<BeforeHookParams<any, UserDTO>> {
-        console.log('Before Pending Check SL', previousData.data);
+        console.log('Before Pending Check SL', previousData.data.scheme_json);
         if (previousData.data.account_type === 'Loan Against Deposit') {
             const LoanFromAmount: number = await this.rowModel.sum('amountCr', {
                 where: {
@@ -46,7 +44,10 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
                 },
                 transaction,
             });
-
+            const loanAgainstModel = await this.accountModel.findOne({
+                where: { id: previousData.data.LoanAgainstAccount_id },
+                transaction,
+            });
             const prevousLoanAccount = await this.accountModel.findAll({
                 attributes: [
                     'id',
@@ -69,8 +70,33 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
                 console.log('prevousLoanAccount', loan.id);
                 takenLoanAmount += loan.Amount;
             }
-            const schemeLoanPercentage =
-                previousData.data.scheme_json.percent_loan_on_deposit;
+            const schemeLoanPercentage = Number(
+                loanAgainstModel?.scheme_json.percent_loan_on_deposit,
+            );
+            const CheckMonthForAvailabilityForLoan = Number(
+                loanAgainstModel.scheme_json.no_loan_on_deposit_till,
+            );
+            const accountOpeningDate = loanAgainstModel.created_at;
+            const workingDate = previousData.user.workingDate.toString();
+
+            // Convert to MyDate instances
+            const accountOpeningMyDate = new MyDate(accountOpeningDate);
+            const workingDateMyDate = new MyDate(workingDate);
+
+            // Calculate the difference in months
+            const diffInMonths = workingDateMyDate.monthsDifference(
+                accountOpeningMyDate.getDate(),
+            );
+
+            console.log('Difference in months:', diffInMonths);
+
+            console.log('schemeLoanPercentage', schemeLoanPercentage);
+            console.log('account created_at', accountOpeningDate);
+            console.log(
+                'afterLoanIsAvailable',
+                CheckMonthForAvailabilityForLoan,
+            );
+
             const availableLoanAmountAccordingScheme =
                 (schemeLoanPercentage / 100) * LoanFromAmount;
 
@@ -84,6 +110,14 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
                 availableLoanAmountAccordingScheme,
             );
             console.log('availableLoanAmount  == ', availableLoanAmount);
+            // Compare with the allowed loan period
+            if (diffInMonths < CheckMonthForAvailabilityForLoan) {
+                throw new ValidationException({
+                    Amount: [
+                        `Loan cannot be processed. Loan is not available until ${CheckMonthForAvailabilityForLoan} months from account opening.`,
+                    ],
+                });
+            }
             if (previousData.data.Amount > availableLoanAmount) {
                 throw new ValidationException({
                     Amount: [

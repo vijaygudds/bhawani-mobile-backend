@@ -37,7 +37,6 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
         transaction: Transaction,
     ): Promise<any> {
         console.log('previousData ===  ', previousData.data);
-        throw new Error('sdfsdlfjflfjdlfj');
         previousData.data = await this._validateData(
             previousData.data,
             PreMatureAccountDataDTO,
@@ -59,6 +58,7 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
         //     0,
         //     transaction,
         // );
+        throw new Error('sdfsdlfjflfjdlfj');
         return previousData;
     }
 }
