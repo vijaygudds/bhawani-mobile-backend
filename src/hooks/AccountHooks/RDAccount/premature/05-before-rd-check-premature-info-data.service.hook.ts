@@ -42,18 +42,18 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
             transaction,
         );
         console.log('pre_info  ===', pre_info);
-        throw new Error('sdfsdlfjflfjdlfj');
 
-        // await this.accountService.preMature(
-        //     previousData.user.workingDate.toString(),
-        //     false,
-        //     previousData.modelInstance,
-        //     previousData,
-        //     false,
-        //     TRA_INTEREST_POSTING_IN_RECURRING,
-        //     0,
-        //     transaction,
-        // );
+        await this.accountService.preMature(
+            previousData.user.workingDate.getDate(),
+            false,
+            previousData.modelInstance,
+            previousData,
+            false,
+            TRA_INTEREST_POSTING_IN_RECURRING,
+            0,
+            transaction,
+        );
+        throw new Error('sdfsdlfjflfjdlfj');
         return previousData;
     }
 }

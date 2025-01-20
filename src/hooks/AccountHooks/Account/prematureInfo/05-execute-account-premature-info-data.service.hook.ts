@@ -36,29 +36,30 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<any> {
-        console.log('previousData ===  ', previousData.data);
-        previousData.data = await this._validateData(
-            previousData.data,
-            PreMatureAccountDataDTO,
-        );
-        const pre_info = await this.accountService.preMatureInfo(
-            previousData.modelInstance,
-            previousData.user,
-            transaction,
-        );
-        console.log('pre_info  ===', pre_info);
-
-        // await this.accountService.preMature(
-        //     previousData.user.workingDate.toString(),
-        //     false,
+        // console.log('previousData ===  ', previousData.modelInstance);
+        // previousData.data = await this._validateData(
+        //     previousData.data,
+        //     PreMatureAccountDataDTO,
+        // );
+        // const pre_info = await this.accountService.preMatureInfo(
         //     previousData.modelInstance,
-        //     previousData,
-        //     false,
-        //     TRA_INTEREST_POSTING_IN_RECURRING,
-        //     0,
+        //     previousData.user,
         //     transaction,
         // );
-        throw new Error('sdfsdlfjflfjdlfj');
-        return previousData;
+        // console.log('pre_info  ===', pre_info);
+        // const currentDate = new MyDate();
+        const pre_info = await this.accountService.preMature(
+            previousData.user.workingDate.getDate(),
+            false,
+            previousData.modelInstance,
+            previousData,
+            false,
+            TRA_INTEREST_POSTING_IN_RECURRING,
+            0,
+            transaction,
+        );
+        // console.log('preMature  ===', preMature);
+        // throw new Error('sdfsdlfjflfjdlfj');
+        return pre_info;
     }
 }

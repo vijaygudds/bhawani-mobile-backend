@@ -202,6 +202,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 SELECT 
                     a.AccountNumber,
                     lc.name AS legal_case_no,
+                    lc.court AS court_name,
                     m.name AS member_name,
                     m.cast,
                     m.FatherName,
@@ -227,6 +228,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
                     COALESCE(ps.paid_premium_amount, 0) AS paid_premium_amount,
                     (a.CurrentBalanceDr - a.CurrentBalanceCr) As current_balance,
+                    a.CurrentBalanceCr as total_credit,
                     a.created_at,
                     (SELECT
                         CASE 
