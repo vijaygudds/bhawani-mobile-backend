@@ -22,13 +22,15 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
         transaction: Transaction,
     ): Promise<any> {
         try {
+            const fromDate = previousData.fetchOptions['from_date'];
+            const toDate = previousData.fetchOptions['to_date'];
             const court = previousData.fetchOptions['court'];
             const advocate = previousData.fetchOptions['advocate'];
             const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             const account_id = previousData.fetchOptions['account_id'];
             const autorised_person =
                 previousData.fetchOptions['autorised_person'];
-
+            console.log('filter values:', previousData.fetchOptions);
             const conditions: string[] = [];
             const replacements: Record<string, string> = {};
 
@@ -54,11 +56,15 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                 conditions.push(`legal_case.account_id = ${account_id}`);
                 // replacements.ActiveStatus = ActiveStatus;
             }
+            // Add fromDate and toDate to replacements
+            replacements.fromDate = fromDate;
+            replacements.toDate = toDate;
 
             // Fetch hearing count for each legal case dynamically
             const hearingCountQuery = `
                 SELECT legalcase_id, COUNT(*) AS hearing_count
                 FROM account_legal_case_hearing
+               -- WHERE account_legal_case_hearing.hearing_date BETWEEN ? AND ?
                 GROUP BY legalcase_id;
             `;
 
@@ -67,7 +73,14 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                 hearing_count: number;
             }>(hearingCountQuery, {
                 type: QueryTypes.SELECT,
+                replacements: [fromDate, toDate], // Pass values as an array
             });
+            // const hearingCountResult = await this.sequelize.query<{
+            //     legalcase_id: number;
+            //     hearing_count: number;
+            // }>(hearingCountQuery, {
+            //     type: QueryTypes.SELECT,
+            // });
 
             const hearingCountMap = hearingCountResult.reduce(
                 (acc, item) => {
@@ -115,6 +128,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                         ) AS \`rank\`
                     FROM 
                         account_legal_case_hearing h1
+                        
                 )
                 SELECT 
                    -- legal_case.id AS legal_case_id,
