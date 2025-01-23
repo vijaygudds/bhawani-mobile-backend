@@ -30,7 +30,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
             const account_id = previousData.fetchOptions['account_id'];
             const autorised_person =
                 previousData.fetchOptions['autorised_person'];
-            console.log('filter values:', previousData.fetchOptions);
+            // console.log('filter values:', previousData.fetchOptions);
             const conditions: string[] = [];
             const replacements: Record<string, string> = {};
 
@@ -64,7 +64,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
             const hearingCountQuery = `
                 SELECT legalcase_id, COUNT(*) AS hearing_count
                 FROM account_legal_case_hearing
-               -- WHERE account_legal_case_hearing.hearing_date BETWEEN ? AND ?
+               -- WHERE hearing_date BETWEEN ? AND ?
                 GROUP BY legalcase_id;
             `;
 
@@ -128,6 +128,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                         ) AS \`rank\`
                     FROM 
                         account_legal_case_hearing h1
+                     --   WHERE  h1.hearing_date BETWEEN :fromDate AND :toDate
                         
                 )
                 SELECT 
@@ -135,6 +136,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                    -- a.id AS account_id,
                    a.AccountNumber,
                    legal_case.name as case_no,
+                   legal_case.court,
                     CONCAT(m.name, ' [ ', m.FatherName, ' ] - ', m.member_no) AS member,
                     legal_case.autorised_person,
                     legal_case.advocate,
