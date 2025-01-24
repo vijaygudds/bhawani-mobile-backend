@@ -537,9 +537,13 @@ export class AccountForPrint extends BaseHook {
                 where: { account_id: accJson.id },
                 transaction,
             });
-            accJson.LegalInfoAmountInWord = this.accountService.numberToWords(
-                accJson.legalInfo.amount,
-            );
+            // console.log('accJson.legalInfo.amount', accJson.legalInfo.amount);
+            if (accJson.legalInfo && accJson.legalInfo.amount !== null) {
+                accJson.LegalInfoAmountInWord =
+                    this.accountService.numberToWords(accJson.legalInfo.amount);
+            } else {
+                accJson.LegalInfoAmountInWord = '';
+            }
 
             accJson.legalCaseDetails = await this.caseDetails.findOne({
                 where: { account_id: accJson.id },
