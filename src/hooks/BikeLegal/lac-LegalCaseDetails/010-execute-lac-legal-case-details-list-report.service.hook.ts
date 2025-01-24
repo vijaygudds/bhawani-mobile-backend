@@ -203,6 +203,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     a.AccountNumber,
                     lc.name AS legal_case_no,
                     lc.court AS court_name,
+                    lc.case_on,
                     m.name AS member_name,
                     m.cast,
                     m.FatherName,
