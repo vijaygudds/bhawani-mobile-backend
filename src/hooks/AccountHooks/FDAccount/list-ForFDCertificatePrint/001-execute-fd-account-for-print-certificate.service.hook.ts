@@ -139,7 +139,7 @@ export class FDAccountCertificateForPrint extends BaseHook {
                       ),
                   );
 
-        accJson.created_at = new MyDate(
+        accJson.accountCreatedDate = new MyDate(
             accJson.created_at,
         ).toStringFormatDate();
         accJson.maturity_date = new MyDate(
