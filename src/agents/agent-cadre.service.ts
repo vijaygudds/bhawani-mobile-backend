@@ -156,15 +156,20 @@ export class AgentCadreService {
             uuid,
         );
         const agentMemberPanNo = (await agent.$get('member')).PanNo;
-        console.log('memberPanNo', agentMemberPanNo.length);
-        const tdsPercentage =
-            agentMemberPanNo.length === 10
-                ? TDS_PERCENTAGE_WITH_PAN
-                : TDS_PERCENTAGE_WITHOUT_PAN;
+        let tdsPercentage = TDS_PERCENTAGE_WITHOUT_PAN;
+        if (agentMemberPanNo) {
+            console.log('memberPanNo', agentMemberPanNo.length);
+            console.log('memberPanNo hai ', agentMemberPanNo.length);
+            tdsPercentage =
+                agentMemberPanNo.length === 10
+                    ? TDS_PERCENTAGE_WITH_PAN
+                    : TDS_PERCENTAGE_WITHOUT_PAN;
+        }
         console.log(
             'giveCommissionToAgentAccount tdsPercentage',
             tdsPercentage,
         );
+        // throw new Error('pan agent account');
         const tds = Math.round(((amount * tdsPercentage) / 100) * 100) / 100;
         console.log('giveCommissionToAgentAccount TDS=== ', tds);
         const debitAccount =
@@ -228,10 +233,14 @@ export class AgentCadreService {
         const collectorMemberPanNo = (await collector.$get('member')).PanNo;
         console.log('memberPanNo', collectorMemberPanNo);
 
-        const tdsPercentage =
-            collectorMemberPanNo.length === 10
-                ? TDS_PERCENTAGE_WITH_PAN
-                : TDS_PERCENTAGE_WITHOUT_PAN;
+        let tdsPercentage = TDS_PERCENTAGE_WITHOUT_PAN;
+        if (collectorMemberPanNo) {
+            console.log('memberPanNo hai ', collectorMemberPanNo.length);
+            tdsPercentage =
+                collectorMemberPanNo.length === 10
+                    ? TDS_PERCENTAGE_WITH_PAN
+                    : TDS_PERCENTAGE_WITHOUT_PAN;
+        }
         console.log('tdsPercentage', tdsPercentage);
         const tds =
             Math.round(((commission * tdsPercentage) / 100) * 100) / 100;
@@ -241,7 +250,6 @@ export class AgentCadreService {
         // ...
         // );
         /* Given Collection Charges Transaction for Premium Deposit */
-
         let narrationType = 'RD';
         if (account.scheme_type == 'DDS') narrationType = 'DDS';
 
@@ -324,12 +332,15 @@ export class AgentCadreService {
         }
         const branchCode = (await account.$get('branch')).Code;
         const agentMemberPanNo = (await agent.$get('member')).PanNo;
-        console.log('memberPanNo', agentMemberPanNo);
-
-        const tdsPercentage =
-            agentMemberPanNo.length === 10
-                ? TDS_PERCENTAGE_WITH_PAN
-                : TDS_PERCENTAGE_WITHOUT_PAN;
+        let tdsPercentage = TDS_PERCENTAGE_WITHOUT_PAN;
+        console.log('memberPanNo', agentMemberPanNo.length);
+        if (agentMemberPanNo) {
+            console.log('memberPanNo hai ', agentMemberPanNo.length);
+            tdsPercentage =
+                agentMemberPanNo.length === 10
+                    ? TDS_PERCENTAGE_WITH_PAN
+                    : TDS_PERCENTAGE_WITHOUT_PAN;
+        }
         console.log('tdsPercentage', tdsPercentage);
         const tds =
             Math.round(((commission * tdsPercentage) / 100) * 100) / 100;
