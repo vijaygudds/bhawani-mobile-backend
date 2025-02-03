@@ -297,6 +297,10 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             m.FatherName,
                             m.PhoneNos,
                             m.CurrentAddress,
+                            m.PermanentAddress,
+                            m.colony,
+                            m.village,
+                            m.post,
                             m.landmark,
                             m.tehsil,
                             m.district,
@@ -376,34 +380,34 @@ export class LACLoanEmiDueListReport extends BaseHook {
                 replacements: { dealer_id, account_id, to_date },
             });
             // Initialize an object to store the sums of the required fields
-            const sumSql = `
-                    SELECT 
-                        SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount,
-                        SUM(COALESCE(CAST(Emi_due_amount AS DECIMAL(15,2)), 0)) AS total_emi_due_amount,
-                       -- SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
-                       -- SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
-                        SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
-                    --  SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
-                    --  SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
-                        SUM(COALESCE(CAST(remaining_other_amount AS DECIMAL(15,2)), 0)) AS total_remaining_other_amount,
-                       -- SUM(COALESCE(CAST(gst_amount_dr AS DECIMAL(15,2)), 0)) AS total_gst_amount_dr,
-                       -- SUM(COALESCE(CAST(gst_amount_cr AS DECIMAL(15,2)), 0)) AS total_gst_amount_cr,
-                        SUM(COALESCE(CAST(gst_due AS DECIMAL(15,2)), 0)) AS total_gst_due,
-                        SUM(COALESCE(CAST(total AS DECIMAL(15,2)), 0)) AS total_sum
-                    FROM (
-                        ${sql}
-                    ) AS subquery;
-                `;
+            // const sumSql = `
+            //         SELECT
+            //             SUM(COALESCE(CAST(emi_amount AS DECIMAL(15,2)), 0)) AS total_emi_amount,
+            //             SUM(COALESCE(CAST(Emi_due_amount AS DECIMAL(15,2)), 0)) AS total_emi_due_amount,
+            //            -- SUM(COALESCE(CAST(due_penalty AS DECIMAL(15,2)), 0)) AS total_due_penalty,
+            //            -- SUM(COALESCE(CAST(received_penalty AS DECIMAL(15,2)), 0)) AS total_received_penalty,
+            //             SUM(COALESCE(CAST(remaining_penalty AS DECIMAL(15,2)), 0)) AS total_remaining_penalty,
+            //         --  SUM(COALESCE(CAST(other_charges AS DECIMAL(15,2)), 0)) AS total_other_charges,
+            //         --  SUM(COALESCE(CAST(other_received AS DECIMAL(15,2)), 0)) AS total_other_received,
+            //             SUM(COALESCE(CAST(remaining_other_amount AS DECIMAL(15,2)), 0)) AS total_remaining_other_amount,
+            //            -- SUM(COALESCE(CAST(gst_amount_dr AS DECIMAL(15,2)), 0)) AS total_gst_amount_dr,
+            //            -- SUM(COALESCE(CAST(gst_amount_cr AS DECIMAL(15,2)), 0)) AS total_gst_amount_cr,
+            //             SUM(COALESCE(CAST(gst_due AS DECIMAL(15,2)), 0)) AS total_gst_due,
+            //             SUM(COALESCE(CAST(total AS DECIMAL(15,2)), 0)) AS total_sum
+            //         FROM (
+            //             ${sql}
+            //         ) AS subquery;
+            //     `;
 
-            const totals = await this.sequelize.query(sumSql, {
-                type: QueryTypes.SELECT,
-                replacements: { dealer_id, account_id, to_date },
-            });
+            // const totals = await this.sequelize.query(sumSql, {
+            //     type: QueryTypes.SELECT,
+            //     replacements: { dealer_id, account_id, to_date },
+            // });
 
             return {
                 count: data.length,
                 rows: data,
-                totals: totals[0], // return the calculated sums
+                // totals: totals[0], // return the calculated sums
             };
         } catch (error) {
             console.error('Error executing report:', error.message);
