@@ -541,8 +541,15 @@ export class AccountForPrint extends BaseHook {
             if (accJson.legalInfo && accJson.legalInfo.amount !== null) {
                 accJson.LegalInfoAmountInWord =
                     this.accountService.numberToWords(accJson.legalInfo.amount);
+                accJson.LegalInfoDoubleAmountInWord =
+                    this.accountService.numberToWords(
+                        accJson.legalInfo.amount * 2,
+                    );
+                accJson.LegalInfoDoubleAmount = accJson.legalInfo.amount * 2;
             } else {
                 accJson.LegalInfoAmountInWord = '';
+                accJson.LegalInfoDoubleAmount = null;
+                accJson.LegalInfoDoubleAmountInWord = null;
             }
 
             accJson.legalCaseDetails = await this.caseDetails.findOne({
