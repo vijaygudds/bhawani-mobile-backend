@@ -25,6 +25,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
     ): Promise<any> {
         try {
             const dealer_id = previousData.fetchOptions['dealer_id'];
+            const court_name = previousData.fetchOptions['court_name'];
             const account_id = previousData.fetchOptions['account_id'];
             let from_date = previousData.fetchOptions['from_date'];
             const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
@@ -97,6 +98,10 @@ export class LACLegalCaseDetailsReport extends BaseHook {
 
             if (lastHearingStage !== 'All') {
                 conditions.push(`lch.stage = :lastHearingStage`);
+            }
+            if (court_name) {
+                console.log('court_name', court_name);
+                conditions.push('lc.court LIKE :court_name');
             }
             if (legal_status === 'All') {
                 // conditions.push(
@@ -290,6 +295,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     account_type,
                     account_id,
                     lastHearingStage,
+                    court_name: `%${court_name}%`, // Add wildcards for partial matching
                 },
             });
 
