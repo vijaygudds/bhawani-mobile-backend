@@ -1836,3 +1836,7 @@ COMMIT;
 -- Rollback in case of an error
 ROLLBACK;
  */    
+
+ -- Account Transaction receipt printed 05-02-25
+ ALTER TABLE `transactions` ADD `ReceiptPrinted` TINYINT NOT NULL DEFAULT '0' AFTER `receipt_image`;
+ 

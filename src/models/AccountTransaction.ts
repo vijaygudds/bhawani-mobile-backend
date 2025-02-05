@@ -95,4 +95,6 @@ export class AccountTransaction extends Model<AccountTransaction> {
     // Associations, Scopes, etc.
     @Column
     receipt_image: string;
+    @Column
+    ReceiptPrinted: boolean;
 }
