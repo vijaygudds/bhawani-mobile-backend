@@ -15,6 +15,7 @@ import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import { TransactionService } from 'src/transaction/transaction.service';
 import { Op } from 'sequelize';
 import { MyDate } from 'src/helper/my-date';
+import Scheme from 'src/models/Scheme';
 
 @Injectable()
 export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
@@ -26,6 +27,8 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
         @InjectModel(Account) private accountModel: typeof Account,
         @InjectModel(AccountTransactionRow)
         private rowModel: typeof AccountTransactionRow,
+        @InjectModel(Scheme)
+        private schemeModel: typeof Scheme,
     ) {
         super();
     }
@@ -65,17 +68,27 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
                 },
                 transaction,
             });
+            const accountScheme = await this.schemeModel.findOne({
+                where: { id: loanAgainstModel.scheme_id },
+                transaction,
+            });
             let takenLoanAmount = 0;
             for (const loan of prevousLoanAccount) {
                 console.log('prevousLoanAccount', loan.id);
                 takenLoanAmount += loan.Amount;
             }
             const schemeLoanPercentage = Number(
-                loanAgainstModel?.scheme_json.percent_loan_on_deposit,
+                accountScheme.percent_loan_on_deposit,
             );
+            // const schemeLoanPercentage = Number(
+            //     loanAgainstModel?.scheme_json.percent_loan_on_deposit,
+            // );
             const CheckMonthForAvailabilityForLoan = Number(
-                loanAgainstModel.scheme_json.no_loan_on_deposit_till,
+                accountScheme.no_loan_on_deposit_till,
             );
+            // const CheckMonthForAvailabilityForLoan = Number(
+            //     loanAgainstModel.scheme_json.no_loan_on_deposit_till,
+            // );
             const accountOpeningDate = loanAgainstModel.created_at;
             const workingDate = previousData.user.workingDate.toString();
 
