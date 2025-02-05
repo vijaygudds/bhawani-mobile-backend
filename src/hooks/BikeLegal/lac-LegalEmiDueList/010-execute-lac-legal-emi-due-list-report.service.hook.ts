@@ -265,6 +265,7 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             m.pin_code,
                             m.state,
                             d.name AS Dealer,
+                            mns.narration AS policy_no,
                             g.guarantor_name,
                             g.guarantor_phno,
                             g.guarantor_address,
@@ -297,6 +298,7 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             members AS m ON a.member_id = m.id
                         LEFT JOIN
                             dealers d ON a.dealer_id = d.id
+                        
                         LEFT JOIN
                             premium_stats ps ON a.id = ps.account_id
                         LEFT JOIN
@@ -309,6 +311,17 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             mos AS ro ON a.mo_id = ro.id
                         LEFT JOIN
                             legal_case_amount lca ON a.id = lca.account_id
+                        LEFT JOIN (
+                            SELECT 
+                                accounts_id, 
+                                narration 
+                            FROM member_insurance 
+                            WHERE id IN (
+                                SELECT MAX(id) 
+                                FROM member_insurance 
+                                GROUP BY accounts_id
+                            )
+                        ) AS mns ON mns.accounts_id = a.id    
                         WHERE 
                         a.DefaultAC = false AND a.ActiveStatus = true
                         ${
