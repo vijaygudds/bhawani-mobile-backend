@@ -1286,40 +1286,40 @@ export class AccountService {
     public numberToWords(num: number): string {
         const belowTwenty = [
             '',
-            'one',
-            'two',
-            'three',
-            'four',
-            'five',
-            'six',
-            'seven',
-            'eight',
-            'nine',
-            'ten',
-            'eleven',
-            'twelve',
-            'thirteen',
-            'fourteen',
-            'fifteen',
-            'sixteen',
-            'seventeen',
-            'eighteen',
-            'nineteen',
+            'ONE',
+            'TWO',
+            'THREE',
+            'FOUR',
+            'FIVE',
+            'SIX',
+            'SEVEN',
+            'EIGHT',
+            'NINE',
+            'TEN',
+            'ELEVEN',
+            'TWELVE',
+            'THIRTEEN',
+            'FOURTEEN',
+            'FIFTEEN',
+            'SIXTEEN',
+            'SEVENTEEN',
+            'EIGHTEEN',
+            'NINETEEN',
         ];
         const tens = [
             '',
             '',
-            'twenty',
-            'thirty',
-            'forty',
-            'fifty',
-            'sixty',
-            'seventy',
-            'eighty',
-            'ninety',
+            'TWENTY',
+            'THIRTY',
+            'FORTY',
+            'FIFTY',
+            'SIXTY',
+            'SEVENTY',
+            'EIGHTY',
+            'NINETY',
         ];
 
-        const units = ['', ' thousand', ' lakh', ' crore'];
+        const units = ['', ' THOUSAND', ' LAKH', ' CRORE'];
 
         const convertBelowThousand = (n: number): string => {
             if (n === 0) return '';
@@ -1331,8 +1331,8 @@ export class AccountService {
                 );
             return (
                 belowTwenty[Math.floor(n / 100)] +
-                ' hundred' +
-                (n % 100 !== 0 ? ' and ' + convertBelowThousand(n % 100) : '')
+                ' HUNDRED' +
+                (n % 100 !== 0 ? ' AND ' + convertBelowThousand(n % 100) : '')
             );
         };
 
@@ -1361,7 +1361,7 @@ export class AccountService {
             unitIndex++;
         }
 
-        return result.trim() + ' rupees only';
+        return result.trim() + ' RUPEES ONLY';
     }
 
     public async editAccountNumber(
