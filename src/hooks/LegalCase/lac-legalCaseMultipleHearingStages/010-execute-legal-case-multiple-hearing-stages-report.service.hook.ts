@@ -135,6 +135,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                    -- legal_case.id AS legal_case_id,
                    -- a.id AS account_id,
                    a.AccountNumber,
+                   a.legal_filing_date,
                    legal_case.name as case_no,
                    legal_case.court,
                     CONCAT(m.name, ' [ ', m.FatherName, ' ] - ', m.member_no) AS member,
