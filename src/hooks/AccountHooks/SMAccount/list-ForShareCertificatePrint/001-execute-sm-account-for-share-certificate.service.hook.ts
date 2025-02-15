@@ -82,7 +82,7 @@ export class SMAccountShareCertificateForPrint extends BaseHook {
         //               ),
         //           );
 
-        accJson.created_at = new MyDate(
+        accJson.openingDate = new MyDate(
             accJson.created_at,
         ).toStringFormatDate();
         // accJson.maturity_date = new MyDate(

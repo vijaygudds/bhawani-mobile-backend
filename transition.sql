@@ -1839,4 +1839,9 @@ ROLLBACK;
 
  -- Account Transaction receipt printed 05-02-25
  ALTER TABLE `transactions` ADD `ReceiptPrinted` TINYINT NOT NULL DEFAULT '0' AFTER `receipt_image`;
+
+
+ -- 15-02-25 legal info add new field 
+ ALTER TABLE account_legal_info ADD COLUMN legal_cheque_date DATE DEFAULT NULL;
+
  

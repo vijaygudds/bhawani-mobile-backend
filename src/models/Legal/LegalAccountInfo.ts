@@ -54,4 +54,8 @@ export class LegalAccountInfo extends Model {
         type: DataTypes.DATE,
     })
     cheque_bounce_notice_delivered_date: Date;
+    @Column({
+        type: DataTypes.DATE,
+    })
+    legal_cheque_date: Date;
 }

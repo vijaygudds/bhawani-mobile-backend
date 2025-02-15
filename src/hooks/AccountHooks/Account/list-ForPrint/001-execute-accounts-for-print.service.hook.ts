@@ -551,6 +551,14 @@ export class AccountForPrint extends BaseHook {
                 accJson.LegalInfoDoubleAmount = null;
                 accJson.LegalInfoDoubleAmountInWord = null;
             }
+            if (
+                accJson.legalInfo &&
+                accJson.legalInfo.legal_cheque_date !== null
+            ) {
+                accJson.legalInfoLegalChequeDate = new MyDate(
+                    accJson.legalInfo.legal_cheque_date,
+                ).toStringFormatDate(true);
+            }
 
             accJson.legalCaseDetails = await this.caseDetails.findOne({
                 where: { account_id: accJson.id },
