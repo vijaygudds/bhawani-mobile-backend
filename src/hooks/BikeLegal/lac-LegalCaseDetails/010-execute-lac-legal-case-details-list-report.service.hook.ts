@@ -97,7 +97,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             }
 
             if (lastHearingStage !== 'All') {
-                conditions.push(`lch.stage = :lastHearingStage`);
+                conditions.push(`lh.stage = :lastHearingStage`);
             }
             if (court_name) {
                 console.log('court_name', court_name);
@@ -202,12 +202,42 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                         FROM account_guarantors 
                         WHERE account_id = ag.account_id
                     )
+                ),
+                latest_legal_info AS (
+                    SELECT legal_info.*
+                    FROM account_legal_info legal_info
+                    INNER JOIN (
+                        SELECT account_id, MAX(id) as max_id
+                        FROM account_legal_info
+                        GROUP BY account_id
+                    ) latest ON legal_info.account_id = latest.account_id AND legal_info.id = latest.max_id
+                ),
+                latest_legal_case AS (
+                    SELECT lc.*
+                    FROM account_legal_case lc
+                    INNER JOIN (
+                        SELECT account_id, MAX(id) as max_id
+                        FROM account_legal_case
+                        GROUP BY account_id
+                    ) latest ON lc.account_id = latest.account_id AND lc.id = latest.max_id
+                ),
+                latest_hearing AS (
+                    SELECT 
+                        lch.legalcase_id,
+                        lch.stage
+                    FROM account_legal_case_hearing lch
+                    INNER JOIN (
+                        SELECT legalcase_id, MAX(id) as max_id
+                        FROM account_legal_case_hearing
+                        GROUP BY legalcase_id
+                    ) latest ON lch.legalcase_id = latest.legalcase_id AND lch.id = latest.max_id
                 )
-                
+
                 SELECT 
                     a.AccountNumber,
                     lc.name AS legal_case_no,
                     lc.court AS court_name,
+                    legal_info.court_place,
                     lc.case_on,
                     m.name AS member_name,
                     m.cast,
@@ -246,9 +276,9 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                         CASE 
                             WHEN a.ActiveStatus = 1 THEN 'Active'
                             ELSE 'InActive'
-                    END ) AS ActiveStatus,
-                   -- a.maturity_date,
-                    lch.stage As last_hearing_stage,
+                        END
+                    ) AS ActiveStatus,
+                    lh.stage As last_hearing_stage,
                     a.cheque_presented_in_bank_on,
                     a.cheque_returned_on,
                     a.notice_sent_after_cheque_returned_on,
@@ -266,9 +296,11 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 LEFT JOIN
                     dealers AS d ON a.dealer_id = d.id
                 LEFT JOIN
-                    account_legal_case AS lc ON lc.account_id = a.id    
+                    latest_legal_case AS lc ON lc.account_id = a.id    
                 LEFT JOIN
-                    account_legal_case_hearing AS lch ON lch.legalcase_id = lc.id
+                    latest_legal_info AS legal_info ON legal_info.account_id = a.id    
+                LEFT JOIN
+                    latest_hearing lh ON lh.legalcase_id = lc.id
                 LEFT JOIN
                     premium_stats ps ON a.id = ps.account_id
                 LEFT JOIN
@@ -281,7 +313,8 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                             ? 'AND ' + conditions.join(' AND ')
                             : ''
                     }
-                GROUP BY a.id 
+                GROUP BY 
+                    a.id, lc.id
             `;
 
             const data = await this.sequelize.query(sql, {

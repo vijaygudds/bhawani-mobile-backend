@@ -30,7 +30,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
             const account_id = previousData.fetchOptions['account_id'];
             const autorised_person =
                 previousData.fetchOptions['autorised_person'];
-            // console.log('filter values:', previousData.fetchOptions);
+
             const conditions: string[] = [];
             const replacements: Record<string, string> = {};
 
@@ -50,13 +50,11 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
             }
             if (ActiveStatus) {
                 conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
-                // replacements.ActiveStatus = ActiveStatus;
             }
             if (account_id) {
                 conditions.push(`legal_case.account_id = ${account_id}`);
-                // replacements.ActiveStatus = ActiveStatus;
             }
-            // Add fromDate and toDate to replacements
+
             replacements.fromDate = fromDate;
             replacements.toDate = toDate;
 
@@ -64,7 +62,6 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
             const hearingCountQuery = `
                 SELECT legalcase_id, COUNT(*) AS hearing_count
                 FROM account_legal_case_hearing
-               -- WHERE hearing_date BETWEEN ? AND ?
                 GROUP BY legalcase_id;
             `;
 
@@ -73,14 +70,7 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                 hearing_count: number;
             }>(hearingCountQuery, {
                 type: QueryTypes.SELECT,
-                replacements: [fromDate, toDate], // Pass values as an array
             });
-            // const hearingCountResult = await this.sequelize.query<{
-            //     legalcase_id: number;
-            //     hearing_count: number;
-            // }>(hearingCountQuery, {
-            //     type: QueryTypes.SELECT,
-            // });
 
             const hearingCountMap = hearingCountResult.reduce(
                 (acc, item) => {
@@ -115,8 +105,18 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                 },
             ).join(',');
 
+            // Modified SQL to get the latest record for each account ID
             const sql = `
-                WITH RankedHearings AS (
+                WITH LatestLegalCases AS (
+                    SELECT 
+                        lc.*,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY lc.account_id 
+                            ORDER BY lc.id DESC
+                        ) as row_num
+                    FROM account_legal_case lc
+                ),
+                RankedHearings AS (
                     SELECT 
                         h1.legalcase_id,
                         h1.hearing_date,
@@ -128,39 +128,38 @@ export class LACLegalCaseMultipleHearingStagesReport extends BaseHook {
                         ) AS \`rank\`
                     FROM 
                         account_legal_case_hearing h1
-                     --   WHERE  h1.hearing_date BETWEEN :fromDate AND :toDate
-                        
                 )
                 SELECT 
-                   -- legal_case.id AS legal_case_id,
-                   -- a.id AS account_id,
                    a.AccountNumber,
                    a.legal_filing_date,
                    legal_case.name as case_no,
                    legal_case.court,
-                    CONCAT(m.name, ' [ ', m.FatherName, ' ] - ', m.member_no) AS member,
-                    legal_case.autorised_person,
-                    legal_case.advocate,
-                    ${hearingColumns} -- dynamically generated columns
+                   CONCAT(m.name, ' [ ', m.FatherName, ' ] - ', m.member_no) AS member,
+                   legal_case.autorised_person,
+                   legal_case.advocate,
+                   ${hearingColumns}
                 FROM 
-                    account_legal_case legal_case
+                    LatestLegalCases legal_case
                 LEFT JOIN 
                     accounts a ON legal_case.account_id = a.id
                 JOIN 
                     members m ON a.member_id = m.id
                 LEFT JOIN 
                     RankedHearings ON legal_case.id = RankedHearings.legalcase_id
-                ${
-                    conditions.length > 0
-                        ? `WHERE ${conditions.join(
-                              ' AND ',
-                          )} AND legal_case.id IN (${filteredLegalCases.join(
-                              ',',
-                          )})`
-                        : `WHERE legal_case.id IN (${filteredLegalCases.join(
-                              ',',
-                          )})`
-                }
+                WHERE 
+                    legal_case.row_num = 1
+                    ${
+                        conditions.length > 0
+                            ? `AND ${conditions.join(' AND ')}`
+                            : ''
+                    }
+                    ${
+                        filteredLegalCases.length > 0
+                            ? `AND legal_case.id IN (${filteredLegalCases.join(
+                                  ',',
+                              )})`
+                            : ''
+                    }
                 GROUP BY 
                     legal_case.id, a.id, a.AccountNumber, m.name, legal_case.autorised_person;
             `;
