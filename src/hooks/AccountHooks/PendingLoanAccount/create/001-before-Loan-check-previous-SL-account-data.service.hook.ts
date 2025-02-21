@@ -77,18 +77,18 @@ export class beforeCreateCheckExistingSLAccountLimit extends BaseHook {
                 console.log('prevousLoanAccount', loan.id);
                 takenLoanAmount += loan.Amount;
             }
-            const schemeLoanPercentage = Number(
-                accountScheme.percent_loan_on_deposit,
-            );
             // const schemeLoanPercentage = Number(
-            //     loanAgainstModel?.scheme_json.percent_loan_on_deposit,
+            //     accountScheme.percent_loan_on_deposit,
             // );
-            const CheckMonthForAvailabilityForLoan = Number(
-                accountScheme.no_loan_on_deposit_till,
+            const schemeLoanPercentage = Number(
+                loanAgainstModel?.scheme_json.percent_loan_on_deposit,
             );
             // const CheckMonthForAvailabilityForLoan = Number(
-            //     loanAgainstModel.scheme_json.no_loan_on_deposit_till,
+            //     accountScheme.no_loan_on_deposit_till,
             // );
+            const CheckMonthForAvailabilityForLoan = Number(
+                loanAgainstModel.scheme_json.no_loan_on_deposit_till,
+            );
             const accountOpeningDate = loanAgainstModel.created_at;
             const workingDate = previousData.user.workingDate.toString();
 
