@@ -301,7 +301,15 @@ export const sequelizeModelArray = [
                 logQueryParameters: true,
                 logging: console.log,
                 timezone: '+05:30',
-
+                pool: {
+                    max: +configService.get<string>('DB_POOL_MAX', '20'),
+                    min: +configService.get<string>('DB_POOL_MIN', '5'),
+                    acquire: +configService.get<string>(
+                        'DB_POOL_ACQUIRE',
+                        '30000',
+                    ),
+                    idle: +configService.get<string>('DB_POOL_IDLE', '10000'),
+                },
                 dialectOptions: {
                     dateStrings: true,
                     typeCast: true,
