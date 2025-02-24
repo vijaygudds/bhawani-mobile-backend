@@ -52,6 +52,7 @@ export class MemberService {
                 FROM premiums p
                 JOIN accounts a ON p.account_id = a.id
                 WHERE a.ActiveStatus = true
+                AND a.is_given_for_legal_process = false
                 AND p.DueDate BETWEEN :todayFormatted AND :threeDaysLaterFormatted
 
                 AND p.PaidOn IS NULL
@@ -62,6 +63,177 @@ export class MemberService {
                     type: QueryTypes.SELECT,
                 },
             );
+            return duePremiums;
+        } catch (err) {
+            throw new ValidationException({
+                general: [err.message],
+            });
+        }
+    }
+    async getOverDueEmiList() {
+        try {
+            const today = new Date();
+            const todayFormatted = today.toISOString().split('T')[0];
+
+            console.log('todayFormatted', todayFormatted);
+
+            const duePremiums = await this.sequelize.query(
+                `
+                WITH premium_data AS (
+                    SELECT 
+                        p.account_id,
+                        COUNT(p.id) AS overdue_count,
+                        SUM(p.Amount) AS total_due_amount,
+                        MAX(p.DueDate) AS recent_due_date,
+                        (SELECT MAX(DueDate) FROM premiums WHERE account_id = p.account_id) AS last_due_date
+                    FROM premiums p
+                    JOIN accounts a ON p.account_id = a.id
+                    WHERE a.ActiveStatus = true
+                    AND a.is_given_for_legal_process = false
+                    AND p.DueDate <= :todayFormatted
+                    AND p.PaidOn IS NULL
+                    AND a.account_type NOT IN ('DDS', 'Loan Against Deposit')
+                    AND (
+                        (a.account_type = 'Recurring' AND a.MaturedStatus = false)
+                        OR 
+                        (a.account_type != 'Recurring')
+                    )
+                    GROUP BY p.account_id
+                )
+                SELECT 
+                    pd.account_id,
+                    pd.overdue_count,
+                    pd.total_due_amount,
+                    pd.recent_due_date,
+                    pd.last_due_date,
+                    a.AccountNumber,
+                    a.ActiveStatus,
+                    a.MaturedStatus,
+                    a.maturity_date,
+                    m.PhoneNos
+                FROM premium_data pd
+                JOIN accounts a ON pd.account_id = a.id
+                JOIN members m ON a.member_id = m.id
+                WHERE pd.last_due_date >= :todayFormatted;
+                `,
+                {
+                    replacements: { todayFormatted },
+                    type: QueryTypes.SELECT,
+                },
+            );
+
+            return duePremiums;
+        } catch (err) {
+            throw new ValidationException({
+                general: [err.message],
+            });
+        }
+    }
+
+    async getTimeOverDueEmiList() {
+        try {
+            const today = new Date();
+            const todayFormatted = today.toISOString().split('T')[0];
+
+            console.log('todayFormatted', todayFormatted);
+
+            const duePremiums = await this.sequelize.query(
+                `
+                WITH premium_data AS (
+                    SELECT 
+                        p.account_id,
+                        COUNT(p.id) AS overdue_count,
+                        SUM(p.Amount) AS total_due_amount,
+                    -- MAX(p.DueDate) AS recent_due_date,
+                        (SELECT MAX(DueDate) FROM premiums WHERE account_id = p.account_id) AS last_due_date
+                    FROM premiums p
+                    JOIN accounts a ON p.account_id = a.id
+                    WHERE a.ActiveStatus = true
+                    AND a.is_given_for_legal_process = false
+                --    AND p.DueDate <= :todayFormatted
+                    AND p.PaidOn IS NULL
+                    AND a.scheme_type = 'Loan'
+                    
+                    GROUP BY p.account_id
+                )
+                SELECT 
+                    pd.account_id,
+                    pd.overdue_count,
+                    pd.total_due_amount,
+                --  pd.recent_due_date,
+                    pd.last_due_date,
+                    a.AccountNumber,
+                    a.ActiveStatus,
+                    a.MaturedStatus,
+                    a.maturity_date,
+                    m.PhoneNos
+                FROM premium_data pd
+                JOIN accounts a ON pd.account_id = a.id
+                JOIN members m ON a.member_id = m.id
+                WHERE pd.last_due_date <= :todayFormatted;
+            `,
+                {
+                    replacements: { todayFormatted },
+                    type: QueryTypes.SELECT,
+                },
+            );
+
+            return duePremiums;
+        } catch (err) {
+            throw new ValidationException({
+                general: [err.message],
+            });
+        }
+    }
+    async getRDLastEmiList() {
+        try {
+            const today = new Date();
+            const fiveDaysLater = new Date();
+            fiveDaysLater.setDate(today.getDate() + 5);
+
+            const fiveDaysLaterFormatted = fiveDaysLater
+                .toISOString()
+                .split('T')[0];
+
+            console.log('Fetching due premiums for:', fiveDaysLaterFormatted);
+
+            const duePremiums = await this.sequelize.query(
+                `
+            WITH premium_data AS (
+                SELECT 
+                    p.account_id,
+                    COUNT(p.id) AS overdue_count,
+                    SUM(p.Amount) AS total_due_amount,
+                    MAX(p.DueDate) AS last_due_date
+                FROM premiums p
+                JOIN accounts a ON p.account_id = a.id
+                WHERE a.ActiveStatus = TRUE
+                AND a.MaturedStatus = FALSE
+                AND p.PaidOn IS NULL
+                AND a.account_type = 'Recurring'
+                GROUP BY p.account_id
+            )
+            SELECT 
+                pd.account_id,
+                pd.overdue_count,
+                pd.total_due_amount,
+                pd.last_due_date,
+                a.AccountNumber,
+                a.ActiveStatus,
+                a.MaturedStatus,
+                a.maturity_date,
+                m.PhoneNos
+            FROM premium_data pd
+            JOIN accounts a ON pd.account_id = a.id
+            JOIN members m ON a.member_id = m.id
+            WHERE pd.last_due_date = :fiveDaysLaterFormatted;
+            `,
+                {
+                    replacements: { fiveDaysLaterFormatted },
+                    type: QueryTypes.SELECT,
+                },
+            );
+
             return duePremiums;
         } catch (err) {
             throw new ValidationException({
