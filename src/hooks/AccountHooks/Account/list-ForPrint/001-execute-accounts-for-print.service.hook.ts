@@ -559,6 +559,15 @@ export class AccountForPrint extends BaseHook {
                     accJson.legalInfo.legal_cheque_date,
                 ).toStringFormatDate(true);
             }
+            if (
+                accJson.legalInfo &&
+                accJson.legalInfo.cheque_bounce_notice_delivered_date !== null
+            ) {
+                accJson.legalInfoLegalChequeBounceNoticeDeliveredDate =
+                    new MyDate(
+                        accJson.legalInfo.cheque_bounce_notice_delivered_date,
+                    ).toStringFormatDate(true);
+            }
 
             accJson.legalCaseDetails = await this.caseDetails.findOne({
                 where: { account_id: accJson.id },
