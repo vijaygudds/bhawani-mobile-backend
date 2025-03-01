@@ -258,9 +258,11 @@ export class LACAgentMonthlyCollectionReport extends BaseHook {
             JOIN 
                 accounts a ON ag.id = a.agent_id
             JOIN 
+                accounts ag_saving ON ag_saving.id = ag.account_id
+            JOIN 
                 members m ON m.id = ag.member_id
             JOIN 
-                branches b ON b.id = a.branch_id
+                branches b ON b.id = ag_saving.branch_id
             -- JOIN 
             --     transactions t ON a.id = t.reference_id
             JOIN 
