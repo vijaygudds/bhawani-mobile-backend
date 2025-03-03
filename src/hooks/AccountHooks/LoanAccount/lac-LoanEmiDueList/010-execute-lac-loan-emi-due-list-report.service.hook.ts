@@ -296,6 +296,8 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             m.name AS member_name,
                             m.FatherName,
                             m.PhoneNos,
+                            m.PhoneNo1,
+                            m.PhoneNo2,
                             m.CurrentAddress,
                             m.PermanentAddress,
                             m.colony AS "Colony / FALLA",

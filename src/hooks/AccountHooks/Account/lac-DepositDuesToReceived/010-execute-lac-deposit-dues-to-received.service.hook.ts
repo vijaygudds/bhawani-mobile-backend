@@ -57,6 +57,7 @@ export class LACDuesToReceivedList extends BaseHook {
                 a.AccountNumber,
                -- a.MaturedStatus,
                 (SELECT name FROM members WHERE members.id = a.member_id) AS member,
+                (SELECT member_no FROM members WHERE members.id = a.member_id) AS MemberNo,
                 (SELECT PhoneNos FROM members WHERE members.id = a.member_id) AS PhoneNos,
                 (SELECT CurrentAddress FROM members WHERE members.id = a.member_id) AS Address,
                 (SELECT name FROM members WHERE members.id = ag.member_id) AS agent,

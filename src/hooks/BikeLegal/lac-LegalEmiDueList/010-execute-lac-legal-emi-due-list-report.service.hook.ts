@@ -257,6 +257,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             m.name AS member_name,
                             m.FatherName,
                             m.PhoneNos,
+                            m.PhoneNo1,
+                            m.PhoneNo2,
                             m.CurrentAddress,
                             m.landmark,
                             m.tehsil,

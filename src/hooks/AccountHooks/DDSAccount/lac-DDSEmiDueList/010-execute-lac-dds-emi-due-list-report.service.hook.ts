@@ -64,6 +64,8 @@ export class LACDDSAccountEmiDueListReport extends BaseHook {
                     m.member_no,
                     m.FatherName,
                     m.PhoneNos,
+                    m.PhoneNo1,
+                    m.PhoneNo2,
                     m.CurrentAddress,
                     -- m.landmark,
                     (a.Amount / 30) AS DailyMonthlyDeposit,

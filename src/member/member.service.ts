@@ -107,6 +107,7 @@ export class MemberService {
                     pd.recent_due_date,
                     pd.last_due_date,
                     a.AccountNumber,
+                    a.account_type,
                     a.ActiveStatus,
                     a.MaturedStatus,
                     a.maturity_date,

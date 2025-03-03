@@ -75,6 +75,8 @@ export class LACRDAccountEmiDueListReport extends BaseHook {
                     m.member_no,
                     m.FatherName,
                     m.PhoneNos,
+                    m.PhoneNo1,
+                    m.PhoneNo2,
                     m.CurrentAddress,
                     am.name AS Agent,
                     ag.code_no AS agent_code,

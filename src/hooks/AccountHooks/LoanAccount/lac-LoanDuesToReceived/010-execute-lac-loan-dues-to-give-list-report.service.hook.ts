@@ -101,6 +101,7 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
                 SELECT 
                     a.AccountNumber,
                     m.name AS member_name,
+                    m.member_no,
                     m.FatherName,
                     m.PermanentAddress,
                     m.PhoneNos,
