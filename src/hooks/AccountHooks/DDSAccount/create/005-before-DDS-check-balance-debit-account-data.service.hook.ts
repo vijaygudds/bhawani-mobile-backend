@@ -124,7 +124,6 @@ export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends Bas
                 });
             }
         }
-        throw new Error(`Insufficient`);
         return previousData;
         // transactions: accountTransactions,
     }
