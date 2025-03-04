@@ -99,11 +99,19 @@ export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends Bas
                 parseFloat(debitAccount.OpeningBalanceDr) +
                 openingTransactionDr;
             const balance: number = openingBalanceCr - openingBalanceDr;
+            console.log(
+                'previousData.data.Amount===>',
+                previousData.data.Amount,
+            );
+            console.log(
+                'previousData.data.initial_opening_amount===>',
+                previousData.data.initial_opening_amount,
+            );
             console.log('deposit CR===>', debitAccount.OpeningBalanceCr);
             console.log('deposit DR===>', debitAccount.OpeningBalanceDr);
             console.log('deposit balance===>', balance);
             // throw new Error('test');
-            if (balance < previousData.data.Amount) {
+            if (balance < previousData.data.initial_opening_amount) {
                 throw new ValidationException({
                     debit_account: [
                         'Insufficient Balance in' +
@@ -116,6 +124,7 @@ export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends Bas
                 });
             }
         }
+        throw new Error(`Insufficient`);
         return previousData;
         // transactions: accountTransactions,
     }
