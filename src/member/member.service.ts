@@ -111,7 +111,8 @@ export class MemberService {
                     a.ActiveStatus,
                     a.MaturedStatus,
                     a.maturity_date,
-                    m.PhoneNos
+                    m.PhoneNos,
+                    m.member_no
                 FROM premium_data pd
                 JOIN accounts a ON pd.account_id = a.id
                 JOIN members m ON a.member_id = m.id

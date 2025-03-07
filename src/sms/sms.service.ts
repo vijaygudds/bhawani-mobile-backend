@@ -18,11 +18,14 @@ export class SmsService {
         no: string,
         msg: string,
         templateId: string,
+        apiRequest: string = 'Text', // Default value "Text"
     ): Promise<any> {
         const sendSms = this.configService.get<'true' | 'false'>(
             'SEND_SMS',
             'false',
         );
+        // Remove extra spaces, commas, and special characters except digits and '+'
+        no = no.replace(/[^\d+]/g, '').trim();
         if (sendSms !== 'true') {
             console.log(`${no} ${msg}`);
             return `${no} ${msg}<br/>`; // Just for demonstration, in real scenario you might not want to return this.
@@ -38,9 +41,10 @@ export class SmsService {
         console.log('senderID..... ', senderId);
         console.log('apiKey..... ', apiKey);
         console.log('templateId..... ', templateId);
-
+        console.log('apiRequest..... ', apiRequest);
+        // throw new Error('Invalid');
         // const url = `http://cloud.smsindiahub.in/vendorsms/pushsms.aspx?user=${user}&password=${password}&msisdn=${no}&sid=${senderId}&msg=${msgEncoded}&fl=0&gwid=2`;
-        const url = `http://sms.stewindia.com/sms-panel/api/http/index.php?username=${user}&apikey=${apiKey}&apirequest=Text&sender=${senderId}&mobile=${no}&message=${msgEncoded}&route=TRANS&TemplateID=${templateId}&format=JSON`;
+        const url = `http://sms.stewindia.com/sms-panel/api/http/index.php?username=${user}&apikey=${apiKey}&apirequest=${apiRequest}&sender=${senderId}&mobile=${no}&message=${msgEncoded}&route=TRANS&TemplateID=${templateId}&format=JSON`;
         console.log('url===.....>>>> ', url);
         // Using HttpService to make the GET request
         // throw new Error('Invalid');
