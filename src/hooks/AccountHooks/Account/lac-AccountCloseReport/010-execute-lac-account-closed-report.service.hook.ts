@@ -91,7 +91,10 @@ export class LACAccountClosedReportReport extends BaseHook {
                         (SELECT member_no FROM members WHERE members.id = ag.member_id), '] :: ',
                         (SELECT CurrentAddress FROM members WHERE members.id = ag.member_id)
                     ) AS agent,
-                    (a.CurrentBalanceCr - a.CurrentBalanceDr) As balance
+                    (a.CurrentBalanceCr - a.CurrentBalanceDr) As balance,
+                    -- Fetching latest court and advocate details
+                    (SELECT lc.court FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS court_name,
+                    (SELECT lc.advocate FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS advocate
                 FROM
                     accounts AS a
                 LEFT JOIN agents ag ON ag.id = a.agent_id

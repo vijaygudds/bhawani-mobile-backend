@@ -98,16 +98,18 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
             const type =
                 newOldRelatedTrantype[previousData.data.memorandum_type];
             console.log('account field type: ', type);
-            accountDr[`is_${type}`] = true;
+            if (type !== 'cheque_returned') {
+                accountDr[`is_${type}`] = true;
 
-            if (type === 'in_legal') {
-                accountDr.legal_filing_date =
-                    previousData.user.workingDate.toString();
-            } else {
-                accountDr[`${type}_on`] = previousData.user.workingDate;
+                if (type === 'in_legal') {
+                    accountDr.legal_filing_date =
+                        previousData.user.workingDate.toString();
+                } else {
+                    accountDr[`${type}_on`] = previousData.user.workingDate;
+                }
+
+                await accountDr.save({ transaction });
             }
-
-            await accountDr.save({ transaction });
 
             let totalCrAmount = 0;
             let totalDrAmount = amount;
