@@ -76,6 +76,9 @@ export class AccountDepositDataDTO {
     @IsNumber()
     @IsOptional()
     penalty: number;
+    @IsString()
+    @IsOptional()
+    receipt_date: string;
 
     @IsString()
     transaction_reference: string;

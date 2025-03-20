@@ -97,4 +97,6 @@ export class AccountTransaction extends Model<AccountTransaction> {
     receipt_image: string;
     @Column
     ReceiptPrinted: boolean;
+    @Column
+    receipt_date: string;
 }

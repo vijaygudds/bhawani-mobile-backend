@@ -76,6 +76,7 @@ export class AfterDDSDepositUpdateReceiptImageOnDepositTransaction extends BaseH
             console.log('files Path', receiptImagePath);
             if (trModel.length > 0) {
                 for (const tr of trModel) {
+                    tr.receipt_date = previousData.data.receipt_date;
                     tr.receipt_image = receiptImagePath;
                     await tr.save({ transaction });
                 }

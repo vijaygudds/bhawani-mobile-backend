@@ -1844,4 +1844,9 @@ ROLLBACK;
  -- 15-02-25 legal info add new field 
  ALTER TABLE account_legal_info ADD COLUMN legal_cheque_date DATE DEFAULT NULL;
 
+
+ -- 19-03-25 transaction table new field receipt date
+ ALTER TABLE transactions
+Add COLUMN receipt_date Date DEFAULT NULL;
+
  
