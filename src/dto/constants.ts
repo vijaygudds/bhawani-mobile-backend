@@ -184,6 +184,8 @@ export const ACCOUNT_CODE = {
     'Agriculture Loan': 'AL',
     'Education Loan': 'EL',
     'Gold Loan': 'GL',
+    'PURCHASE LOAN': 'PML',
+    'BUSINESS LOAN': 'BL',
     Other: 'OL',
     CC: 'CC',
     DDS: 'DDS',
