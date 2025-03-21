@@ -74,7 +74,10 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
         if (trModel) {
             for (const tr of trModel) {
                 tr.receipt_image = receiptImagePath;
-                tr.receipt_date = previousData.data.receipt_date;
+                // tr.receipt_date = previousData.data.receipt_date;
+                if (previousData.data.receipt_date !== 'null') {
+                    tr.receipt_date = previousData.data.receipt_date;
+                }
                 await tr.save({ transaction });
             }
         }

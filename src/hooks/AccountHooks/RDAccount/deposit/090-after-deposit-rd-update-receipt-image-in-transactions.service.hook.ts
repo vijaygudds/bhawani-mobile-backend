@@ -77,6 +77,7 @@ export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends
         //         await tr.save({ transaction });
         //     }
         // }
+
         const receiptImage = previousData.files.find(
             (file) => file.fieldname === 'receipt_image',
         );
@@ -89,7 +90,10 @@ export class AfterRecurringDepositUpdateReceiptImageOnDepositTransaction extends
             console.log('files Path', receiptImagePath);
             if (trModel.length > 0) {
                 for (const tr of trModel) {
-                    tr.receipt_date = previousData.data.receipt_date;
+                    // tr.receipt_date = previousData.data.receipt_date;
+                    if (previousData.data.receipt_date !== 'null') {
+                        tr.receipt_date = previousData.data.receipt_date;
+                    }
                     tr.receipt_image = receiptImagePath;
                     await tr.save({ transaction });
                 }

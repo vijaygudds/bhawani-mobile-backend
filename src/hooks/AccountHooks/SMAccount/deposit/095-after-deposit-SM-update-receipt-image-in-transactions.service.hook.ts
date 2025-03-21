@@ -74,7 +74,10 @@ export class AfterSMDepositUpdateReceiptImageOnDepositTransaction extends BaseHo
         console.log('files Path', receiptImagePath);
         if (trModel.length > 0) {
             for (const tr of trModel) {
-                tr.receipt_date = previousData.data.receipt_date;
+                // tr.receipt_date = previousData.data.receipt_date;
+                if (previousData.data.receipt_date !== 'null') {
+                    tr.receipt_date = previousData.data.receipt_date;
+                }
                 tr.receipt_image = receiptImagePath;
                 await tr.save({ transaction });
             }
