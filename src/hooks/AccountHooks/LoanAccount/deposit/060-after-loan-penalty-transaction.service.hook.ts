@@ -9,7 +9,7 @@ import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
-import { TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
+import { SPACE, TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT } from 'src/dto/constants';
 import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransaction } from 'src/models/AccountTransaction';
 
@@ -39,10 +39,20 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
     > {
         await this._validateData(previousData.data, AccountDepositDataDTO);
         if (!previousData.data.penalty) return previousData;
-        console.log('penalty => previousData => ', previousData);
+        let narration = previousData.data.narration;
+        if (narration) {
+            narration = 'PENALTY' + SPACE + previousData.data.narration;
+        } else {
+            narration =
+                'Penal Interest Received in Account' +
+                SPACE +
+                previousData.modelInstance.AccountNumber;
+        }
+        // console.log('penalty => previousData => ', narration);
+        // throw new Error('penalty => ');
         const penalty = await this.accountService.penalty(
             previousData.data.penalty,
-            TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+            narration,
             previousData.modelInstance,
             previousData.data.debit_account.AccountNumber,
             previousData.user,

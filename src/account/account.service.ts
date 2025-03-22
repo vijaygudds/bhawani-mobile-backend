@@ -446,20 +446,22 @@ export class AccountService {
         const branchCode = (await creditAccount.$get('branch')).Code;
         // const debitAccount = await this.getAccountByAccountNumber(branchCode + SPACE + 'FUEL EXPENSES', transaction);
 
-        const defaultNarration =
-            'Penal Interest Received in Account' +
-            SPACE +
-            creditAccount.AccountNumber;
+        // const defaultNarration =
+        //     'Penal Interest Received in Account' +
+        //     SPACE +
+        //     creditAccount.AccountNumber;
         let debitAccountNumber = debitAccount;
         if (!debitAccount) {
             debitAccountNumber = branchCode + SPACE + CASH_ACCOUNT;
         }
+        // console.log('penalty => previousData => ', narration);
+        // throw new Error('penalty => ');
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 TRA_PENALTY_AMOUNT_RECEIVED,
             ),
             user.branch_id,
-            defaultNarration,
+            narration,
             user.workingDate.toString(false),
             user.id,
             false,
