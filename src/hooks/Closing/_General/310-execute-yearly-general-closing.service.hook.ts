@@ -121,6 +121,7 @@ export class YearlyGeneralClosing extends BaseHook {
             LEFT JOIN accounts dr ON dr.AccountNumber = CONCAT(rel_br.Code, ' ${BRANCH_TDS_ACCOUNT} ')
             WHERE att.created_at >= '${financialYearStartDate}'
                 AND att.created_at < '${financialYearEndDate}'
+                AND att.saving_branch_id = ${branch_id}
                 AND att.agent_id IN (
                     SELECT agent_id
                     FROM agent_tds
