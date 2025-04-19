@@ -28,15 +28,16 @@ export class ListRunAccountAmountWiseChart extends BaseHook {
 
         const sqlForSchemeGroup: string = `
                     SELECT
-                            a.SchemeGroup,
                             a.scheme_sub_type,
+                            a.SchemeGroup,
                             SUM(
                                 COALESCE(tr.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0)
                             ) AS totalDr,
                             SUM(
                                 COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)
                             ) AS totalCr,
-                             ABS(SUM(COALESCE(tr.totalCr, 0)) + a.openingBalanceCr - SUM(COALESCE(tr.totalDr, 0)) + a.openingBalanceDr) AS finalBalance
+                             ABS(SUM(COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)) - 
+                                SUM(COALESCE(tr.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0))) AS finalBalance
                         FROM
                             accounts a
                         LEFT JOIN (
@@ -54,10 +55,11 @@ export class ListRunAccountAmountWiseChart extends BaseHook {
                         ) tr ON a.id = tr.account_id
                         WHERE
                             
-                            a.scheme_type NOT IN ('Default','DDS','SavingAndCurrent','FixedAndMis','Recurring')
+                            -- a.scheme_type NOT IN ('Default','DDS','SavingAndCurrent','FixedAndMis','Recurring')
+                            a.scheme_type = 'Loan'
                         GROUP BY
-                            a.SchemeGroup
-                           -- a.scheme_sub_type
+                            -- a.SchemeGroup
+                           a.scheme_sub_type
                         HAVING
                             finalBalance != 0   
                           

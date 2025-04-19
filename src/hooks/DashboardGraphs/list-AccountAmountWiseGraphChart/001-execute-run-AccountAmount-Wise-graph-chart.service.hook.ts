@@ -35,7 +35,8 @@ export class ListRunAccountAmountWiseChart extends BaseHook {
                             SUM(
                                 COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)
                             ) AS totalCr,
-                             ABS(SUM(COALESCE(tr.totalCr, 0)) + a.openingBalanceCr - SUM(COALESCE(tr.totalDr, 0)) + a.openingBalanceDr) AS finalBalance
+                             ABS(SUM(COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)) - 
+                                SUM(COALESCE(tr.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0))) AS finalBalance
                         FROM
                             accounts a
                         LEFT JOIN (

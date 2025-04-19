@@ -63,7 +63,8 @@ export class ListRunAccountCountWiseChart extends BaseHook {
                     WHERE
                         balance != 0
                     GROUP BY
-                        a.scheme_sub_type   
+                          a.scheme_sub_type   
+                       -- a.SchemeGroup   
                         ;
 `;
 

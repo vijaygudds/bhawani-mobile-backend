@@ -54,10 +54,28 @@ export class beforeDeleteTransactionRowUpdateRowInRequestRecord extends BaseHook
             }),
         );
 
-        const request = await this.requestModel.findOne({
-            where: { uuid: previousData.data.uuid },
-            transaction,
-        });
+        // const request = await this.requestModel.findOne({
+        //     where: { uuid: previousData.data.uuid },
+        //     transaction,
+        // });
+        let request;
+
+        if (previousData.data.uuid) {
+            request = await this.requestModel.findOne({
+                where: { uuid: previousData.data.uuid },
+                transaction,
+            });
+            // console.log('transaction delete and request model ', request);
+        } else if (previousData.data.deletedRowsData?.[0]?.transaction_id) {
+            request = await this.requestModel.findOne({
+                where: {
+                    transaction_id:
+                        previousData.data.deletedRowsData[0].transaction_id,
+                },
+                transaction,
+            });
+        }
+
         // Saving the JSON objects into request.transaction_json
         // const request = {
         //     transaction_json: transaction_json,
@@ -73,6 +91,8 @@ export class beforeDeleteTransactionRowUpdateRowInRequestRecord extends BaseHook
             request.transaction_json = JSON.stringify(transaction_json); // Convert the array to JSON string
             await request.save({ transaction });
         }
+        console.log('request.transaction_json', request.transaction_json);
+        // throw new Error('test');
 
         console.log('remove Trasanction Row Hook Working ');
         return previousData;

@@ -235,6 +235,8 @@ export class TransactionContext {
             throw new Error('Transaction is not valid');
         }
 
+        // throw new Error('after validate');
+
         // Special condition check
         const allAccountsBranchId = this.drAccounts[0]?.branch_id;
         const allAccountsSameBranch =
@@ -377,8 +379,16 @@ export class TransactionContext {
             );
             totalCreditAmount += account.amount;
         }
+        // console.log('totalDebitAmount', totalDebitAmount);
+        // console.log('totalCreditAmount', totalCreditAmount);
+        // if (totalDebitAmount !== totalCreditAmount) {
+        //     throw new Error('Debit and Credit must be the same');
+        // }
+        // Convert to cents (integers) and compare
+        const debitCents = Math.round(totalDebitAmount * 100);
+        const creditCents = Math.round(totalCreditAmount * 100);
 
-        if (totalDebitAmount !== totalCreditAmount) {
+        if (debitCents !== creditCents) {
             throw new Error('Debit and Credit must be the same');
         }
 
@@ -554,16 +564,17 @@ export class TransactionContext {
     //     );
     // }
     private isValidTransaction(): boolean {
-        const drTotal = this.drAccounts.reduce(
-            (sum, { amount }) => sum + amount,
-            0,
+        // Convert to cents (integers) to avoid floating point issues
+        const drTotal = Math.round(
+            this.drAccounts.reduce((sum, { amount }) => sum + amount, 0) * 100,
         );
-        console.log('drTotal', drTotal);
-        const crTotal = this.crAccounts.reduce(
-            (sum, { amount }) => sum + amount,
-            0,
+        console.log('drTotal', drTotal / 100);
+
+        const crTotal = Math.round(
+            this.crAccounts.reduce((sum, { amount }) => sum + amount, 0) * 100,
         );
-        console.log('crTotal', crTotal);
+        console.log('crTotal', crTotal / 100);
+        // console.log('crTotal', crTotal);
 
         const accountBranches = new Set(
             this.drAccounts
