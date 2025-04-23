@@ -530,6 +530,11 @@ export class AccountForPrint extends BaseHook {
                     transaction,
                 });
             }
+            accJson.guarantorMemberAddress =
+                accJson.guarantor?.CurrentAddress &&
+                accJson.guarantor?.CurrentAddress.trim() !== ''
+                    ? accJson.guarantor?.CurrentAddress
+                    : accJson.guarantor?.PermanentAddress;
             accJson.guarantorSMAccountNumber =
                 accJson?.guarantor?.accounts[0].AccountNumber;
 
