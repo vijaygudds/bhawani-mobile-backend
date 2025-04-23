@@ -88,6 +88,9 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
                     tr.receipt_date = previousData.data.receipt_date;
                 }
                 tr.receipt_image = receiptImagePath;
+                if (previousData.data.receipt_date !== 'null') {
+                    tr.receipt_date = previousData.data.receipt_date;
+                }
                 await tr.save({ transaction });
             }
         }
