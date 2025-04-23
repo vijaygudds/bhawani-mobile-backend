@@ -1849,4 +1849,9 @@ ROLLBACK;
  ALTER TABLE transactions
 Add COLUMN receipt_date Date DEFAULT NULL;
 
+ALTER TABLE `transactions` ADD `SaleInvoiceNo` INT NULL AFTER `invoice_no`;
+UPDATE transactions
+SET SaleInvoiceNo = CAST(invoice_no AS UNSIGNED)
+WHERE is_sale_invoice = 1;
+
  

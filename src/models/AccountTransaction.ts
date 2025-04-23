@@ -99,4 +99,6 @@ export class AccountTransaction extends Model<AccountTransaction> {
     ReceiptPrinted: boolean;
     @Column
     receipt_date: string;
+    @Column
+    SaleInvoiceNo: number;
 }

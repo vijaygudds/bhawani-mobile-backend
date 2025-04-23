@@ -10,6 +10,7 @@ import { Dealer } from 'src/models/Dealer';
 import Premium from 'src/models/Premium';
 import { REDUCING_RATE } from 'src/dto/constants';
 import { HelperService } from '../../../../helper/helper.service';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
@@ -47,7 +48,28 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
         // if no dealer.dealer_monthly_date then take today's day
 
         let applicableDateDay = previousData.data.extra_info.emi_start_date;
-        console.log('applicableDateDay =>', applicableDateDay);
+        const workingDate = previousData.user.workingDate;
+        let month;
+
+        // Compare applicableDateDay with the day of workingDate
+        if (applicableDateDay < workingDate.getDateOfMonth()) {
+            // If applicableDateDay is smaller than current day, use next month
+            month = workingDate.getMonth() + 1;
+        } else {
+            // If applicableDateDay is greater than or equal to current day, use current month
+            month = workingDate.getMonth();
+        }
+
+        // Create the new date with the determined month
+        let today = new MyDate(
+            new Date(workingDate.getFullYear(), month, applicableDateDay),
+        );
+        console.log('emi_start_date ka today', today);
+
+        console.log(
+            'applicableDateDay  previousData.data.extra_info.emi_start_date =>',
+            applicableDateDay,
+        );
         if (!applicableDateDay) {
             const dealer_id = previousData.modelInstance.dealer_id;
             const dealer = await this.dealerModel.findOne({
@@ -64,27 +86,123 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
                 const dealerDates = dealer.dealer_monthly_date
                     .split(',')
                     .map(Number);
+                console.log('dealerDates ', dealerDates);
+                const currentDay =
+                    previousData.user.workingDate.getDateOfMonth();
+                console.log('Current day value:', currentDay);
+
+                // Find the smallest date that's greater than the current day
+                let smallestGreaterDate = Number.MAX_SAFE_INTEGER;
+                let smallestDateOverall = Number.MAX_SAFE_INTEGER;
+
                 for (const dealerDate of dealerDates) {
-                    if (dealerDate >= new Date().getDate()) {
-                        applicableDateDay = dealerDate;
-                        break; // Break as soon as the first applicable day is found
+                    // Track smallest date overall
+                    if (dealerDate < smallestDateOverall) {
+                        smallestDateOverall = dealerDate;
+                    }
+
+                    // Track smallest date greater than current day
+                    if (
+                        dealerDate >= currentDay &&
+                        dealerDate <= smallestGreaterDate
+                    ) {
+                        smallestGreaterDate = dealerDate;
                     }
                 }
+
+                // If we found a date greater than current day, use it
+                if (smallestGreaterDate !== Number.MAX_SAFE_INTEGER) {
+                    applicableDateDay = smallestGreaterDate;
+                    console.log(
+                        `Found smallest date > current day: ${applicableDateDay}`,
+                    );
+                }
+                // Otherwise use the smallest date overall
+                else {
+                    applicableDateDay = smallestDateOverall;
+                    console.log(
+                        `No date > current day found, using smallest date: ${applicableDateDay}`,
+                    );
+                }
+
+                // let month;
+
+                // Compare applicableDateDay with the day of workingDate
+                if (applicableDateDay < workingDate.getDateOfMonth()) {
+                    // If applicableDateDay is smaller than current day, use next month
+                    month = workingDate.getMonth() + 1;
+                } else {
+                    // If applicableDateDay is greater than or equal to current day, use current month
+                    month = workingDate.getMonth();
+                }
+
+                // Create the new date with the determined month
+                today = new MyDate(
+                    new Date(
+                        workingDate.getFullYear(),
+                        month,
+                        applicableDateDay,
+                    ),
+                );
             }
         }
         if (!applicableDateDay) {
-            applicableDateDay = new Date().getDate();
+            applicableDateDay = previousData.user.workingDate.getDateOfMonth();
+            // applicableDateDay = new Date().getDate();
+            console.log('applicable date day last me ', applicableDateDay);
         }
-
         // set emi start dateSystem to applicableDateDay for nest month as start dateSystem
-        const today = this.helperService.dateSystem();
-        let emiStartDate = this.helperService.dateSystem(
-            new Date(
-                today.getFullYear(),
-                today.getMonth() + 1,
-                applicableDateDay,
-            ),
+        // const today = this.helperService.dateSystem();
+        // set emi start dateSystem to applicableDateDay for next month as start dateSystem
+        if (!today) {
+            today = previousData.user.workingDate;
+        }
+        console.log('Today (working date):', today.toString());
+
+        // First create the next month's date (without specifying day)
+        const nextMonth = new Date(
+            today.getFullYear(),
+            today.getMonth() + 1,
+            1,
         );
+        console.log('Next month (first day):', nextMonth);
+
+        // Get the last day of that month
+        const lastDayOfNextMonth = new Date(
+            nextMonth.getFullYear(),
+            nextMonth.getMonth() + 1,
+            0,
+        ).getDate();
+        console.log('Last day of next month:', lastDayOfNextMonth);
+
+        // Use the smaller of applicableDateDay and lastDayOfNextMonth
+        const correctDay = Math.min(applicableDateDay, lastDayOfNextMonth);
+        console.log('Correct day for next month:', correctDay);
+
+        // Now create the proper date using dateSystem to handle timezone properly
+        let emiStartDate = this.helperService.dateSystem(
+            new Date(nextMonth.getFullYear(), nextMonth.getMonth(), correctDay),
+        );
+        console.log('Initial emiStartDate:', emiStartDate.toString());
+        console.log('Initial emiStartDate raw:', emiStartDate.getDate());
+
+        // Check if the difference between emiStartDate and workingDate is less than 30 days
+        const daysDifference = emiStartDate.daysDifference(today.getDate());
+        console.log('Days difference:', daysDifference);
+
+        // let emiStartDate = this.helperService.dateSystem(
+        //     new Date(
+        //         today.getFullYear(),
+        //         today.getMonth() + 1,
+        //         applicableDateDay,
+        //     ),
+        // );
+        console.log('applicableDateDay', applicableDateDay);
+        console.log('lastDayOfNextMonth', lastDayOfNextMonth);
+        console.log('nextMonth', nextMonth);
+        console.log('correctDay', correctDay);
+        console.log('today', today);
+        console.log('emiStartDate', emiStartDate);
         // Get premium mode and other required details
         const premiumMode = previousData.modelInstance.scheme_json
             .PremiumMode as string;
@@ -107,12 +225,14 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
             previousData.modelInstance.account_type,
         );
         // throw new Error('loan sl case check ');
-        console.log('emiStartDate =>', emiStartDate);
+        // console.log('emiStartDate =>', emiStartDate);
         console.log('DUEDATE =>', emiStartDate.toString());
         // Create premiums based on the premium mode
         for (let i = 0; i < NumberOfPremiums; i++) {
+            console.log('premium emiStartDate', emiStartDate);
             if (i > 0) {
-                emiStartDate = this.helperService.addPremiumModeInterval(
+                // emiStartDate = this.helperService.addPremiumModeInterval(
+                emiStartDate = this.helperService.addPremiumModeIntervalLoan(
                     emiStartDate,
                     premiumMode,
                     applicableDateDay,
@@ -131,6 +251,7 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
         console.log('emiStartDate =>', emiStartDate);
         console.log('applicableDateDay =>', applicableDateDay);
         console.log('NumberOfPremiums => ', NumberOfPremiums);
+        // throw new Error('test');
 
         return previousData;
     }
