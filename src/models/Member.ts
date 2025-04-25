@@ -273,4 +273,8 @@ export class Member extends Model {
     doc_image: string;
     @Column
     MarkDeath: boolean;
+    @Column
+    Form60FillingDate: Date;
+    // @Column
+    // MarkDeathAppliedDate: Date;
 }
