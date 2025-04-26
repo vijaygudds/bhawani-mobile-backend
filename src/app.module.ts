@@ -145,6 +145,7 @@ import GstInwardTransactionRow from './models/GstInwardTransactionRow';
 import { GSTInward } from './models/GSTInward';
 import { ScheduleModule } from '@nestjs/schedule';
 import StockSupplier from './models/Stock/StockSupplier';
+import { TempMemberRemoveForm60YearlyClosing } from './models/Temp/TempMemberRemoveFrom60YearlyClosing';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -274,6 +275,7 @@ export const sequelizeModelArray = [
     ItemStock,
     GstInwardTransactionRow,
     GSTInward,
+    TempMemberRemoveForm60YearlyClosing,
 ];
 
 @Module({
