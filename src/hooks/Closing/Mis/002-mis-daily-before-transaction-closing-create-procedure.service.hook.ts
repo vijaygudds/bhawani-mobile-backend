@@ -262,7 +262,7 @@ export class MISDailyCLosingCreateTableProcedure extends BaseHook {
                                             transactionRowField:
                                                 'transaction_type_id',
                                             tableField:
-                                                'int_transaction_type_id',
+                                                'sb_transaction_type_id',
                                             type: 'INT',
                                         },
                                         {
@@ -354,7 +354,7 @@ export class MISDailyCLosingCreateTableProcedure extends BaseHook {
                                             transactionRowField:
                                                 'transaction_type_id',
                                             tableField:
-                                                'int_transaction_type_id',
+                                                'sb_transaction_type_id',
                                             type: 'INT',
                                         },
                                         {
@@ -438,7 +438,7 @@ export class MISDailyCLosingCreateTableProcedure extends BaseHook {
                         fieldMapping: [
                             {
                                 transactionField: 'transaction_type_id',
-                                tableField: 'int_transaction_type_id',
+                                tableField: 'sb_transaction_type_id',
                                 type: 'INT',
                             },
                             {

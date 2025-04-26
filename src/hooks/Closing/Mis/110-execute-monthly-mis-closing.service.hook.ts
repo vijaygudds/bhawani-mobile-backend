@@ -11,6 +11,7 @@ import { TransactionService } from '../../../transaction/transaction.service';
 import {
     INTEREST_PAID_ON,
     TRA_INTEREST_POSTING_IN_MIS_ACCOUNT,
+    TRA_INTEREST_TRANSFER_MIS_TO_SAVING_ACCOUNT,
 } from '../../../dto/constants';
 
 @Hook(HookNames.BRANCH_MIS_MONTHLY_CLOSING)
@@ -35,7 +36,10 @@ export class MonthlyMISClosingUpdatePaidOn extends BaseHook {
             await this.transactionService.getTransactionTypeId(
                 TRA_INTEREST_POSTING_IN_MIS_ACCOUNT,
             );
-
+        const transactionTransferTypeId =
+            await this.transactionService.getTransactionTypeId(
+                TRA_INTEREST_TRANSFER_MIS_TO_SAVING_ACCOUNT,
+            );
         const sql = `
             SET @on_date = '${onDate}';
             SET @branch_id = ${branch_id};
@@ -47,7 +51,7 @@ export class MonthlyMISClosingUpdatePaidOn extends BaseHook {
                 NULL as id,
                 '${onDate}' as on_date,
                 ${transactionTypeId} as int_transaction_type_id,
-                ${transactionTypeId} as sb_transaction_type_id,
+                ${transactionTransferTypeId} as sb_transaction_type_id,
                 a.branch_id,
                 b.Code AS branch_code,
                 

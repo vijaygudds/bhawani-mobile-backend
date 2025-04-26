@@ -37,8 +37,14 @@ export class ExecuteAmountEditInTransactionRows extends BaseHook {
                 if (trRows) {
                     trRows.amountCr = relatedRowTrn.amountCr;
                     trRows.amountDr = relatedRowTrn.amountDr;
+                    trRows.transaction_type_id =
+                        previousData.data.transaction_type_id;
                     await trRows.save({ transaction });
                 }
+                console.log(
+                    'relatedRowTrn.transaction_type_id',
+                    previousData.data.transaction_type_id,
+                );
                 // for (const trRow of trRows) {
                 // rel.Narration = previousData.data.narration;
                 // trRow.transaction_reference_type =

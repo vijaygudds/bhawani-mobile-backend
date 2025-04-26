@@ -1855,4 +1855,7 @@ UPDATE transactions
 SET SaleInvoiceNo = CAST(invoice_no AS UNSIGNED)
 WHERE is_sale_invoice = 1;
 
+
+INSERT INTO `transaction_types` (`id`, `name`, `FromAC`, `ToAC`, `Default_Narration`) VALUES (NULL, 'InterestTransferMISToSavingAccount', 'xxx', 'yyy', '');
+
  

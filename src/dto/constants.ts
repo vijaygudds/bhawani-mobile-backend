@@ -152,6 +152,8 @@ export const TRA_INTEREST_POSTING_IN_FIXED_ACCOUNT =
     'InterestPostingsInFixedAccounts';
 export const TRA_INTEREST_POSTING_IN_MIS_ACCOUNT =
     'InterestPostingsInMISAccounts';
+export const TRA_INTEREST_TRANSFER_MIS_TO_SAVING_ACCOUNT =
+    'InterestTransferMISToSavingAccount';
 export const TRA_INTEREST_POSTING_IN_HID_ACCOUNT =
     'InterestPostingsInHIDAccounts';
 export const TRA_INTEREST_POSTING_IN_CC_ACCOUNT =
