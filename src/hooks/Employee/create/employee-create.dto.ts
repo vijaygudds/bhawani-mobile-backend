@@ -3,6 +3,8 @@ import { Transform } from 'class-transformer';
 
 export class EmployeeDataDTO {
     @IsString()
+    title: string;
+    @IsString()
     @IsNotEmpty()
     name: string;
 

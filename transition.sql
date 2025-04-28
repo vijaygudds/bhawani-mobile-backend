@@ -1858,4 +1858,8 @@ WHERE is_sale_invoice = 1;
 
 INSERT INTO `transaction_types` (`id`, `name`, `FromAC`, `ToAC`, `Default_Narration`) VALUES (NULL, 'InterestTransferMISToSavingAccount', 'xxx', 'yyy', '');
 
+
+ALTER TABLE xbank_employees
+  ADD COLUMN UAN_NO BIGINT DEFAULT NULL,
+  ADD COLUMN title VARCHAR(20) DEFAULT NULL;
  

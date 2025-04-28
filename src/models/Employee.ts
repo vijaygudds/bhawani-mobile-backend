@@ -118,4 +118,8 @@ export default class Employee extends Model {
     relation: string;
     @Column
     remark: string;
+    @Column
+    UAN_No: number;
+    @Column
+    title: string;
 }
