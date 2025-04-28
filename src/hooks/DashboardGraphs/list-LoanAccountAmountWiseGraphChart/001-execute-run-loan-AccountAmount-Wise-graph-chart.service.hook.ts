@@ -12,68 +12,75 @@ export class ListRunAccountAmountWiseChart extends BaseHook {
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
-        // const branch_id = (previousData.fetchOptions.where as any).branch_id;
-        // const balanceSheetId = (previousData.fetchOptions.where as any)
-        //     .balance_sheet_id;
-        // const fromDate = (previousData.fetchOptions.where as any).from_date;
-        const toDate = (previousData.fetchOptions.where as any).to_date;
+        // Extract toDate safely
+        const toDate = (previousData.fetchOptions.where as any)?.to_date;
 
-        // const a_branchCondition = branch_id
-        //     ? `a.branch_id = ${branch_id} AND `
-        //     : '';
+        // Append time part for <= comparison
 
-        // const tr_branchCondition = branch_id
-        //     ? `AND tr.branch_id = ${branch_id} `
-        //     : '';
+        const sql: string = `
+            WITH RelevantTransactions AS (
+                -- Select aggregated transaction data based on Query 1's transaction filters
+                SELECT
+                    tr.account_id,
+                    SUM(tr.amountDr) AS totalDr,
+                    SUM(tr.amountCr) AS totalCr
+                FROM
+                    transaction_row tr
+                WHERE
+                    -- Use the date from Query 1
+                    tr.created_at <= :toDate
+                    -- Use the transaction filter from Query 1
+                    AND tr.balance_sheet_id = 2
+                GROUP BY
+                    tr.account_id
+            )
+            SELECT
+                -- Group by SchemeGroup like Query 1
+                a.SchemeGroup,
+                a.scheme_sub_type,
+                SUM(
+                    COALESCE(rt.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0)
+                ) AS totalDr,
+                SUM(
+                    COALESCE(rt.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)
+                ) AS totalCr,
+                -- Use the logically correct finalBalance calculation structure (like original Query 2)
+                ABS(
+                    SUM(COALESCE(rt.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                    SUM(COALESCE(rt.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                ) AS finalBalance
+            FROM
+                accounts a
+            -- LEFT JOIN to include accounts even if they have no transactions in the period
+            LEFT JOIN
+                RelevantTransactions rt ON a.id = rt.account_id
+            WHERE
+               -- a.SchemeGroup = 'Loan'
+               a.scheme_type NOT IN ('Default','DDS','SavingAndCurrent','FixedAndMis','Recurring')
+                
+            GROUP BY
+                -- Group by scheme_sub_type like Query 1
+                a.scheme_sub_type
+            HAVING
+                -- Filter out zero balances using the full calculation (safer than alias)
+                ABS(
+                    SUM(COALESCE(rt.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)) -
+                    SUM(COALESCE(rt.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0))
+                ) != 0
+            ORDER BY
+                -- Order by SchemeGroup like Query 1
+               -- a.SchemeGroup; 
+                a.scheme_sub_type; 
+        `;
 
-        const sqlForSchemeGroup: string = `
-                    SELECT
-                            a.scheme_sub_type,
-                            a.SchemeGroup,
-                            SUM(
-                                COALESCE(tr.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0)
-                            ) AS totalDr,
-                            SUM(
-                                COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)
-                            ) AS totalCr,
-                             ABS(SUM(COALESCE(tr.totalCr, 0) + COALESCE(a.OpeningBalanceCr, 0)) - 
-                                SUM(COALESCE(tr.totalDr, 0) + COALESCE(a.OpeningBalanceDr, 0))) AS finalBalance
-                        FROM
-                            accounts a
-                        LEFT JOIN (
-                            SELECT
-                                tr.account_id,
-                                SUM(tr.amountDr) AS totalDr,
-                                SUM(tr.amountCr) AS totalCr
-                            FROM
-                                transaction_row tr
-                            WHERE
-                                tr.created_at <= '${toDate} 23:59:59'
-                                
-                            GROUP BY
-                                tr.account_id
-                        ) tr ON a.id = tr.account_id
-                        WHERE
-                            
-                            -- a.scheme_type NOT IN ('Default','DDS','SavingAndCurrent','FixedAndMis','Recurring')
-                            a.scheme_type = 'Loan'
-                        GROUP BY
-                            -- a.SchemeGroup
-                           a.scheme_sub_type
-                        HAVING
-                            finalBalance != 0   
-                          
-                        
-                        ;
-`;
+        const results = await this.sequelize.query(sql, {
+            replacements: { toDate: toDate }, // Pass parameter safely
+            type: QueryTypes.SELECT,
+            // Consider adding logging or plain format for debugging
+            // plain: false,
+            // logging: console.log,
+        });
 
-        const SchemeGroupResult = await this.sequelize.query(
-            sqlForSchemeGroup,
-            {
-                type: QueryTypes.SELECT,
-            },
-        );
-
-        return SchemeGroupResult;
+        return results;
     }
 }

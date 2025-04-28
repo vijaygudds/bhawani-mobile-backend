@@ -4,6 +4,7 @@ import { ILACExecute } from '../../../qnatk/src';
 import { UserDTO } from '../../../dto/user-token.dto';
 import { Sequelize } from 'sequelize-typescript';
 import { QueryTypes } from 'sequelize';
+import { BadRequestException } from '@nestjs/common'; // Import BadRequestException
 
 @Injectable()
 export class ListRunAccountCountWiseChart extends BaseHook {
@@ -12,72 +13,74 @@ export class ListRunAccountCountWiseChart extends BaseHook {
     }
 
     async execute(previousData: ILACExecute<UserDTO>): Promise<any> {
-        // Extract parameters
-        const toDate = (previousData.fetchOptions.where as any)?.to_date;
-        // Consider adding default or error handling if toDate is missing
-        if (!toDate) {
-            throw new Error("'to_date' is required in fetchOptions.where");
-        }
-        // Potentially extract other filters if needed for the optimized query
-        // const branch_id = (previousData.fetchOptions.where as any)?.branch_id;
-        // const balanceSheetId = (previousData.fetchOptions.where as any)?.balance_sheet_id || '1'; // Default or get from input
+        // --- Extract and Validate Parameters ---
+        const whereClause = previousData.fetchOptions.where as any;
+        // const balanceSheetId = whereClause?.balance_sheet_id;
+        const toDate = whereClause?.to_date;
 
-        // --- Optimized SQL Query ---
-        // IMPORTANT: Ensure indexes exist:
-        // 1. transaction_row(account_id, created_at)
-        // 2. accounts(id), accounts(scheme_type)
-        // 3. Potentially index for accounts.scheme_json->>'$.balance_sheet_id' (DB specific)
         const sql: string = `
             WITH AccountNetChanges AS (
+                -- Calculate the net change from transactions for each relevant account
                 SELECT
                     tr.account_id,
                     SUM(COALESCE(tr.amountCr, 0) - COALESCE(tr.amountDr, 0)) AS net_transaction_change
                 FROM
                     transaction_row tr
-                INNER JOIN accounts a ON tr.account_id = a.id
-                                     AND a.scheme_json->>'$.balance_sheet_id' = '1' -- Adjust based on actual JSON structure and DB requirements
-                                     AND a.scheme_type NOT IN ('Default', 'Loan')
                 WHERE
                     tr.created_at <= :toDate -- Use parameter binding
+                    AND tr.balance_sheet_id = 1
                 GROUP BY
                     tr.account_id
             ),
             FinalAccountBalances AS (
+                -- Calculate the final balance for each account including opening balance
                 SELECT
                     a.id,
                     a.SchemeGroup,
-                    (COALESCE(a.OpeningBalanceCr, 0) - COALESCE(a.OpeningBalanceDr, 0)) -- Net Opening Balance
-                    + COALESCE(anc.net_transaction_change, 0) -- Add Net Transaction Change
+                    -- Calculate Net Balance: (Opening Cr - Opening Dr) + (Transaction Cr - Transaction Dr)
+                    (COALESCE(a.OpeningBalanceCr, 0) - COALESCE(a.OpeningBalanceDr, 0))
+                    + COALESCE(anc.net_transaction_change, 0)
                     AS balance
                 FROM
                     accounts a
+                -- Left join to include accounts with only opening balance and no transactions
                 LEFT JOIN AccountNetChanges anc ON a.id = anc.account_id
                 WHERE
                     a.scheme_json->>'$.balance_sheet_id' = '1' -- Adjust based on actual JSON structure and DB requirements
                     AND a.scheme_type NOT IN ('Default', 'Loan')
             )
+            -- Final aggregation: Group by SchemeGroup and COUNT accounts based on balance sign
             SELECT
                 SchemeGroup,
-                COUNT(id) AS accountCount,
-                SUM(CASE WHEN balance < 0 THEN -balance ELSE 0 END) AS totalDr,
-                SUM(CASE WHEN balance > 0 THEN balance ELSE 0 END) AS totalCr,
-                SUM(ABS(balance)) AS finalBalance
+                -- Count accounts with a negative (Debit) final balance
+                SUM(CASE WHEN balance < 0 THEN 1 ELSE 0 END) AS accountCountDr,
+                -- Count accounts with a positive (Credit) final balance
+                SUM(CASE WHEN balance > 0 THEN 1 ELSE 0 END) AS accountCountCr,
+                -- Total count of accounts in the group with a non-zero balance
+                COUNT(id) AS totalAccountCount
             FROM
                 FinalAccountBalances
             WHERE
-                balance != 0 -- Exclude accounts with zero final balance
+                balance != 0 -- Exclude accounts with a zero final balance before grouping
             GROUP BY
                 SchemeGroup
-            ORDER BY -- Optional: Add an order for consistent results
+            HAVING
+                COUNT(id) > 0 -- Optional: Only include groups that have at least one account with non-zero balance
+            ORDER BY
                 SchemeGroup;
         `;
 
+        // --- Prepare Replacements for Parameter Binding ---
+        const replacements: {
+            toDate: string;
+        } = {
+            toDate: `${toDate}`, // Ensure matching time logic with BS hook if needed
+        };
+
+        // --- Execute Query ---
         try {
             const results = await this.sequelize.query(sql, {
-                replacements: {
-                    toDate: toDate,
-                    // balanceSheetId: balanceSheetId // Add if you parameterize balance_sheet_id
-                },
+                replacements: replacements,
                 type: QueryTypes.SELECT,
             });
             return results;
@@ -86,8 +89,7 @@ export class ListRunAccountCountWiseChart extends BaseHook {
                 'Error executing ListRunAccountCountWiseChart SQL:',
                 error,
             );
-            // Consider throwing a more specific error or returning a structured error response
-            throw error;
+            throw error; // Re-throw the error to be handled upstream
         }
     }
 }
