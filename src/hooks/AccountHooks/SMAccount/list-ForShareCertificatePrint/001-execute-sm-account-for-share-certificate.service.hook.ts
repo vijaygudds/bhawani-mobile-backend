@@ -114,7 +114,7 @@ export class SMAccountShareCertificateForPrint extends BaseHook {
         if (updateAccount) {
             updateAccount.shareCertificateNo = certificateNo;
             await updateAccount.save({ transaction });
-            console.log('account sm updated');
+            // console.log('account sm updated');
         }
         return accountsJson;
         // return accJson;
