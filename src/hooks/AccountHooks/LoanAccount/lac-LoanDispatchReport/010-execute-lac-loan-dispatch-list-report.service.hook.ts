@@ -41,6 +41,7 @@ export class LACLoanDispatchReport extends BaseHook {
             const to_date = `${previousData.fetchOptions['to_date']} 23:59:59`;
             const account_type = previousData.fetchOptions['account_type'];
             const documentIds = previousData.fetchOptions['documents'];
+            const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             console.log('data', previousData.fetchOptions);
             const documents = await this.docModel.findAll({
                 where: {
@@ -83,6 +84,9 @@ export class LACLoanDispatchReport extends BaseHook {
 
             if (dealer_id) {
                 conditions.push(`a.dealer_id = '${dealer_id}'`);
+            }
+            if (ActiveStatus !== null) {
+                conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
             }
             if (branch_id) {
                 conditions.push(`a.branch_id = '${branch_id}'`);
