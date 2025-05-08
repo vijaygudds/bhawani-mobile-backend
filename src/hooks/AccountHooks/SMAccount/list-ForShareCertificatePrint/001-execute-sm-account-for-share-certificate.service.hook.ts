@@ -91,9 +91,14 @@ export class SMAccountShareCertificateForPrint extends BaseHook {
         accJson.current_date =
             previousData.user.workingDate.toStringFormatDate();
         accJson.noOfShare =
-            (accJson.CurrentBalanceCr - accJson.CurrentBalanceDr) / 100;
+            (accJson.CurrentBalanceCr +
+                accJson.OpeningBalanceCr -
+                (accJson.CurrentBalanceDr + accJson.OpeningBalanceDr)) /
+            100;
         accJson.totalAmount =
-            accJson.CurrentBalanceCr - accJson.CurrentBalanceDr;
+            accJson.CurrentBalanceCr +
+            accJson.OpeningBalanceCr -
+            (accJson.CurrentBalanceDr + accJson.OpeningBalanceDr);
 
         const certificateNo = (previousData.fetchOptions.where as any)
             .shareCertificateNo;
