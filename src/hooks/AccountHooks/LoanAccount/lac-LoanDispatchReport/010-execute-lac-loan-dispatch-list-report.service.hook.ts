@@ -86,7 +86,7 @@ export class LACLoanDispatchReport extends BaseHook {
                 conditions.push(`a.dealer_id = '${dealer_id}'`);
             }
             if (ActiveStatus !== null) {
-                conditions.push(`a.ActiveStatus = ${ActiveStatus}`);
+                conditions.push(`a.ActiveStatus = '${ActiveStatus}'`);
             }
             if (branch_id) {
                 conditions.push(`a.branch_id = '${branch_id}'`);
