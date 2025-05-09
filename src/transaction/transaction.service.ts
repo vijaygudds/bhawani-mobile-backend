@@ -122,6 +122,47 @@ export class TransactionService {
     //     console.log('new_inv_no =====>>>>> ', new_inv_no);
     //     return new_inv_no;
     // }
+    // public async newInvoiceNumber(
+    //     transaction_date: Date | null,
+    //     user: UserDTO,
+    //     transaction,
+    // ): Promise<number> {
+    //     const financialYear = user.workingDate.getFinancialYear('both');
+    //     const financialYearStartDate = financialYear.startDate;
+    //     const financialYearEndDate = financialYear.endDate + ' 23:59:59';
+
+    //     console.log('financialYearStartDate   ===== ', financialYearStartDate);
+    //     console.log('financialYearEndDate   ===== ', financialYearEndDate);
+
+    //     const invoices = await this.transactionModel.findAll({
+    //         attributes: ['invoice_no'],
+    //         where: {
+    //             created_at: {
+    //                 [Op.gte]: financialYearStartDate,
+    //                 [Op.lt]: financialYearEndDate,
+    //             },
+    //             is_sale_invoice: true,
+    //         },
+    //         transaction,
+    //     });
+
+    //     const maxInvoiceNo = invoices.reduce((max, invoice) => {
+    //         const currentInvoiceNo =
+    //             typeof invoice.invoice_no === 'string'
+    //                 ? parseInt(invoice.invoice_no, 10)
+    //                 : invoice.invoice_no;
+    //         return isNaN(currentInvoiceNo)
+    //             ? max
+    //             : Math.max(max, currentInvoiceNo);
+    //     }, 0);
+
+    //     console.log('maxInvoiceNo ===== ', maxInvoiceNo);
+
+    //     const newInvoiceNo = maxInvoiceNo + 1;
+
+    //     console.log('newInvoiceNo =====>>>>> ', newInvoiceNo);
+    //     return newInvoiceNo;
+    // }
     public async newInvoiceNumber(
         transaction_date: Date | null,
         user: UserDTO,
@@ -133,9 +174,7 @@ export class TransactionService {
 
         console.log('financialYearStartDate   ===== ', financialYearStartDate);
         console.log('financialYearEndDate   ===== ', financialYearEndDate);
-
-        const invoices = await this.transactionModel.findAll({
-            attributes: ['invoice_no'],
+        const maxInvoiceNo = (await this.transactionModel.max('SaleInvoiceNo', {
             where: {
                 created_at: {
                     [Op.gte]: financialYearStartDate,
@@ -144,23 +183,30 @@ export class TransactionService {
                 is_sale_invoice: true,
             },
             transaction,
-        });
+        })) as number;
 
-        const maxInvoiceNo = invoices.reduce((max, invoice) => {
-            const currentInvoiceNo =
-                typeof invoice.invoice_no === 'string'
-                    ? parseInt(invoice.invoice_no, 10)
-                    : invoice.invoice_no;
-            return isNaN(currentInvoiceNo)
-                ? max
-                : Math.max(max, currentInvoiceNo);
-        }, 0);
+        // const invoices = await this.transactionModel.findAll({
+        //     attributes: ['SaleInvoiceNo'],
+        //     where: {
+        //         created_at: {
+        //             [Op.gte]: financialYearStartDate,
+        //             [Op.lt]: financialYearEndDate,
+        //         },
+        //         is_sale_invoice: true,
+        //     },
+        //     transaction,
+        // });
+
+        // Since SaleInvoiceNo is an integer type, we don't need to parse it
+        // const maxInvoiceNo = invoices.reduce((max, invoice) => {
+        //     return Math.max(max, invoice.SaleInvoiceNo || 0);
+        // }, 0);
 
         console.log('maxInvoiceNo ===== ', maxInvoiceNo);
-
         const newInvoiceNo = maxInvoiceNo + 1;
-
         console.log('newInvoiceNo =====>>>>> ', newInvoiceNo);
+        // throw new Error('maxInvoiceNo');
+
         return newInvoiceNo;
     }
 }
