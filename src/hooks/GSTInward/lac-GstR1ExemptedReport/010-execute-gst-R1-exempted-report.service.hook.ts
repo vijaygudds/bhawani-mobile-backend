@@ -48,7 +48,7 @@ export class ExecuteGstR1ReportLac extends BaseHook {
                     tr.created_at BETWEEN :from_date AND :to_date
                     AND a.PAndLGroup IN ('Pre Interest Received On Loan',
                     'Penal Interest Received On Loan',
-                    'BANK INTEREST RECEIVED','MISCELLANEOUS income',
+                    'MISCELLANEOUS income',
                     'Interest Received on CC','Interest Received On Loan',
                     'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED','Time Over Interest On Loan','Time Over Charge On Loan',
                     'GRATUITY INTEREST RECEIVED','INTEREST RECEIVED ON INCOME TAX REFUND')
@@ -68,7 +68,7 @@ export class ExecuteGstR1ReportLac extends BaseHook {
                     tr.created_at BETWEEN :from_date AND :to_date
                     AND a.PAndLGroup IN ('Pre Interest Received On Loan',
                     'Penal Interest Received On Loan',
-                    'BANK INTEREST RECEIVED','MISCELLANEOUS income',
+                    'MISCELLANEOUS income',
                     'Interest Received on CC','Interest Received On Loan',
                     'PRE MATURE INTEREST RECEIVED','TIME OVER INTEREST RECEIVED','Time Over Interest On Loan','Time Over Charge On Loan',
                     'GRATUITY INTEREST RECEIVED','INTEREST RECEIVED ON INCOME TAX REFUND')

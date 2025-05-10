@@ -77,13 +77,13 @@ export class ExecuteGstR1ReportLac extends BaseHook {
                 SELECT 
                     status,
                     MIN(invoice_no) AS first_invoice,
-                    MAX(invoice_no) AS last_invoice,
+                    MAX(CAST(invoice_no AS UNSIGNED)) AS last_invoice,
                     COUNT(invoice_no) AS number_of_invoices
                 FROM 
                     transaction_gst_inward
                 WHERE
                     status = 'Sale'
-                    AND created_at BETWEEN :from_date AND :to_date  
+                    AND transaction_created_at BETWEEN :from_date AND :to_date  
             `;
 
             const data = await this.sequelize.query(sql, {
