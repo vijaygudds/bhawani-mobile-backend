@@ -225,6 +225,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                         WITH premium_stats AS (
                             SELECT 
                                 account_id,
+                                        COUNT(id) AS total_premium_count,
                                 SUM(CASE WHEN PaidOn IS NOT NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS paid_premium_count,
                                 SUM(CASE WHEN PaidOn IS NULL AND DueDate < '${to_date}' THEN 1 ELSE 0 END) AS due_premium_count,
                                 DAY(MAX(DueDate)) AS due_emi_date,
@@ -314,6 +315,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             g.guarantor_phno,
                             g.guarantor_address,
                             g.guarantor_father,
+                            COALESCE(ps.total_premium_count, 0) AS total_premium_count,
                             COALESCE(ps.paid_premium_count, 0) AS paid_premium_count,
                             COALESCE(ps.due_premium_count, 0) AS due_premium_count,
                             ps.due_emi_date,
