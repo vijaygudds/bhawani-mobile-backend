@@ -318,7 +318,9 @@ export class TransactionContext {
                 transaction_reference: this.transaction_reference,
                 uuid: this.uuid,
                 invoice_no: this.invoiceNumber,
-                SaleInvoiceNo: this.invoiceNumber,
+                SaleInvoiceNo: this.is_sales_invoice
+                    ? this.invoiceNumber
+                    : null,
                 is_sale_invoice: this.is_sales_invoice,
             },
             {

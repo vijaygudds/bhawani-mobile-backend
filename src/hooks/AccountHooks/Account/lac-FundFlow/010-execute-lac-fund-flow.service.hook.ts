@@ -31,10 +31,18 @@ export class LACFundFlowReport extends BaseHook {
         console.log('From Date:', fromDate.toString(false));
         console.log('To Date:', toDate.toString(false));
 
+        let product = previousData.fetchOptions['product'];
         let account_type = previousData.fetchOptions['account_type'];
         const mode = previousData.fetchOptions['mode'];
         const report_type = previousData.fetchOptions['report_type'];
-        const defaultAccountTypes = ['Recurring', 'DDS', 'FD', 'MIS'];
+        const defaultAccountTypes = [
+            'Recurring',
+            'DDS',
+            'FD',
+            'MIS',
+            'SM',
+            'Saving',
+        ];
         const toDateWithEndTime = new Date(toDate.getDate());
         toDateWithEndTime.setHours(23, 59, 59, 999);
         // Generate array of months between from_date and to_date
@@ -79,73 +87,106 @@ export class LACFundFlowReport extends BaseHook {
 
         console.log('Generated Month Ranges:', monthRanges);
 
-        // Fetch loan account types from configuration
-        // const loanAccountTypes = await this.configModel.findAll({
-        //     attributes: ['config_value'],
-        //     where: { config_key: 'ACCOUNT_TYPE' },
-        // });
-
-        // const loanType = loanAccountTypes.flatMap((config) => {
-        //     if (Array.isArray(config.config_value)) {
-        //         return config.config_value.map(
-        //             (item: { value: string }) => item.value,
-        //         );
-        //     }
-        //     return [];
-        // });
-
-        // // Handle account_type logic
-        // if (
-        //     account_type === 'All' ||
-        //     (Array.isArray(account_type) && account_type.length === 0)
-        // ) {
-        //     account_type = [...defaultAccountTypes, ...loanType];
-        // } else if (account_type === 'Loan') {
-        //     account_type = loanType;
-        // } else if (typeof account_type === 'string') {
-        //     account_type = [account_type];
-        // }
-        const depositInwardTransactionType = [9, 4, 10, 20];
-        const depositOutwardTransactionType = [5, 24, 25, 26, 9];
+        // Define transaction types - INWARD
+        const rdInwardTransactionType = [10];
+        const ddsInwardTransactionType = [20];
+        const smInwardTransactionType = [38];
+        const fdAndMisInwardTransactionType = [9];
+        const savingInwardTransactionType = [4];
+        const depositInwardTransactionType = [9, 4, 10, 20, 3, 38];
         const loanInwardTransactionType = [18];
+
+        // Define transaction types - OUTWARD
+        const rdOutwardTransactionType = [26]; // Recurring specific outward
+        const ddsOutwardTransactionType = [24]; // DDS specific outward
+        const smOutwardTransactionType = [89, 90]; // SM specific outward
+        const fdAndMisOutwardTransactionType = [25]; // FD and MIS specific outward
+        const savingOutwardTransactionType = [5]; // Saving specific outward
+        const depositOutwardTransactionType = [5, 24, 25, 26];
         const loanOutwardTransactionType = [18];
-        const allInwardTransactiontype = [9, 4, 10, 20, 18];
+
+        const allInwardTransactiontype = [9, 4, 10, 20, 18, 3, 38];
         const allOutwardTransactiontype = [
             5, 24, 25, 26, 9, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82,
             83, 84, 86, 87,
         ];
+
         let transactionType = [];
-        if (account_type !== 'All') {
-            if (account_type === 'Deposit' && report_type === 'Inward') {
-                transactionType = depositInwardTransactionType;
-            } else if (
-                account_type === 'Deposit' &&
-                report_type === 'Outward'
-            ) {
-                transactionType = depositOutwardTransactionType;
-            } else if (account_type === 'Loan' && report_type === 'Inward') {
-                transactionType = loanInwardTransactionType;
-            } else if (account_type === 'Loan' && report_type === 'Outward') {
-                transactionType = loanOutwardTransactionType;
-            } else {
-                // Adjust the fallback to a sensible default, e.g., an empty array
-                transactionType = [];
+
+        // Select transaction type based on account_type, report_type, and product
+        if (account_type === 'All') {
+            // Handle 'All' account type
+            if (report_type === 'Inward') {
+                transactionType = allInwardTransactiontype;
+            } else if (report_type === 'Outward') {
+                transactionType = allOutwardTransactiontype;
             }
-        } else if (account_type === 'All' && report_type === 'Inward') {
-            transactionType = allInwardTransactiontype;
-        } else if (account_type === 'All' && report_type === 'Outward') {
-            transactionType = allOutwardTransactiontype;
+        } else if (account_type === 'Deposit') {
+            // Handle 'Deposit' account type with product specifics for both inward and outward
+            if (report_type === 'Inward') {
+                if (product[0] === 'All') {
+                    transactionType = depositInwardTransactionType;
+                } else if (product[0] === 'Recurring') {
+                    console.log('recurring');
+                    transactionType = rdInwardTransactionType;
+                } else if (product[0] === 'DDS') {
+                    transactionType = ddsInwardTransactionType;
+                } else if (product[0] === 'SM') {
+                    transactionType = smInwardTransactionType;
+                } else if (product[0] === 'FixedAndMis') {
+                    transactionType = fdAndMisInwardTransactionType;
+                } else if (product[0] === 'SavingAndCurrent') {
+                    transactionType = savingInwardTransactionType;
+                }
+                // else {
+                //     // Default fallback for unknown deposit products
+                // transactionType = depositInwardTransactionType;
+                // }
+            } else if (report_type === 'Outward') {
+                if (product[0] === 'All') {
+                    transactionType = depositOutwardTransactionType;
+                } else if (product[0] === 'Recurring') {
+                    transactionType = rdOutwardTransactionType;
+                } else if (product[0] === 'DDS') {
+                    transactionType = ddsOutwardTransactionType;
+                } else if (product[0] === 'SM') {
+                    transactionType = smOutwardTransactionType;
+                } else if (product[0] === 'FixedAndMis') {
+                    transactionType = fdAndMisOutwardTransactionType;
+                } else if (product[0] === 'SavingAndCurrent') {
+                    transactionType = savingOutwardTransactionType;
+                } else {
+                    // Default fallback for unknown deposit products
+                    transactionType = depositOutwardTransactionType;
+                }
+            }
+        } else if (account_type === 'Loan') {
+            // Handle 'Loan' account type
+            if (report_type === 'Inward') {
+                transactionType = loanInwardTransactionType;
+            } else if (report_type === 'Outward') {
+                transactionType = loanOutwardTransactionType;
+            }
+        } else {
+            // Default case for unknown account types
+            transactionType = [];
         }
 
+        console.log('account_type:', account_type);
+        console.log('product:', product);
+        console.log('report_type:', report_type);
+        console.log('Selected Transaction Type:', transactionType);
         const conditions = [];
 
         if (mode === 'Bank') {
             conditions.push(`a.SchemeGroup ='Bank Accounts'`);
         } else if (mode === 'Cash') {
             conditions.push(`a.SchemeGroup = 'Cash Account'`);
+        } else if (mode === 'OD') {
+            conditions.push(`a.SchemeGroup = 'Bank OD'`);
         } else {
             conditions.push(
-                `a.SchemeGroup IN ('Cash Account','Bank Accounts')`,
+                `a.SchemeGroup IN ('Cash Account','Bank Accounts','Bank OD')`,
             );
         }
 
@@ -178,10 +219,14 @@ export class LACFundFlowReport extends BaseHook {
             report_type === 'Inward'
                 ? `SUM(CASE WHEN tr.created_at BETWEEN '${fromDate.toString()}' AND '${
                       toDateWithEndTime.toISOString().split('T')[0]
-                  } 23:59:59' AND tr.transaction_type_id IN(9, 4, 10, 20, 18) THEN tr.amountDr ELSE 0 END) as total_amount`
+                  } 23:59:59' AND tr.transaction_type_id IN (${transactionType.join(
+                      ',',
+                  )}) THEN tr.amountDr ELSE 0 END) as total_amount`
                 : `SUM(CASE WHEN tr.created_at BETWEEN '${fromDate.toString()}' AND '${
                       toDateWithEndTime.toISOString().split('T')[0]
-                  } 23:59:59' AND tr.transaction_type_id IN(5, 24, 25, 26, 9) THEN tr.amountCr ELSE 0 END) as total_amount`;
+                  } 23:59:59' AND tr.transaction_type_id IN(${transactionType.join(
+                      ',',
+                  )}) THEN tr.amountCr ELSE 0 END) as total_amount`;
 
         // Generate sum columns for total
         const sql = `
