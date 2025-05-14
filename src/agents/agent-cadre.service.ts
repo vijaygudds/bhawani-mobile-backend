@@ -333,7 +333,7 @@ export class AgentCadreService {
         const branchCode = (await account.$get('branch')).Code;
         const agentMemberPanNo = (await agent.$get('member')).PanNo;
         let tdsPercentage = TDS_PERCENTAGE_WITHOUT_PAN;
-        console.log('memberPanNo', agentMemberPanNo.length);
+        // console.log('memberPanNo', agentMemberPanNo.length);
         if (agentMemberPanNo) {
             console.log('memberPanNo hai ', agentMemberPanNo.length);
             tdsPercentage =
