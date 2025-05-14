@@ -69,7 +69,7 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
 
         try {
             const activeShares = await this.shareModel.findAll({
-                where: { current_member_id: currentMemberId, ActiveStatus: 1 },
+                where: { current_member_id: currentMemberId },
                 order: [['id', 'ASC']],
                 // limit: transferShareCount,
                 transaction,
