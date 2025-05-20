@@ -82,10 +82,15 @@ export class AdjustPremiumAfterDepositTransaction extends BaseHook {
         // const accountCurrentBalanceCr =
         //     previousData.modelInstance.CurrentBalanceCr +
         //     previousData.data.Amount;
-        const remainingAmountForPremiums =
+        // const remainingAmountForPremiums =
+        //     previousData.modelInstance.CurrentBalanceCr +
+        //     0 - //previous software function default pass 0
+        //     (PremiumAmountAdjusted + totalInterestPaid);
+        const remainingAmountForPremiums = (
             previousData.modelInstance.CurrentBalanceCr +
-            0 - //previous software function default pass 0
-            (PremiumAmountAdjusted + totalInterestPaid);
+            0 -
+            (PremiumAmountAdjusted + totalInterestPaid)
+        ).toFixed(2); // returns string "500.00"
         console.log(
             'In deposit 3 hooks remainingAmountForPremiums==> ',
             remainingAmountForPremiums,
@@ -94,8 +99,14 @@ export class AdjustPremiumAfterDepositTransaction extends BaseHook {
         //     'previousData.modelInstance.Amount===>',
         //     previousData.data.Amount,
         // );
+        // const premiumsSubmittedInThisAmount = Math.floor(
+        //     remainingAmountForPremiums / previousData.modelInstance.Amount,
+        // );
+        const remainingAmount = Number(remainingAmountForPremiums);
+        const premiumAmount = Number(previousData.modelInstance.Amount);
+
         const premiumsSubmittedInThisAmount = Math.floor(
-            remainingAmountForPremiums / previousData.modelInstance.Amount,
+            remainingAmount / premiumAmount,
         );
         console.log(
             'In deposit 3 hooks premiumsSubmittedInThisAmount==> ',
@@ -161,7 +172,6 @@ export class AdjustPremiumAfterDepositTransaction extends BaseHook {
                 );
             }
         }
-
         return previousData;
     }
 }

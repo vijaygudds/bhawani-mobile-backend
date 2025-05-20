@@ -228,51 +228,63 @@ export class LACFundFlowReport extends BaseHook {
                       ',',
                   )}) THEN tr.amountCr ELSE 0 END) as total_amount`;
 
+        // Add product condition for loan accounts - FIX HERE - Use the complete product name, not just the first character
+        // let productCondition = '';
+        // if (account_type === 'Loan' && product !== 'All') {
+        //     // Ensure product is a string (not an array) for proper comparison
+        //     const productValue = Array.isArray(product) ? product[0] : product;
+
+        //     if (productValue !== 'All') {
+        //         // Use the entire product name in the condition
+        //         productCondition = ` AND tra.account_type = '${productValue}'`;
+        //     }
+        // }
+
         // Generate sum columns for total
         const sql = `
-                SELECT 
-                    b.name as branch_name,
-                    ${monthColumns.join(',\n        ')},
-                    ${totalAmountColumn}
-                    
-                FROM 
-                    accounts a
-                    LEFT JOIN branches b ON b.id = a.branch_id
-                    LEFT JOIN transaction_row tr ON a.id = tr.account_id
-                WHERE 
-                    tr.created_at BETWEEN '${fromDate.toString()}' AND '${
-                        toDateWithEndTime.toISOString().split('T')[0]
-                    } 23:59:59'
-                    ${accountConditions}
-                GROUP BY 
-                    b.name
-                ORDER BY 
-                    b.name
-        `;
-        // console.log('Generated SQL Query:', sql);
-
+        SELECT 
+            b.name as branch_name,
+            ${monthColumns.join(',\n        ')},
+            ${totalAmountColumn}
+            
+        FROM 
+            accounts a
+            LEFT JOIN branches b ON b.id = a.branch_id
+            LEFT JOIN transaction_row tr ON a.id = tr.account_id
+           -- LEFT JOIN accounts tra ON tr.account_id = tra.id
+        WHERE 
+            tr.created_at BETWEEN '${fromDate.toString()}' AND '${
+                toDateWithEndTime.toISOString().split('T')[0]
+            } 23:59:59'
+            ${accountConditions}
+        GROUP BY 
+            b.name
+        ORDER BY 
+            b.name
+`;
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
-        // Modify this part to append '_sum' dynamically to the month columns
+        // Update the sum SQL query to include the same joins and conditions
         const monthColumnsWithSum = monthColumns.map((column) => {
             return column.replace(/ as "(.*)"/, ' as "$1_sum"'); // Add '_sum' to the alias
         });
 
         const sumSql = `
-            SELECT 
-                    ${monthColumnsWithSum.join(',\n        ')},
-                    ${totalAmountColumn}_sums
-                    
-                FROM 
-                    accounts a
-                    LEFT JOIN transaction_row tr ON a.id = tr.account_id
-                WHERE 
-                    tr.created_at BETWEEN '${fromDate.toString()}' AND '${
-                        toDateWithEndTime.toISOString().split('T')[0]
-                    } 23:59:59'
-                    ${accountConditions}
-        `;
+    SELECT 
+            ${monthColumnsWithSum.join(',\n        ')},
+            ${totalAmountColumn}_sums
+            
+        FROM 
+            accounts a
+            LEFT JOIN transaction_row tr ON a.id = tr.account_id
+          --  LEFT JOIN accounts tra ON tr.account_id = tra.id
+        WHERE 
+            tr.created_at BETWEEN '${fromDate.toString()}' AND '${
+                toDateWithEndTime.toISOString().split('T')[0]
+            } 23:59:59'
+            ${accountConditions}
+`;
 
         const sumData = await this.sequelize.query(sumSql, {
             type: QueryTypes.SELECT,
