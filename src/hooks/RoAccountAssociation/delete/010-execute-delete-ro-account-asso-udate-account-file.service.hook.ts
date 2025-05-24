@@ -44,7 +44,7 @@ export class ExecuteUpdateRoForAccountOnAssociationDelete extends BaseHook {
         }
 
         const associatedData = await this.associationModel.findOne({
-            where: { id: previousData.data.mo_id },
+            where: { id: previousData.data.id },
             transaction,
         });
         if (associatedData) {
