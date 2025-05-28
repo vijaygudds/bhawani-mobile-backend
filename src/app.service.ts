@@ -61,7 +61,7 @@ export class AppService {
             );
         });
     }
-    @Cron('05 9 * * *', {
+    @Cron('05 09 * * *', {
         name: 'member-emi-due-sms',
         timeZone: 'Asia/Kolkata',
     })
@@ -88,18 +88,21 @@ export class AppService {
                 return premiums;
             } else {
                 for (const p of premiums) {
-                    const tempId = '1007330999452649033';
+                    // const tempId = '1007330999452649033';
+                    const tempId = '1007743343554025488';
                     const dueDate = new MyDate(p.DueDate).toStringFormatDate(
                         true,
                     );
+                    const apiRequest = 'Unicode';
                     const phoneNumber = p.PhoneNos.split(',')[0].split('/')[0];
                     // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${p.DueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
-                    const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
-                    // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${p.DueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+                    // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+                    const msg = `प्रिय सदस्य, आपका ${p.Amount} रुपये की क़िस्त ${dueDate} दिनांक को ${p.AccountNumber} खाते के लिए देय है, कृपया पेनल्टी से बचने के लिए समय पर भुगतान करें। प्रेषक:- भवानी क्रेडिट को-ऑपरेटिव सोसाइटी लिमिटेड +91 9509619500`;
                     const sendSMS = await this.smsService.sendMessage(
                         phoneNumber,
                         msg,
                         tempId,
+                        apiRequest,
                     );
                     console.log('sendSMS => ', sendSMS);
                 }
@@ -107,22 +110,26 @@ export class AppService {
             // if (isDry) {
             //     console.log('premiums', premiums);
             //     return premiums;
+            //     throw new Error('test');
             // } else {
             //     let count = 0; // Initialize counter
             //     for (const p of premiums) {
             //         if (count >= 1) break; // Stop the loop after 2 iterations
-
-            //         const tempId = '1007330999452649033';
+            //         console.log('premium', p);
+            //         // const tempId = '1007330999452649033';
+            //         const tempId = '1007743343554025488';
             //         const dueDate = new MyDate(p.DueDate).toStringFormatDate(
             //             true,
             //         );
+            //         const apiRequest = 'Unicode';
             //         const phoneNumber = p.PhoneNos.split(',')[0].split('/')[0];
-            //         const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
-
+            //         // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+            //         const msg = `प्रिय सदस्य, आपका ${p.Amount} रुपये की क़िस्त ${dueDate} दिनांक को ${p.AccountNumber} खाते के लिए देय है, कृपया पेनल्टी से बचने के लिए समय पर भुगतान करें। प्रेषक:- भवानी क्रेडिट को-ऑपरेटिव सोसाइटी लिमिटेड +91 9509619500`;
             //         const sendSMS = await this.smsService.sendMessage(
             //             phoneNumber,
             //             msg,
             //             tempId,
+            //             apiRequest,
             //         );
             //         console.log('sendSMS => ', sendSMS);
 
