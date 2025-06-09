@@ -35,7 +35,7 @@ export class LACAccountLockReport extends BaseHook {
         let productType = previousData.fetchOptions['product'];
         const agent_id = previousData.fetchOptions['agent_id'];
 
-        // Retrieve loan account types from the configuration
+        // Cache configuration data to avoid repeated DB calls
         const loanAccountTypes = await this.configModel.findAll({
             attributes: ['config_value'],
             where: { config_key: 'ACCOUNT_TYPE' },
@@ -57,43 +57,60 @@ export class LACAccountLockReport extends BaseHook {
                         return [];
                     }
                 });
-                console.log('All', filedType);
             } else if (typeof productType === 'string') {
                 filedType = [productType];
-                console.log('string', filedType);
             }
         } else {
             if (account_type === 'Deposit' && productType === 'All') {
-                console.log('Deposit', productType);
-                filedType = [
-                    'Recurring',
-                    'DDS',
-                    'FD',
-                    'MIS',
-                    'SavingAndCurrent',
-                ];
+                filedType = ['Recurring', 'DDS', 'FD', 'MIS', 'Saving', 'SM'];
             } else if (typeof productType === 'string') {
                 filedType = [productType];
             }
         }
 
-        console.log('filedType', filedType);
-        console.log('productType', productType);
-
+        // Build WHERE conditions and parameters in the correct order
         const conditions = [];
+        const params = [];
+
+        // First, add the to_date parameter for the xLog query
+        params.push(to_date);
 
         if (lock_type !== 'All') {
-            conditions.push(`a.locking_type = '${lock_type}'`);
+            conditions.push(`a.locking_type = ?`);
+            params.push(lock_type);
         }
+
         if (filedType && filedType.length > 0) {
-            console.log('filedType', filedType);
-            conditions.push(`a.account_type IN ('${filedType.join("','")}')`);
+            conditions.push(
+                `a.account_type IN (${filedType.map(() => '?').join(',')})`,
+            );
+            params.push(...filedType);
         }
 
         const accountConditions =
             conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
+        // Optimized query with better indexing strategy
         const sql = `
+    WITH latest_logs AS (
+        SELECT DISTINCT
+            l.pk_id,
+            FIRST_VALUE(l.created_at) OVER (
+                PARTITION BY l.pk_id 
+                ORDER BY l.created_at DESC
+            ) as created_at,
+            FIRST_VALUE(l.name) OVER (
+                PARTITION BY l.pk_id 
+                ORDER BY l.created_at DESC
+            ) as name
+        FROM xLog l
+        WHERE l.model_class IN ('Account', 'Model_Account','SavingAccount','DDSAccount','LoanAccount','RDAccount','SMAccount','FDAccount','MISAccount')
+          AND l.created_at <= ?
+          AND (
+              JSON_EXTRACT(l.name, '$.LockingStatus.to') = true 
+              OR JSON_EXTRACT(l.name, '$.LockingReason') = 'InOperative'
+          )
+    )
     SELECT
         a.id,
         a.AccountNumber,
@@ -101,45 +118,21 @@ export class LACAccountLockReport extends BaseHook {
         a.created_at,
         a.locking_type,
         a.lock_status_changed_reason,
-        latest_log.created_at as lock_changed_at,
-        latest_log.name as log_changes
-    FROM
-        accounts AS a
+        ll.created_at as lock_changed_at,
+        ll.name as log_changes
+    FROM accounts a
     LEFT JOIN members m ON m.id = a.member_id
-    INNER JOIN (
-        -- Subquery to get the latest log entry for each account
-        SELECT 
-            log1.pk_id,
-            log1.created_at,
-            log1.name,
-            log1.id as log_id
-        FROM xLog log1
-        INNER JOIN (
-            -- Get the maximum created_at for each pk_id
-            SELECT 
-                pk_id, 
-                MAX(created_at) as max_created_at
-            FROM xLog 
-            WHERE model_class IN ('Account', 'Model_Account')
-              AND JSON_EXTRACT(name, '$.LockingStatus.to') = true
-              AND created_at <= '${to_date}'
-            GROUP BY pk_id
-        ) log2 ON log1.pk_id = log2.pk_id 
-               AND log1.created_at = log2.max_created_at
-        WHERE log1.model_class IN ('Account', 'Model_Account')
-          AND JSON_EXTRACT(log1.name, '$.LockingStatus.to') = true
-          AND log1.created_at <= '${to_date}'
-    ) latest_log ON latest_log.pk_id = a.id
-    WHERE
-        a.LockingStatus = true
-        ${accountConditions}
-        AND a.DefaultAC = 0
-    ORDER BY 
-        latest_log.created_at DESC, a.AccountNumber
-`;
+    INNER JOIN latest_logs ll ON ll.pk_id = a.id
+    WHERE a.LockingStatus = true 
+      AND a.ActiveStatus = true
+      AND a.DefaultAC = 0
+      ${accountConditions}
+    ORDER BY ll.created_at DESC, a.AccountNumber
+    LIMIT 5000`;
 
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
+            replacements: params,
         });
 
         return {

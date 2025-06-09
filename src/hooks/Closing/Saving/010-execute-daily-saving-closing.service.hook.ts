@@ -119,6 +119,7 @@ export class DailySBCAClosing extends BaseHook {
                 UPDATE accounts a
                 INNER JOIN TempSBCAAccountsDailyClosing trc ON a.id = trc.sb_account_id
                 SET 
+                    a.locking_type = 'InOperative', 
                     a.LockingStatus = TRUE, 
                     a.lock_status_changed_reason = 'InOperative'
                 WHERE trc.on_date = '${onDate}';
