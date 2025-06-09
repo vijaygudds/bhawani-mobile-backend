@@ -167,6 +167,7 @@ export class LACLoanDispatchReport extends BaseHook {
                             END AS Address,
                             (SELECT AccountNumber FROM accounts WHERE member_id = m.id AND account_type = 'SM' AND ActiveStatus = true LIMIT 1) AS member_sm_account,
                             m.PhoneNos,
+                            m.cast,
                             g.guarantor_name,
                             g.guarantor_sm_account,
                             g.guarantor_father,
