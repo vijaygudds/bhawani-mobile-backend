@@ -58,8 +58,13 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
             0,
             transaction,
         );
-        // console.log('preMature  ===', preMature);
+        console.log('preMature  ===', pre_info);
         // throw new Error('sdfsdlfjflfjdlfj');
-        return pre_info;
+        // return pre_info;
+        return {
+            success: true,
+            data: pre_info,
+            message: 'Premature info retrieved successfully',
+        };
     }
 }

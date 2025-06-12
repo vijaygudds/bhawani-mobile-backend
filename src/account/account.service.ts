@@ -934,6 +934,7 @@ export class AccountService {
             otherData.user,
             transaction,
         );
+        console.log('info', info);
 
         if (!isMaturity && !info.canPremature)
             throw new Error('You cannot pre mature this account');
@@ -1020,6 +1021,7 @@ export class AccountService {
         );
         const difference = amountToGive - crSum;
         console.log('difference', difference);
+        return difference;
         // Create transaction handler
         // const transactionHandler = this.transactionService;
 

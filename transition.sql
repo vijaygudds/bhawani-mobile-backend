@@ -1721,23 +1721,35 @@ ALTER TABLE content_files ADD COLUMN `sub_type` VARCHAR(255) NULL;
 ALTER TABLE `account_legal_info`
 ADD `amount` DECIMAL NOT NULL AFTER `cheque_bounce_notice_delivered_date`;
 
-
 -- 31-12-2024
-UPDATE `transaction_types` SET `name` = 'SHARE BUY BACK / TRANSFER' WHERE `transaction_types`.`id` = 90;
+UPDATE `transaction_types`
+SET
+    `name` = 'SHARE BUY BACK / TRANSFER'
+WHERE
+    `transaction_types`.`id` = 90;
 
+ALTER TABLE `accounts`
+ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
 
+ALTER TABLE `accounts_pending`
+ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
 
-ALTER TABLE `accounts` ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
-ALTER TABLE `accounts_pending` ADD `shareCertificateNo` INT NULL AFTER `locking_type`;
+-- ye query aese account ko lati hai jinka kou bhi tr record nhi hai
 
+SELECT a.*
+FROM accounts a
+WHERE
+    NOT EXISTS (
+        SELECT 1
+        FROM transaction_row tr
+        WHERE
+            tr.account_id = a.id
+    )
+    AND a.SchemeGroup = 'Share Capital'
+ORDER BY `a`.`OpeningBalanceCr` DESC
 
-
--- ye query aese account ko lati hai jinka kou bhi tr record nhi hai 
-
-SELECT a.* FROM accounts a WHERE NOT EXISTS ( SELECT 1 FROM transaction_row tr WHERE tr.account_id = a.id ) AND a.SchemeGroup = 'Share Capital' ORDER BY `a`.`OpeningBalanceCr` DESC
-
-
-ALTER TABLE `noclog` ADD `return_received_at` DATETIME NULL AFTER `is_return_received`;
+ALTER TABLE `noclog`
+ADD `return_received_at` DATETIME NULL AFTER `is_return_received`;
 
 /* ye bahut kam ka hai  */
 -- // modelOptions['where']['return_received_at'] = {
@@ -1746,41 +1758,37 @@ ALTER TABLE `noclog` ADD `return_received_at` DATETIME NULL AFTER `is_return_rec
 --         // };
 
 -- SELECT t.id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transactions t WHERE t.id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' AND t.is_sale_invoice = 1;
--- 
+--
 -- WITH CTE AS ( SELECT t.id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transactions t WHERE t.id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59' AND t.is_sale_invoice = 1 ) UPDATE transactions t JOIN CTE ON t.id = CTE.id SET t.invoice_no = 3196 + CTE.row_num;
 -- SELECT t.id,t.transaction_id, t.invoice_no, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num FROM transaction_gst_inward t WHERE t.transaction_id > 3850450 AND t.created_at BETWEEN '2024-12-01' AND '2025-01-08 23:59:59';
-
 
 -- SELECT * FROM transaction_gst_inward WHERE status = 'Sale' AND created_at BETWEEN '2024-12-01' AND '2025-01-01 23:59:59' AND id > 1847;
 -- UPDATE transaction_gst_inward SET invoice_no = invoice_no + 1 WHERE status = 'Sale' AND created_at BETWEEN '2024-12-01' AND '2025-01-10 23:59:59' AND id > 1847;
 
-
 -- SELECT a.AccountNumber,a.created_at, a.ActiveStatus, a.MaturedStatus, a.maturity_date, p.DueDate AS LastDueDate FROM accounts a JOIN ( SELECT p.account_id, MAX(p.DueDate) AS MaxDueDate FROM premiums p GROUP BY p.account_id ) p_max ON a.id = p_max.account_id JOIN premiums p ON p.account_id = p_max.account_id AND p.DueDate = p_max.MaxDueDate WHERE a.ActiveStatus = 1 AND a.MaturedStatus = 0 AND p.DueDate = a.maturity_date;
 -- UPDATE accounts a JOIN ( SELECT p.account_id, MAX(p.DueDate) AS MaxDueDate FROM premiums p GROUP BY p.account_id ) p_max ON a.id = p_max.account_id JOIN premiums p ON p.account_id = p_max.account_id AND p.DueDate = p_max.MaxDueDate SET a.maturity_date = DATE_ADD(a.maturity_date, INTERVAL 1 DAY) WHERE a.ActiveStatus = 1 AND a.MaturedStatus = 0 AND a.account_type = 'DDS' AND p.DueDate = a.maturity_date;
 
-
--- ye query sm ke balance or share ki rows ke according difference rows lati hai 
+-- ye query sm ke balance or share ki rows ke according difference rows lati hai
 /* SELECT 
-    s.current_member_id, 
-    a.member_id, 
-    a.AccountNumber, 
-    ROUND((a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100) AS SmBalance, 
-    COUNT(*) AS RowCount 
+s.current_member_id, 
+a.member_id, 
+a.AccountNumber, 
+ROUND((a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100) AS SmBalance, 
+COUNT(*) AS RowCount 
 FROM 
-    accounts a 
+accounts a 
 INNER JOIN 
-    share s 
+share s 
 ON 
-    s.current_member_id = a.member_id 
+s.current_member_id = a.member_id 
 WHERE 
-    a.account_type = 'SM' 
+a.account_type = 'SM' 
 GROUP BY 
-    s.current_member_id, a.member_id, a.AccountNumber 
+s.current_member_id, a.member_id, a.AccountNumber 
 HAVING 
-    ROUND(SUM(a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100) <> 0 
-    AND 
-    COUNT(*) <> ROUND(SUM(a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100); */
-
+ROUND(SUM(a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100) <> 0 
+AND 
+COUNT(*) <> ROUND(SUM(a.CurrentBalanceCr + a.OpeningBalanceCr - a.CurrentBalanceDr + a.OpeningBalanceDr) / 100); */
 
 /* Manully Update share certificate with share tables insert rows */
 /* -- Start a transaction
@@ -1792,12 +1800,12 @@ SET @next_name = (SELECT COALESCE(MAX(name), 0) + 1 FROM share_certificate);
 -- Insert a new record into the share_certificate table
 INSERT INTO share_certificate (current_member_id, name, status, created_at, submitted_at, ActiveStatus)
 VALUES (
-    64912, 
-    @next_name, 
-    'Issued', 
-    NOW(), 
-    NOW(), 
-    1
+64912, 
+@next_name, 
+'Issued', 
+NOW(), 
+NOW(), 
+1
 );
 
 -- Get the id of the newly created share_certificate record
@@ -1809,57 +1817,108 @@ SET @next_no = (SELECT COALESCE(MAX(no), 0) + 1 FROM share);
 -- Insert multiple rows into the share table
 INSERT INTO share (current_member_id, share_certificate_id, no, status, created_at, buyback_locking_months, transfer_locking_months, ActiveStatus)
 VALUES 
-    (64912, @new_share_certificate_id, @next_no, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 1, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 2, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 3, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 4, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 5, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 6, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 7, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 8, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 9, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 10, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 11, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 12, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 13, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 14, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 15, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 16, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 17, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 18, 'Issued', NOW(), 36, 36, 1),
-    (64912, @new_share_certificate_id, @next_no + 19, 'Issued', NOW(), 36, 36, 1);
+(64912, @new_share_certificate_id, @next_no, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 1, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 2, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 3, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 4, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 5, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 6, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 7, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 8, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 9, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 10, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 11, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 12, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 13, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 14, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 15, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 16, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 17, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 18, 'Issued', NOW(), 36, 36, 1),
+(64912, @new_share_certificate_id, @next_no + 19, 'Issued', NOW(), 36, 36, 1);
 
 -- If everything is successful, commit the transaction
 COMMIT;
 
 -- Rollback in case of an error
 ROLLBACK;
- */    
+*/
 
- -- Account Transaction receipt printed 05-02-25
- ALTER TABLE `transactions` ADD `ReceiptPrinted` TINYINT NOT NULL DEFAULT '0' AFTER `receipt_image`;
+-- Account Transaction receipt printed 05-02-25
+ALTER TABLE `transactions`
+ADD `ReceiptPrinted` TINYINT NOT NULL DEFAULT '0' AFTER `receipt_image`;
 
+-- 15-02-25 legal info add new field
+ALTER TABLE account_legal_info
+ADD COLUMN legal_cheque_date DATE DEFAULT NULL;
 
- -- 15-02-25 legal info add new field 
- ALTER TABLE account_legal_info ADD COLUMN legal_cheque_date DATE DEFAULT NULL;
- ALTER TABLE members ADD COLUMN Form60FillingDate DATE DEFAULT NULL;
+ALTER TABLE members ADD COLUMN Form60FillingDate DATE DEFAULT NULL;
 
+-- 19-03-25 transaction table new field receipt date
+ALTER TABLE transactions Add COLUMN receipt_date Date DEFAULT NULL;
 
- -- 19-03-25 transaction table new field receipt date
- ALTER TABLE transactions
-Add COLUMN receipt_date Date DEFAULT NULL;
+ALTER TABLE `transactions`
+ADD `SaleInvoiceNo` INT NULL AFTER `invoice_no`;
 
-ALTER TABLE `transactions` ADD `SaleInvoiceNo` INT NULL AFTER `invoice_no`;
 UPDATE transactions
-SET SaleInvoiceNo = CAST(invoice_no AS UNSIGNED)
-WHERE is_sale_invoice = 1;
+SET
+    SaleInvoiceNo = CAST(invoice_no AS UNSIGNED)
+WHERE
+    is_sale_invoice = 1;
 
-
-INSERT INTO `transaction_types` (`id`, `name`, `FromAC`, `ToAC`, `Default_Narration`) VALUES (NULL, 'InterestTransferMISToSavingAccount', 'xxx', 'yyy', '');
-
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'InterestTransferMISToSavingAccount',
+        'xxx',
+        'yyy',
+        ''
+    );
 
 ALTER TABLE xbank_employees
-  ADD COLUMN UAN_NO BIGINT DEFAULT NULL,
-  ADD COLUMN title VARCHAR(20) DEFAULT NULL;
- 
+ADD COLUMN UAN_NO BIGINT DEFAULT NULL,
+ADD COLUMN title VARCHAR(20) DEFAULT NULL;
+
+/* this query show record  */
+-- SELECT
+--     tr.*,
+--     a.AccountNumber,
+--     a.branch_id AS account_branch_id,
+--     tr.branch_id AS row_branch_id,
+--     t.branch_id AS transaction_branch_id
+-- FROM
+--     transaction_row AS tr
+-- JOIN
+--     accounts AS a ON tr.account_id = a.id
+--   JOIN  transactions AS t ON tr.transaction_id = t.id
+-- WHERE
+--     tr.branch_id IS NOT NULL
+--     AND a.branch_id IS NOT NULL
+--     AND tr.branch_id != a.branch_id;
+
+-- ******** this query update tr.branch _id according to a.branch_id
+
+--   UPDATE transaction_row tr
+-- JOIN accounts a ON tr.account_id = a.id
+-- SET tr.branch_id = a.branch_id
+-- WHERE tr.branch_id IS NOT NULL
+--   AND a.branch_id IS NOT NULL
+--   AND tr.branch_id != a.branch_id;
+
+/* this query run for update transaction table branch_id accoridng to tr join */
+
+-- UPDATE transactions t
+--     JOIN transaction_row tr ON tr.transaction_id = t.id
+--     SET t.branch_id = tr.branch_id
+-- WHERE
+--     tr.branch_id IS NOT NULL
+--     AND t.branch_id IS NOT NULL
+--     AND t.branch_id != tr.branch_id;
