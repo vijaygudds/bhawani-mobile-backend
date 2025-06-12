@@ -156,6 +156,31 @@ export class MyDate {
         }
     }
 
+    // NEW METHOD TO ADD
+    /**
+     * Returns the financial year as a string, e.g., "2023-2024".
+     * The financial year in India runs from April 1st to March 31st.
+     * @returns {string} The financial year string.
+     */
+    getFinancialYearString(): string {
+        const year = this.getFullYear();
+        const month = this.getMonth() + 1; // JavaScript months are 0-indexed
+
+        let financialYearStartYear: number;
+
+        // If the month is Jan, Feb, or Mar, the financial year started in the *previous* calendar year.
+        if (month <= 3) {
+            financialYearStartYear = year - 1;
+        } else {
+            // Otherwise, it started in the current calendar year.
+            financialYearStartYear = year;
+        }
+
+        const financialYearEndYear = financialYearStartYear + 1;
+
+        return `${financialYearStartYear}-${financialYearEndYear}`;
+    }
+
     getFinancialQuarter(startEnd: 'start' | 'end' | 'both' = 'both'): any {
         const year = this.getFullYear();
         const month = this.getMonth() + 1; // JavaScript months are 0-indexed
