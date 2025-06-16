@@ -61,6 +61,9 @@ export class LACMatureAccountWithCRBalance extends BaseHook {
                 a.lock_status_changed_reason,
                 m.PhoneNos,
                 CONCAT(m.name, ' [', m.member_no, ']') AS member,
+                m.FatherName,
+                COALESCE(NULLIF(m.CurrentAddress, ''), m.PermanentAddress) AS CurrentAddress,
+                m.landmark,
                 CONCAT(
                     'BCCSAG ',  -- Prefix added here
                     ag.code_no, ' ',

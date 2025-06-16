@@ -86,6 +86,19 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     AND (p.PaidOn IS NULL OR p.PaidOn >= '${from_date}')
                     ) AS overdue_premium_before,
                     
+                    -- paid emi between from date and to date
+                    (SELECT COUNT(*) FROM premiums p 
+                    WHERE p.account_id = a.id 
+                    -- AND p.DueDate < '${from_date}'
+                    AND p.PaidOn BETWEEN '${from_date}' AND '${to_date}'
+                    ) AS paid_emi_from_Date_range,
+                    COALESCE(
+                        (SELECT SUM(Amount) 
+                        FROM premiums AS ppra 
+                        WHERE ppra.account_id = a.id 
+                            AND ppra.PaidOn BETWEEN '${from_date}' AND '${to_date}'
+                        ), 0
+                        ) AS total_amount_paid_emi_from_Date_range,
                     -- Loan Amount Deposit
                     (SELECT SUM(tr.amountCr) 
                     FROM transaction_row tr 
@@ -153,6 +166,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
             });
             const sumSql = `
                     SELECT 
+                        SUM(COALESCE(CAST(total_amount_paid_emi_from_Date_range AS DECIMAL(15,2)), 0)) AS SUM_total_amount_paid_emi_from_Date_range,
                         SUM(COALESCE(CAST(loan_amount_deposit AS DECIMAL(15,2)), 0)) AS total_loan_amount_deposit,
                         SUM(COALESCE(CAST(penalty_amount_deposit AS DECIMAL(15,2)), 0)) AS total_penalty_amount_deposit,
                         SUM(COALESCE(CAST(other_amount_deposit AS DECIMAL(15,2)), 0)) AS total_other_amount_deposit,
