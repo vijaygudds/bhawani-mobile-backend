@@ -24,7 +24,7 @@ export class ExecuteAccountDetailsHook extends BaseHook {
 
     async execute(previousData: ILACExecute<UserDTO>) {
         const account = await this.account.findOne({
-            include: ['agent', 'collector', 'premiums', 'member'],
+            include: ['agent', 'collector', 'premiums', 'member', 'ro'],
             where: {
                 id: previousData.fetchOptions.where['id'],
             },
