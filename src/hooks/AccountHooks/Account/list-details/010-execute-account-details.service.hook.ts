@@ -9,6 +9,7 @@ import Account from '../../../../models/Account';
 import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransactionRow } from '../../../../models/AccountTransactionRow';
 import { Op } from 'sequelize';
+import Ro from 'src/models/Ro';
 
 @Injectable()
 export class ExecuteAccountDetailsHook extends BaseHook {
@@ -18,18 +19,19 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         @InjectModel(Account) private account: typeof Account,
         @InjectModel(AccountTransactionRow)
         private accountTransactionRow: typeof AccountTransactionRow,
+        @InjectModel(Ro)
+        private roModel: typeof Ro,
     ) {
         super();
     }
 
     async execute(previousData: ILACExecute<UserDTO>) {
         const account = await this.account.findOne({
-            include: ['agent', 'collector', 'premiums', 'member', 'ro'],
+            include: ['agent', 'collector', 'premiums', 'member'],
             where: {
                 id: previousData.fetchOptions.where['id'],
             },
         });
-
         const lastTransaction = await this.accountTransactionRow.findOne({
             where: {
                 account_id: account.id,
@@ -42,6 +44,12 @@ export class ExecuteAccountDetailsHook extends BaseHook {
 
         // Convert account to a plain object
         const plainAccount = account.toJSON();
+        const ro = await this.roModel.findOne({ where: { id: account.mo_id } });
+        plainAccount.currentRo = null;
+        if (ro) {
+            plainAccount.currentRo = ro.name;
+            //     // throw new Error('test');
+        }
 
         // Add custom serial numbers to premium rows
         if (plainAccount.premiums && plainAccount.premiums.length > 0) {
