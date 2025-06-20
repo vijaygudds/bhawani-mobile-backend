@@ -35,6 +35,9 @@ export class UpdateAccountSchemeSeparately extends BaseHook {
                 pre_mature_interests:
                     previousData.data.pre_mature_interests ||
                     currentSchemeJson.pre_mature_interests,
+                SchemeGroup:
+                    previousData.data.SchemeGroup ||
+                    currentSchemeJson.SchemeGroup,
             };
 
             await updateAccount.save({ transaction });

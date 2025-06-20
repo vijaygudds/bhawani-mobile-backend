@@ -90,4 +90,22 @@ export const DefaultAccountExtraActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    accountScheme: {
+        name: 'accountScheme',
+        label: 'accountScheme',
+        icon: 'add',
+        description: 'Manage Account Schemes',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Update Account Schemes',
+            message: 'Are your sure to want to Update Account Schemes ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Update Schemes',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
 };
