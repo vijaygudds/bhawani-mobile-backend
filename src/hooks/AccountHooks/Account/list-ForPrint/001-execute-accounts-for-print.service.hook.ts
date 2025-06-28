@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { QueryTypes, Transaction, where } from 'sequelize';
+import { col, QueryTypes, Transaction, where } from 'sequelize';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { ILACExecute } from 'src/qnatk/src';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
@@ -181,6 +181,7 @@ export class AccountForPrint extends BaseHook {
                     accJson,
                     previousData.user.workingDate.toString(),
                 );
+
             accJson.DuePremiumsAmount =
                 await this.accountService.getDuePremiumsAmount(accJson);
             console.log('duePremiumsAmount:', accJson.duePremiumsAmount); // Debugging output
@@ -209,14 +210,81 @@ export class AccountForPrint extends BaseHook {
             );
             accJson.monthly_interest_amount =
                 accJson.emi_amount * accJson.totalEmiCount;
+            // const legalProcessDate = new MyDate(
+            //     accJson.legal_process_given_date,
+            // )
+            // .toStringFormatDate(true)
+            // .toString();
+            // console.log('legalProcessDate', legalProcessDate);
+            const legalDate = new Date(account.legal_process_given_date);
+            const fixedDate = new Date('2024-08-04');
+
+            // 2. Dono mein se jo badi (baad ki) date hai, use chunein
+            // Math.max() timestamps ko compare karega aur sabse bada wala dega
+            const comparisonDate = new Date(
+                Math.max(legalDate.getTime(), fixedDate.getTime()),
+            );
+            accJson.totalEmiCountBeforeToday = await this.premiumModel.count({
+                where: {
+                    account_id: accJson.id,
+                    DueDate: {
+                        [Op.gt]: comparisonDate,
+                        [Op.lte]: previousData.user.workingDate.toString(),
+                    },
+                },
+                // order: [['DueDate', 'ASC']],
+                transaction,
+            });
+            // throw new Error('vdfgdf');
             accJson.PenaltyCharged = await this.premiumModel.sum(
                 'PaneltyCharged',
                 {
                     where: {
                         account_id: account.id,
+                        DueDate: {
+                            [Op.lte]: comparisonDate, // 'lte' ka matlab 'less than or equal'
+                        },
                     },
                     transaction,
                 },
+            );
+
+            let accountPenalty = 0;
+            if (accJson.extra_info.penalty != null) {
+                accountPenalty = accJson.extra_info.penalty;
+            } else {
+                accountPenalty = accJson.scheme_json.panelty;
+            }
+            console.log('penalty', accJson.scheme_json.panelty);
+            console.log(
+                'totalEmiCountBeforeToday',
+                accJson.totalEmiCountBeforeToday,
+            );
+            console.log('extra_info.penalty', accJson.extra_info.penalty);
+            console.log('accountPenalty', accountPenalty);
+
+            accJson.calculatePenaltyCharge = (
+                (accJson.emi_amount * accountPenalty) /
+                100
+            ).toFixed(); // Will be a valid number
+            console.log('accJson.emi_amount', accJson.emi_amount);
+            console.log(
+                'calculatePenaltyCharge',
+                accJson.calculatePenaltyCharge,
+            );
+            accJson.ManuallyChargeTotalPenalty =
+                accJson.totalEmiCountBeforeToday *
+                accJson.calculatePenaltyCharge;
+            console.log(
+                'ManuallyChargeTotalPenalty',
+                accJson.ManuallyChargeTotalPenalty,
+            );
+            console.log('accJson.PenaltyCharged', accJson.PenaltyCharged);
+            accJson.ManuallyChargeTotalPenalty =
+                accJson.ManuallyChargeTotalPenalty + accJson.PenaltyCharged;
+            console.log(
+                'ManuallyChargeTotalPenalty',
+                accJson.ManuallyChargeTotalPenalty,
             );
             // where: { account_id: accJson.id },
             // transaction,
@@ -360,8 +428,13 @@ export class AccountForPrint extends BaseHook {
                 accJson.PenaltyCharged,
                 typeof accJson.loan_panelty_per_day,
             );
+            console.log(
+                'totalEmiCountBeforeToday',
+                accJson.totalEmiCountBeforeToday,
+            );
             accJson.totalPenalty =
-                accJson.PenaltyCharged +
+                // accJson.PenaltyCharged +
+                accJson.ManuallyChargeTotalPenalty +
                 accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
             console.log('accJson.totalPenalty', accJson.totalPenalty);
             accJson.remainingPenalty =
@@ -380,6 +453,100 @@ export class AccountForPrint extends BaseHook {
             //     accJson.OverDuePremiumsAmount +
             //     accJson.due_panelty +
             //     accJson.other_charges;
+
+            console.log(
+                'accJson.monthly_interest_amount',
+                accJson.monthly_interest_amount,
+            );
+            console.log('accJson.totalPenalty', accJson.totalPenalty);
+            console.log('accJson.other_charges', accJson.other_charges);
+            console.log('accJson.gst_amount_dr', accJson.gst_amount_dr);
+            console.log('accJson.preCloserDiscount', accJson.preCloserDiscount);
+            // console.log(
+            //     'accJson.time_over_interest',
+            //     accJson.time_over_interest,
+            // );
+            // accJson.AmountDebitedTotal =
+            //     accJson.monthly_interest_amount +
+            //     accJson.ManuallyChargeTotalPenalty +
+            //     // accJson.totalPenalty +
+            //     accJson.other_charges +
+            //     accJson.gst_amount_dr +
+            //     accJson.preCloserDiscount +
+            //     accJson.time_over_interest /* +
+            //     accJson.forCloseCharge */;
+            let interestSum = 0;
+            const duePremiumsCount = accJson.dueEmiCount;
+            const overduePremiumCount = accJson.overdue_premium_count;
+            const premiumCount = duePremiumsCount - overduePremiumCount;
+            const firstPremiumDate = new MyDate(accJson.first_premium_date);
+            const lastPremiumsDate = new MyDate(accJson.lastPremiumDueDate);
+            if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+                console.log('pre Closer');
+                accJson.totalEmiTillDate = await this.premiumModel.count({
+                    where: {
+                        account_id: account.id,
+                        // PaidOn: null,
+                        DueDate: {
+                            [Op.lt]: previousData.user.workingDate.toString(),
+                        },
+                    },
+                });
+
+                console.log('totalEmi till date', accJson.totalEmiTillDate);
+                const effectiveToday =
+                    today < lastPremiumsDate ? today : lastPremiumsDate;
+
+                const interval = {
+                    years:
+                        effectiveToday.getFullYear() -
+                        firstPremiumDate.getFullYear(),
+                    months:
+                        effectiveToday.getMonth() - firstPremiumDate.getMonth(),
+                };
+                const months = interval.months + interval.years * 12 + 1;
+
+                const monthlyInterest = Math.round(
+                    (((accJson.Amount * (accJson.scheme_json.Interest / 100)) /
+                        12) *
+                        (accJson.totalEmiCount + 1)) /
+                        accJson.totalEmiCount,
+                );
+                console.log('monthlyInterest', monthlyInterest);
+
+                interestSum = Math.round(
+                    accJson.totalEmiTillDate * monthlyInterest,
+                    // interestSum = Math.round(
+                    //     accJson.totalEmiCount * ((monthlyInterest * 60) / 100.0),
+                );
+                console.log('flat intSum', interestSum);
+            } else {
+                interestSum = this.calculateLastNEMIsInterest(
+                    accJson.Amount,
+                    accJson.scheme_json.Interest,
+                    accJson.totalEmiCount,
+                    premiumCount,
+                );
+                console.log('Reducing intSum', interestSum);
+            }
+            // throw new Error('int sum');
+            accJson.interestSum = interestSum.toFixed();
+            accJson.AmountDebitedTotal = Math.round(
+                accJson.Amount +
+                    interestSum +
+                    accJson.ManuallyChargeTotalPenalty +
+                    // accJson.totalPenalty +
+                    accJson.other_charges +
+                    accJson.gst_amount_dr +
+                    accJson.preCloserDiscount /* +
+                    accJson.time_over_interest */,
+                /* +
+                accJson.forCloseCharge */
+            );
+            accJson.AmountBalance =
+                accJson.AmountDebitedTotal -
+                accJson.AmountCreditedTotal.toFixed();
+            /* ForClose Amount */
             accJson.time_over_interest = await this.timeOverInterest(
                 accJson,
                 previousData.user.workingDate,
@@ -397,31 +564,24 @@ export class AccountForPrint extends BaseHook {
                     previousData.user.workingDate,
                 );
             }
+            console.log('Loan Amount', accJson.Amount);
+            console.log('interestSum', interestSum);
             console.log(
-                'accJson.monthly_interest_amount',
-                accJson.monthly_interest_amount,
+                'ManuallyChargeTotalPenalty',
+                accJson.ManuallyChargeTotalPenalty,
             );
-            console.log('accJson.totalPenalty', accJson.totalPenalty);
-            console.log('accJson.other_charges', accJson.other_charges);
-            console.log('accJson.gst_amount_dr', accJson.gst_amount_dr);
-            console.log('accJson.preCloserDiscount', accJson.preCloserDiscount);
-            console.log(
-                'accJson.time_over_interest',
-                accJson.time_over_interest,
-            );
-            accJson.AmountDebitedTotal =
-                accJson.monthly_interest_amount +
-                accJson.totalPenalty +
-                accJson.other_charges +
-                accJson.gst_amount_dr +
-                accJson.preCloserDiscount +
-                accJson.time_over_interest /* +
-                accJson.forCloseCharge */;
-            /* ForClose Amount */
-
+            console.log('other_charges', accJson.other_charges);
+            console.log('gst_amount_dr', accJson.gst_amount_dr);
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
+                console.log(
+                    'flat accJson.forCloseCharge',
+                    accJson.forCloseCharge,
+                );
                 accJson.forCloseAmount =
-                    accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
+                    accJson.AmountDebitedTotal -
+                    accJson.AmountCreditedTotal +
+                    accJson.time_over_interest +
+                    accJson.forCloseCharge;
                 accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
 
                 accJson.forCloseAmountInWord =
@@ -435,11 +595,7 @@ export class AccountForPrint extends BaseHook {
                     accJson.CurrentBalanceDr +
                     accJson.OpeningBalanceDr -
                     (accJson.CurrentBalanceCr + accJson.OpeningBalanceCr);
-                const forCloseAmountWithOutCharge =
-                    accJson.statementBalance +
-                    accJson.gst_due +
-                    accJson.time_over_interest; /* +
-                    accJson.forCloseCharge */
+                const forCloseAmountWithOutCharge = accJson.AmountBalance;
                 accJson.forCloseDoubleAmountWithOutCharge =
                     forCloseAmountWithOutCharge;
                 console.log(
@@ -452,23 +608,41 @@ export class AccountForPrint extends BaseHook {
                         'accJson.time_over_interest < 0',
                         accJson.time_over_interest,
                     );
-                    accJson.charge = 0;
+                    accJson.forCloseCharge = 0;
                 } else {
                     console.log('esle vjsdlk', accJson.time_over_interest);
-                    accJson.charge = forCloseAmountWithOutCharge * 0.05;
+                    accJson.forCloseCharge =
+                        Number(forCloseAmountWithOutCharge) * 0.05;
                 }
                 console.log(
                     'accJson.charge',
-                    accJson.charge,
-                    typeof accJson.charge,
+                    accJson.forCloseCharge,
+                    typeof accJson.forCloseCharge,
                 );
-                const forClose = (
-                    forCloseAmountWithOutCharge + accJson.charge
-                ).toFixed(2);
+                console.log(
+                    'accJson.time_over_interest',
+                    accJson.time_over_interest,
+                    typeof accJson.time_over_interest,
+                );
+                console.log(
+                    'accJson.charge',
+                    accJson.forCloseCharge,
+                    typeof accJson.forCloseCharge,
+                );
+                const forClose =
+                    forCloseAmountWithOutCharge +
+                    accJson.time_over_interest +
+                    Number(accJson.forCloseCharge);
+                console.log('forClose', forClose, typeof forClose);
                 accJson.statementBalance = accJson.statementBalance.toFixed(2);
                 accJson.forCloseCharge = accJson.forCloseCharge.toFixed(2);
-                accJson.charge = accJson.charge.toFixed(2);
-                accJson.forCloseAmount = forClose;
+                accJson.charge = accJson.forCloseCharge.toFixed(2);
+                accJson.forCloseAmount = Number(forClose);
+                console.log(
+                    'accJson.forCloseAmount',
+                    forCloseAmountWithOutCharge + accJson.forCloseCharge,
+                    typeof accJson.forCloseAmount,
+                );
                 accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
 
                 accJson.forCloseAmountInWord =
@@ -478,15 +652,16 @@ export class AccountForPrint extends BaseHook {
                         accJson.forCloseDoubleAmount,
                     );
             }
-            const duePremiumsCount = accJson.dueEmiCount;
-            const overduePremiumCount = accJson.overdue_premium_count;
-            const premiumCount = duePremiumsCount - overduePremiumCount;
-            const interestSum = this.calculateLastNEMIsInterest(
-                accJson.Amount,
-                accJson.scheme_json.Interest,
-                accJson.totalEmiCount,
-                premiumCount,
-            );
+            // const duePremiumsCount = accJson.dueEmiCount;
+            // const overduePremiumCount = accJson.overdue_premium_count;
+            // const premiumCount = duePremiumsCount - overduePremiumCount;
+            // const interestSum = this.calculateLastNEMIsInterest(
+            //     accJson.Amount,
+            //     accJson.scheme_json.Interest,
+            //     accJson.totalEmiCount,
+            //     premiumCount,
+            // );
+            console.log(`interestSum: ${interestSum}`);
             console.log(`AccountNUmber: ${accJson.AccountNumber}`);
             console.log(
                 `Sum of interest for the last ${premiumCount} EMIs: ${interestSum.toFixed(
@@ -608,20 +783,26 @@ export class AccountForPrint extends BaseHook {
         today: MyDate,
     ): Promise<number> {
         const duePremiumsCount = account.dueEmiCount;
+        const tillDateEmiCount = account.totalEmiTillDate;
+        const totalEmiCount = account.totalEmiCount;
         const overduePremiumCount = account.overdue_premium_count;
         const premiumCount = duePremiumsCount - overduePremiumCount;
         const firstPremiumDate = new MyDate(account.first_premium_date);
         const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
 
         const dateDiff = lastPremiumDate.daysDifference(today.getDate());
-
+        const diffEmiCount = totalEmiCount - tillDateEmiCount;
         const effectiveToday = dateDiff > 0 ? lastPremiumDate : today;
 
+        console.log('tillDateEmiCount  ', tillDateEmiCount);
+        console.log('totalEmiCount  ', totalEmiCount);
         console.log('date Diff  ', dateDiff);
+        console.log('overduePremiumCount  ', overduePremiumCount);
         console.log('firstPremiumDate ', firstPremiumDate.getDate());
         console.log('lastPremiumDate ', lastPremiumDate.getDate());
         console.log('today', today.getDate());
         console.log('effectiveToday ', effectiveToday.getDate());
+        console.log('diffEmiCount ', diffEmiCount);
 
         const months =
             effectiveToday.monthsDifference(firstPremiumDate.getDate()) + 1;
@@ -640,7 +821,7 @@ export class AccountForPrint extends BaseHook {
 
         if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
             forCloseCharges = Math.round(
-                premiumCount * ((monthlyInterest * 40) / 100.0),
+                diffEmiCount * ((monthlyInterest * 40) / 100.0),
             );
         } else {
             if (
@@ -674,12 +855,8 @@ export class AccountForPrint extends BaseHook {
                     forCloseAmountWithOutCharge * 0.05,
                 );
             }
-            console.log(
-                'forCloseCharges',
-                forCloseCharges,
-                typeof forCloseCharges,
-            );
         }
+        console.log('forCloseCharges', forCloseCharges, typeof forCloseCharges);
         return forCloseCharges;
     }
     public async calculatePreCloserDiscount(
@@ -844,89 +1021,104 @@ export class AccountForPrint extends BaseHook {
                 created_at: { [Op.gt]: lastPremiumDate.toString() },
             },
         });
+
         const lastOpeningBalance = balanceDr - balanceCr;
-        let firstDateToCheckDiff = lastPremiumDate;
+        const firstDateToCheckDiff = lastPremiumDate;
         console.log('lastOpeningBalance ', lastOpeningBalance);
-        let balance = lastOpeningBalance;
-        if (lastPremiumDate > today) {
-            return 0;
-        }
+        const balance = account.AmountBalance;
+        const dateDiff = today.daysDifference(lastPremiumDate.getDate());
+        console.log('interest ', interest);
+        console.log('date diff ', dateDiff);
         console.log('balance ', balance);
-        console.log('interest', interest);
-        for (const tr of afterLastBalanceRows) {
-            console.log('before', firstDateToCheckDiff);
-            console.log('beforeBalance', balance);
-            const trCreatedAt = new MyDate(tr.created_at);
-            const dateDiff = trCreatedAt.daysDifference(
-                firstDateToCheckDiff.getDate(),
-            );
-            console.log('dateDiff ', dateDiff);
-            firstDateToCheckDiff = trCreatedAt;
-            timeOverCharge += Math.round(
-                ((balance * (interest / 100)) / 365) * dateDiff,
-            );
-            balance = balance + tr.amountDr - tr.amountCr;
-            console.log('after date', firstDateToCheckDiff);
-            console.log('after balance', balance);
-            console.log('timeOverCharge Loop', timeOverCharge);
-        }
-
-        // console.log('lastOpeningBalance >>>', lastOpeningBalance);
-        // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
-        console.log('time over today', today);
-        console.log('time over lastPremiumDate', lastPremiumDate);
         if (lastPremiumDate > today) {
             return 0;
         }
-
-        // // Calculate days difference
-        const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
-        console.log('after Loop balance', balance);
-        console.log('after Loop firstDateToCheckDiff', firstDateToCheckDiff);
-        console.log('time over daysDiff', daysDiff);
-
-        // // Calculate time over charge
         timeOverCharge += Math.round(
-            ((balance * (interest / 100)) / 365) * daysDiff,
+            ((balance * (interest / 100)) / 365) * dateDiff,
         );
-        console.log('after Loop time over ', timeOverCharge);
-        // } else {
-        //     let interest = 0;
-        //     // console.log('time Over balance', amount);
-        //     // const reducingBalance = balance + account.gst_due;
-        //     // console.log('time Over reducingBalance', balance);
-        //     if (parseFloat(account.scheme_json.Interest) < 18) {
-        //         interest = parseFloat(account.scheme_json.Interest);
-        //         console.log('IF time Over Interest', interest);
-        //     } else {
-        //         interest = parseFloat(account.scheme_json.Interest) + 2;
-        //         console.log('else time Over Interest', interest);
-        //         console.log('else time Over gst', account.gst_due);
-        //     }
-        //     const lastReducingPremiumDate = new MyDate(
-        //         account.lastPremiumDueDate,
+        // const lastOpeningBalance = balanceDr - balanceCr;
+        // let firstDateToCheckDiff = lastPremiumDate;
+        // console.log('lastOpeningBalance ', lastOpeningBalance);
+        // let balance = lastOpeningBalance;
+        // if (lastPremiumDate > today) {
+        //     return 0;
+        // }
+        // console.log('balance ', balance);
+        // console.log('interest', interest);
+        // for (const tr of afterLastBalanceRows) {
+        //     console.log('before', firstDateToCheckDiff);
+        //     console.log('beforeBalance', balance);
+        //     const trCreatedAt = new MyDate(tr.created_at);
+        //     const dateDiff = trCreatedAt.daysDifference(
+        //         firstDateToCheckDiff.getDate(),
         //     );
-        //     const daysDiff = today.daysDifference(
-        //         lastReducingPremiumDate.getDate(),
+        //     console.log('dateDiff ', dateDiff);
+        //     firstDateToCheckDiff = trCreatedAt;
+        //     timeOverCharge += Math.round(
+        //         ((balance * (interest / 100)) / 365) * dateDiff,
         //     );
-        //     // console.log('time over Reducing daysDiff', daysDiff);
-        //     // Calculate 20% annual interest
-        //     const annualInterestRate = interest; // For example, if you want 20% annual interest
-        //     // const days = 108;
-        //     // Convert the annual interest rate to a daily rate
-        //     const dailyInterestRate = annualInterestRate / 365;
-        //     // console.log('daily interest rate', dailyInterestRate);
-        //     // Calculate the interest for the given number of days
-        //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
-        //     // console.log('totalInterestRate', totalInterestRate);
-        //     // Calculate the time over charge
-        //     // timeOverCharge = Math.round(balance * totalInterestRate);
-        //     // console.log('time Over charges', timeOverCharge);
-        //     if (lastReducingPremiumDate > today) {
-        //         timeOverCharge = 0;
-        //     }
+        //     balance = balance + tr.amountDr - tr.amountCr;
+        //     console.log('after date', firstDateToCheckDiff);
+        //     console.log('after balance', balance);
+        //     console.log('timeOverCharge Loop', timeOverCharge);
         // }
 
+        // // console.log('lastOpeningBalance >>>', lastOpeningBalance);
+        // // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+        // console.log('time over today', today);
+        // console.log('time over lastPremiumDate', lastPremiumDate);
+        // if (lastPremiumDate > today) {
+        //     return 0;
+        // }
+
+        // // // Calculate days difference
+        // const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
+        // console.log('after Loop balance', balance);
+        // console.log('after Loop firstDateToCheckDiff', firstDateToCheckDiff);
+        // console.log('time over daysDiff', daysDiff);
+
+        // // // Calculate time over charge
+        // timeOverCharge += Math.round(
+        //     ((balance * (interest / 100)) / 365) * daysDiff,
+        // );
+        // console.log('after Loop time over ', timeOverCharge);
+        // // } else {
+        // //     let interest = 0;
+        // //     // console.log('time Over balance', amount);
+        // //     // const reducingBalance = balance + account.gst_due;
+        // //     // console.log('time Over reducingBalance', balance);
+        // //     if (parseFloat(account.scheme_json.Interest) < 18) {
+        // //         interest = parseFloat(account.scheme_json.Interest);
+        // //         console.log('IF time Over Interest', interest);
+        // //     } else {
+        // //         interest = parseFloat(account.scheme_json.Interest) + 2;
+        // //         console.log('else time Over Interest', interest);
+        // //         console.log('else time Over gst', account.gst_due);
+        // //     }
+        // //     const lastReducingPremiumDate = new MyDate(
+        // //         account.lastPremiumDueDate,
+        // //     );
+        // //     const daysDiff = today.daysDifference(
+        // //         lastReducingPremiumDate.getDate(),
+        // //     );
+        // //     // console.log('time over Reducing daysDiff', daysDiff);
+        // //     // Calculate 20% annual interest
+        // //     const annualInterestRate = interest; // For example, if you want 20% annual interest
+        // //     // const days = 108;
+        // //     // Convert the annual interest rate to a daily rate
+        // //     const dailyInterestRate = annualInterestRate / 365;
+        // //     // console.log('daily interest rate', dailyInterestRate);
+        // //     // Calculate the interest for the given number of days
+        // //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
+        // //     // console.log('totalInterestRate', totalInterestRate);
+        // //     // Calculate the time over charge
+        // //     // timeOverCharge = Math.round(balance * totalInterestRate);
+        // //     // console.log('time Over charges', timeOverCharge);
+        // //     if (lastReducingPremiumDate > today) {
+        // //         timeOverCharge = 0;
+        // //     }
+        // // }
+        console.log('time Over charges', timeOverCharge);
         return timeOverCharge ? timeOverCharge : 0;
     }
     public calculateLastNEMIsInterest(
@@ -937,31 +1129,36 @@ export class AccountForPrint extends BaseHook {
     ) {
         // Convert annual interest rate to per-EMI rate
         const ratePerEMI = annualInterestRate / 12 / 100;
-
+        console.log('annualInterestRate', annualInterestRate);
         // Calculate EMI amount
         const emi =
             (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
             (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
-
+        console.log('emi', emi);
         let remainingBalance = principal;
         let totalInterest = 0;
 
         // Calculate balance at the start of the period we're interested in
         for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
-            const interestForThisEMI = remainingBalance * ratePerEMI;
+            const interestForThisEMI = Number(remainingBalance * ratePerEMI);
+            // console.log('ratePerEMI', ratePerEMI);
+            totalInterest += interestForThisEMI;
+
             const principalForThisEMI = emi - interestForThisEMI;
             remainingBalance -= principalForThisEMI;
-            console.log('interestForThisEMI', interestForThisEMI.toFixed(), i);
+            console.log('interestForThisEMI', interestForThisEMI, i);
         }
 
         // Calculate interest for the last N EMIs
-        for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
-            const interestForThisEMI = remainingBalance * ratePerEMI;
-            totalInterest += interestForThisEMI;
-            const principalForThisEMI = emi - interestForThisEMI;
-            remainingBalance -= principalForThisEMI;
-        }
-        console.log('totalInterest', totalInterest);
+        // for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
+        //     const interestForThisEMI = remainingBalance * ratePerEMI;
+        //     totalInterest += interestForThisEMI;
+        //     const principalForThisEMI = emi - interestForThisEMI;
+        //     console.log('principalForThisEMI', principalForThisEMI);
+        //     remainingBalance -= principalForThisEMI;
+        //     console.log('remainingBalance', remainingBalance);
+        // }
+        console.log('totalInterest', Math.round(totalInterest).toFixed());
         const int = Math.round((totalInterest * 40) / 100.0);
         console.log('int', int);
         return totalInterest;
