@@ -636,7 +636,7 @@ export class AccountForPrint extends BaseHook {
                 console.log('forClose', forClose, typeof forClose);
                 accJson.statementBalance = accJson.statementBalance.toFixed(2);
                 accJson.forCloseCharge = accJson.forCloseCharge.toFixed(2);
-                accJson.charge = accJson.forCloseCharge.toFixed(2);
+                // accJson.charge = accJson.forCloseCharge.toFixed(2);
                 accJson.forCloseAmount = Number(forClose);
                 console.log(
                     'accJson.forCloseAmount',
