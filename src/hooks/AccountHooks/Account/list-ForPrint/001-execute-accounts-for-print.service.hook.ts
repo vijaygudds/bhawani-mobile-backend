@@ -250,7 +250,10 @@ export class AccountForPrint extends BaseHook {
             );
 
             let accountPenalty = 0;
-            if (accJson.extra_info.penalty != null) {
+            if (
+                accJson.extra_info != null &&
+                accJson.extra_info.penalty != null
+            ) {
                 accountPenalty = accJson.extra_info.penalty;
             } else {
                 accountPenalty = accJson.scheme_json.panelty;
@@ -260,7 +263,7 @@ export class AccountForPrint extends BaseHook {
                 'totalEmiCountBeforeToday',
                 accJson.totalEmiCountBeforeToday,
             );
-            console.log('extra_info.penalty', accJson.extra_info.penalty);
+            // console.log('extra_info.penalty', accJson.extra_info.penalty);
             console.log('accountPenalty', accountPenalty);
 
             accJson.calculatePenaltyCharge = (
