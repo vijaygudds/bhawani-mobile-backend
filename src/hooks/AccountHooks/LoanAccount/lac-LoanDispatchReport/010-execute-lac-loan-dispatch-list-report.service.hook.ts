@@ -85,7 +85,7 @@ export class LACLoanDispatchReport extends BaseHook {
             if (dealer_id) {
                 conditions.push(`a.dealer_id = '${dealer_id}'`);
             }
-            if (ActiveStatus !== null) {
+            if (ActiveStatus !== 'All') {
                 conditions.push(`a.ActiveStatus = '${ActiveStatus}'`);
             }
             if (branch_id) {
@@ -159,6 +159,8 @@ export class LACLoanDispatchReport extends BaseHook {
                             
                             a.created_at,
                             JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
+                            JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.panelty')) AS panelty,
+                            JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.panelty_grace')) AS panelty_grace,
                             CONCAT(m.name, ' [', m.member_no, ']') AS member,
                             m.FatherName,
                             CASE 
