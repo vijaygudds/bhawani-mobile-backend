@@ -550,6 +550,43 @@ export class AccountForPrint extends BaseHook {
                 accJson.AmountDebitedTotal -
                 accJson.AmountCreditedTotal.toFixed();
             /* ForClose Amount */
+
+            /*Start this calculation field for old Loan  account and in this field calculation not effect for all accounts */
+            const lastPremiumDueDate = new MyDate(
+                accJson.lastPremiumDueDate,
+            ).addMonths(1);
+            // let interest = 0;
+            // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+            //     interest = 18;
+            // } else {
+            //     interest = 0;
+            //     if (parseFloat(accJson.scheme_json.Interest) < 18) {
+            //         interest = parseFloat(accJson.scheme_json.Interest);
+            //         console.log('IF time Over Interest', interest);
+            //     } else {
+            //         interest = parseFloat(accJson.scheme_json.Interest) + 2;
+            //         console.log('else time Over Interest', interest);
+            //         console.log('else time Over gst', account.gst_due);
+            //     }
+            // }
+
+            const balanceCr =
+                await this.accountService.getAccountBalanceAsOfDate(
+                    account,
+                    lastPremiumDueDate.toString(),
+                    'Cr',
+                );
+            const balanceDr =
+                await this.accountService.getAccountBalanceAsOfDate(
+                    account,
+                    lastPremiumDueDate.toString(),
+                    'Dr',
+                );
+            accJson.amountCreditedTillTimeOver = balanceCr;
+            accJson.balanceTillDateTimeOver =
+                accJson.AmountDebitedTotal - accJson.amountCreditedTillTimeOver;
+            /*End this calculation field for old Loan  account and in this field calculation not effect for all accounts */
+
             accJson.time_over_interest = await this.timeOverInterest(
                 accJson,
                 previousData.user.workingDate,
@@ -984,6 +1021,146 @@ export class AccountForPrint extends BaseHook {
 
     //     return timeOverCharge ? timeOverCharge : 0;
     // }
+    // public async timeOverInterest(
+    //     account: any,
+    //     today: MyDate, // Assuming MyDate is a class representing dates
+    // ): Promise<number> {
+    //     let timeOverCharge = 0;
+    //     const lastPremiumDate = new MyDate(
+    //         account.lastPremiumDueDate,
+    //     ).addMonths(1);
+    //     let interest = 0;
+    //     if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+    //         interest = 18;
+    //     } else {
+    //         interest = 0;
+    //         if (parseFloat(account.scheme_json.Interest) < 18) {
+    //             interest = parseFloat(account.scheme_json.Interest);
+    //             console.log('IF time Over Interest', interest);
+    //         } else {
+    //             interest = parseFloat(account.scheme_json.Interest) + 2;
+    //             console.log('else time Over Interest', interest);
+    //             console.log('else time Over gst', account.gst_due);
+    //         }
+    //     }
+
+    //     const balanceCr = await this.accountService.getAccountBalanceAsOfDate(
+    //         account,
+    //         lastPremiumDate.toString(),
+    //         'Cr',
+    //     );
+    //     const balanceDr = await this.accountService.getAccountBalanceAsOfDate(
+    //         account,
+    //         lastPremiumDate.toString(),
+    //         'Dr',
+    //     );
+
+    //     const afterLastBalanceRows = await this.rowModel.findAll({
+    //         where: {
+    //             account_id: account.id,
+    //             created_at: { [Op.gt]: lastPremiumDate.toString() },
+    //         },
+    //     });
+
+    //     const lastOpeningBalance = balanceDr - balanceCr;
+    //     const firstDateToCheckDiff = lastPremiumDate;
+    //     console.log('lastOpeningBalance ', lastOpeningBalance);
+    //     const balance = account.AmountBalance;
+    //     const dateDiff = today.daysDifference(lastPremiumDate.getDate());
+    //     console.log('interest ', interest);
+    //     console.log('date diff ', dateDiff);
+    //     console.log('balance ', balance);
+    //     if (lastPremiumDate > today) {
+    //         return 0;
+    //     }
+    //     timeOverCharge += Math.round(
+    //         ((balance * (interest / 100)) / 365) * dateDiff,
+    //     );
+    //     // const lastOpeningBalance = balanceDr - balanceCr;
+    //     // let firstDateToCheckDiff = lastPremiumDate;
+    //     // console.log('lastOpeningBalance ', lastOpeningBalance);
+    //     // let balance = lastOpeningBalance;
+    //     // if (lastPremiumDate > today) {
+    //     //     return 0;
+    //     // }
+    //     // console.log('balance ', balance);
+    //     // console.log('interest', interest);
+    //     // for (const tr of afterLastBalanceRows) {
+    //     //     console.log('before', firstDateToCheckDiff);
+    //     //     console.log('beforeBalance', balance);
+    //     //     const trCreatedAt = new MyDate(tr.created_at);
+    //     //     const dateDiff = trCreatedAt.daysDifference(
+    //     //         firstDateToCheckDiff.getDate(),
+    //     //     );
+    //     //     console.log('dateDiff ', dateDiff);
+    //     //     firstDateToCheckDiff = trCreatedAt;
+    //     //     timeOverCharge += Math.round(
+    //     //         ((balance * (interest / 100)) / 365) * dateDiff,
+    //     //     );
+    //     //     balance = balance + tr.amountDr - tr.amountCr;
+    //     //     console.log('after date', firstDateToCheckDiff);
+    //     //     console.log('after balance', balance);
+    //     //     console.log('timeOverCharge Loop', timeOverCharge);
+    //     // }
+
+    //     // // console.log('lastOpeningBalance >>>', lastOpeningBalance);
+    //     // // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+    //     // console.log('time over today', today);
+    //     // console.log('time over lastPremiumDate', lastPremiumDate);
+    //     // if (lastPremiumDate > today) {
+    //     //     return 0;
+    //     // }
+
+    //     // // // Calculate days difference
+    //     // const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
+    //     // console.log('after Loop balance', balance);
+    //     // console.log('after Loop firstDateToCheckDiff', firstDateToCheckDiff);
+    //     // console.log('time over daysDiff', daysDiff);
+
+    //     // // // Calculate time over charge
+    //     // timeOverCharge += Math.round(
+    //     //     ((balance * (interest / 100)) / 365) * daysDiff,
+    //     // );
+    //     // console.log('after Loop time over ', timeOverCharge);
+    //     // // } else {
+    //     // //     let interest = 0;
+    //     // //     // console.log('time Over balance', amount);
+    //     // //     // const reducingBalance = balance + account.gst_due;
+    //     // //     // console.log('time Over reducingBalance', balance);
+    //     // //     if (parseFloat(account.scheme_json.Interest) < 18) {
+    //     // //         interest = parseFloat(account.scheme_json.Interest);
+    //     // //         console.log('IF time Over Interest', interest);
+    //     // //     } else {
+    //     // //         interest = parseFloat(account.scheme_json.Interest) + 2;
+    //     // //         console.log('else time Over Interest', interest);
+    //     // //         console.log('else time Over gst', account.gst_due);
+    //     // //     }
+    //     // //     const lastReducingPremiumDate = new MyDate(
+    //     // //         account.lastPremiumDueDate,
+    //     // //     );
+    //     // //     const daysDiff = today.daysDifference(
+    //     // //         lastReducingPremiumDate.getDate(),
+    //     // //     );
+    //     // //     // console.log('time over Reducing daysDiff', daysDiff);
+    //     // //     // Calculate 20% annual interest
+    //     // //     const annualInterestRate = interest; // For example, if you want 20% annual interest
+    //     // //     // const days = 108;
+    //     // //     // Convert the annual interest rate to a daily rate
+    //     // //     const dailyInterestRate = annualInterestRate / 365;
+    //     // //     // console.log('daily interest rate', dailyInterestRate);
+    //     // //     // Calculate the interest for the given number of days
+    //     // //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
+    //     // //     // console.log('totalInterestRate', totalInterestRate);
+    //     // //     // Calculate the time over charge
+    //     // //     // timeOverCharge = Math.round(balance * totalInterestRate);
+    //     // //     // console.log('time Over charges', timeOverCharge);
+    //     // //     if (lastReducingPremiumDate > today) {
+    //     // //         timeOverCharge = 0;
+    //     // //     }
+    //     // // }
+    //     console.log('time Over charges', timeOverCharge);
+    //     return timeOverCharge ? timeOverCharge : 0;
+    // }
     public async timeOverInterest(
         account: any,
         today: MyDate, // Assuming MyDate is a class representing dates
@@ -1024,30 +1201,18 @@ export class AccountForPrint extends BaseHook {
                 created_at: { [Op.gt]: lastPremiumDate.toString() },
             },
         });
-
-        const lastOpeningBalance = balanceDr - balanceCr;
-        const firstDateToCheckDiff = lastPremiumDate;
+        // const lastOpeningBalance = balanceDr - balanceCr;
+        const lastOpeningBalance = account.AmountDebitedTotal - balanceCr;
+        let firstDateToCheckDiff = lastPremiumDate;
+        console.log('account.AmountBalance timve', account.AmountBalance);
+        console.log('balanceCr timve', balanceCr);
         console.log('lastOpeningBalance ', lastOpeningBalance);
-        const balance = account.AmountBalance;
-        const dateDiff = today.daysDifference(lastPremiumDate.getDate());
-        console.log('interest ', interest);
-        console.log('date diff ', dateDiff);
-        console.log('balance ', balance);
+        let balance = lastOpeningBalance;
         if (lastPremiumDate > today) {
             return 0;
         }
-        timeOverCharge += Math.round(
-            ((balance * (interest / 100)) / 365) * dateDiff,
-        );
-        // const lastOpeningBalance = balanceDr - balanceCr;
-        // let firstDateToCheckDiff = lastPremiumDate;
-        // console.log('lastOpeningBalance ', lastOpeningBalance);
-        // let balance = lastOpeningBalance;
-        // if (lastPremiumDate > today) {
-        //     return 0;
-        // }
-        // console.log('balance ', balance);
-        // console.log('interest', interest);
+        console.log('balance ', balance);
+        console.log('interest', interest);
         // for (const tr of afterLastBalanceRows) {
         //     console.log('before', firstDateToCheckDiff);
         //     console.log('beforeBalance', balance);
@@ -1065,63 +1230,125 @@ export class AccountForPrint extends BaseHook {
         //     console.log('after balance', balance);
         //     console.log('timeOverCharge Loop', timeOverCharge);
         // }
+        for (const tr of afterLastBalanceRows) {
+            console.log('before', firstDateToCheckDiff);
+            console.log('beforeBalance', balance);
 
-        // // console.log('lastOpeningBalance >>>', lastOpeningBalance);
-        // // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
-        // console.log('time over today', today);
-        // console.log('time over lastPremiumDate', lastPremiumDate);
-        // if (lastPremiumDate > today) {
-        //     return 0;
+            const trCreatedAt = new MyDate(tr.created_at);
+
+            // Determine the end date for calculation - either today or tr.created_at, whichever is earlier
+            const endDate = trCreatedAt <= today ? trCreatedAt : today;
+
+            const dateDiff = endDate.daysDifference(
+                firstDateToCheckDiff.getDate(),
+            );
+
+            console.log('dateDiff ', dateDiff);
+            console.log('endDate used for calculation', endDate);
+            console.log('interest', interest);
+
+            firstDateToCheckDiff = endDate;
+
+            timeOverCharge += Math.round(
+                ((balance * (interest / 100)) / 365) * dateDiff,
+            );
+
+            balance = balance + tr.amountDr - tr.amountCr;
+
+            console.log('after date', firstDateToCheckDiff);
+            console.log('after balance', balance);
+            console.log('timeOverCharge Loop', timeOverCharge);
+
+            // If we've reached today, break the loop
+            if (trCreatedAt > today) {
+                break;
+            }
+        }
+
+        // Handle the case where we need to calculate up to today after all transactions
+        if (firstDateToCheckDiff < today) {
+            const finalDateDiff = today.daysDifference(
+                firstDateToCheckDiff.getDate(),
+            );
+
+            console.log(
+                'Final calculation - dateDiff to today:',
+                finalDateDiff,
+            );
+            console.log('Final balance for calculation:', balance);
+
+            timeOverCharge += Math.round(
+                ((balance * (interest / 100)) / 365) * finalDateDiff,
+            );
+
+            console.log(
+                'Final timeOverCharge after adding remaining days:',
+                timeOverCharge,
+            );
+        }
+
+        console.log('time over today', today);
+        console.log('time over lastPremiumDate', lastPremiumDate);
+        if (lastPremiumDate > today) {
+            return 0;
+        }
+
+        // console.log('lastOpeningBalance >>>', lastOpeningBalance);
+        // if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+        console.log('time over today', today);
+        console.log('time over lastPremiumDate', lastPremiumDate);
+        if (lastPremiumDate > today) {
+            return 0;
+        }
+
+        // // Calculate days difference
+        const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
+        console.log('after Loop balance', balance);
+        console.log('after Loop firstDateToCheckDiff', firstDateToCheckDiff);
+        console.log('time over daysDiff', daysDiff);
+
+        // // Calculate time over charge
+        timeOverCharge += Math.round(
+            ((balance * (interest / 100)) / 365) * daysDiff,
+        );
+        console.log('after Loop time over ', timeOverCharge);
+        // } else {
+        //     let interest = 0;
+        //     // console.log('time Over balance', amount);
+        //     // const reducingBalance = balance + account.gst_due;
+        //     // console.log('time Over reducingBalance', balance);
+        //     if (parseFloat(account.scheme_json.Interest) < 18) {
+        //         interest = parseFloat(account.scheme_json.Interest);
+        //         console.log('IF time Over Interest', interest);
+        //     } else {
+        //         interest = parseFloat(account.scheme_json.Interest) + 2;
+        //         console.log('else time Over Interest', interest);
+        //         console.log('else time Over gst', account.gst_due);
+        //     }
+        //     const lastReducingPremiumDate = new MyDate(
+        //         account.lastPremiumDueDate,
+        //     );
+        //     const daysDiff = today.daysDifference(
+        //         lastReducingPremiumDate.getDate(),
+        //     );
+        //     // console.log('time over Reducing daysDiff', daysDiff);
+        //     // Calculate 20% annual interest
+        //     const annualInterestRate = interest; // For example, if you want 20% annual interest
+        //     // const days = 108;
+        //     // Convert the annual interest rate to a daily rate
+        //     const dailyInterestRate = annualInterestRate / 365;
+        //     // console.log('daily interest rate', dailyInterestRate);
+        //     // Calculate the interest for the given number of days
+        //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
+        //     // console.log('totalInterestRate', totalInterestRate);
+        //     // Calculate the time over charge
+        //     // timeOverCharge = Math.round(balance * totalInterestRate);
+        //     // console.log('time Over charges', timeOverCharge);
+        //     if (lastReducingPremiumDate > today) {
+        //         timeOverCharge = 0;
+        //     }
         // }
 
-        // // // Calculate days difference
-        // const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
-        // console.log('after Loop balance', balance);
-        // console.log('after Loop firstDateToCheckDiff', firstDateToCheckDiff);
-        // console.log('time over daysDiff', daysDiff);
-
-        // // // Calculate time over charge
-        // timeOverCharge += Math.round(
-        //     ((balance * (interest / 100)) / 365) * daysDiff,
-        // );
-        // console.log('after Loop time over ', timeOverCharge);
-        // // } else {
-        // //     let interest = 0;
-        // //     // console.log('time Over balance', amount);
-        // //     // const reducingBalance = balance + account.gst_due;
-        // //     // console.log('time Over reducingBalance', balance);
-        // //     if (parseFloat(account.scheme_json.Interest) < 18) {
-        // //         interest = parseFloat(account.scheme_json.Interest);
-        // //         console.log('IF time Over Interest', interest);
-        // //     } else {
-        // //         interest = parseFloat(account.scheme_json.Interest) + 2;
-        // //         console.log('else time Over Interest', interest);
-        // //         console.log('else time Over gst', account.gst_due);
-        // //     }
-        // //     const lastReducingPremiumDate = new MyDate(
-        // //         account.lastPremiumDueDate,
-        // //     );
-        // //     const daysDiff = today.daysDifference(
-        // //         lastReducingPremiumDate.getDate(),
-        // //     );
-        // //     // console.log('time over Reducing daysDiff', daysDiff);
-        // //     // Calculate 20% annual interest
-        // //     const annualInterestRate = interest; // For example, if you want 20% annual interest
-        // //     // const days = 108;
-        // //     // Convert the annual interest rate to a daily rate
-        // //     const dailyInterestRate = annualInterestRate / 365;
-        // //     // console.log('daily interest rate', dailyInterestRate);
-        // //     // Calculate the interest for the given number of days
-        // //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
-        // //     // console.log('totalInterestRate', totalInterestRate);
-        // //     // Calculate the time over charge
-        // //     // timeOverCharge = Math.round(balance * totalInterestRate);
-        // //     // console.log('time Over charges', timeOverCharge);
-        // //     if (lastReducingPremiumDate > today) {
-        // //         timeOverCharge = 0;
-        // //     }
-        // // }
-        console.log('time Over charges', timeOverCharge);
         return timeOverCharge ? timeOverCharge : 0;
     }
     public calculateLastNEMIsInterest(
