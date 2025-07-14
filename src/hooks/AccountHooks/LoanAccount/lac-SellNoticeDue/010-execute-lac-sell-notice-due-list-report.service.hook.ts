@@ -129,7 +129,7 @@ export class LACBikeSellNoticeDueReport extends BaseHook {
                     AND a.is_bike_returned = false 
                     AND a.is_bike_auctioned = false 
                     AND a.is_legal_notice_sent_for_bike_auction = false
-                    AND a.bike_surrendered_on < DATE_ADD(:to_date, INTERVAL -15 DAY)
+                    AND a.bike_surrendered_on < DATE_ADD(:to_date, INTERVAL -7 DAY)
                     ${
                         conditions.length > 0
                             ? 'AND ' + conditions.join(' AND ')
