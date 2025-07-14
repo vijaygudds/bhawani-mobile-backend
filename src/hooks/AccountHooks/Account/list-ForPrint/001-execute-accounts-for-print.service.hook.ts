@@ -166,20 +166,27 @@ export class AccountForPrint extends BaseHook {
             accJson.memberSMAccountNumber =
                 accJson.member.accounts[0].AccountNumber;
 
-            accJson.PaidEmiCount =
-                await this.accountService.getPaidPremiumsCount(
-                    accJson,
-                    previousData.user.workingDate.toString(),
-                    transaction,
-                );
+            // accJson.PaidEmiCount =
+            //     await this.accountService.getPaidPremiumsCount(
+            //         accJson,
+            //         previousData.user.workingDate.toString(),
+            //         transaction,
+            //     );
+            accJson.PaidEmiCount = await this.premiumModel.count({
+                where: {
+                    account_id: accJson.id,
+                    PaidOn: { [Op.ne]: null },
+                },
+                transaction,
+            });
             accJson.dueEmiCount = await this.premiumModel.count({
                 where: {
                     account_id: accJson.id,
-                    PaidOn: null,
+                    // PaidOn: null,
                     PaneltyCharged: 0,
-                    // DueDate: {
-                    //     [Op.lte]: previousData.user.workingDate.toString(),
-                    // },
+                    DueDate: {
+                        [Op.gte]: previousData.user.workingDate.toString(),
+                    },
                 },
             });
             // accJson.dueEmiCount = await this.accountService.getDuePremiumsCount(
@@ -941,9 +948,13 @@ export class AccountForPrint extends BaseHook {
                     account.totalEmiCount,
             );
 
+            // forCloseCharge = Math.round(
+            //     (account.totalEmiCount - months) *
+            //         ((monthlyInterest * 60) / 100.0),
+            // );
+
             forCloseCharge = Math.round(
-                (account.totalEmiCount - months) *
-                    ((monthlyInterest * 60) / 100.0),
+                account.dueEmiCount * ((monthlyInterest * 60) / 100.0),
             );
         } else {
             if (

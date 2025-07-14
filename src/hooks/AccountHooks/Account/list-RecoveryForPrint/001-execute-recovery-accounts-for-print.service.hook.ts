@@ -149,12 +149,19 @@ export class AccountForPrint extends BaseHook {
             accJson.memberSMAccountNumber =
                 accJson.member.accounts[0].AccountNumber;
 
-            accJson.PaidEmiCount =
-                await this.accountService.getPaidPremiumsCount(
-                    accJson,
-                    previousData.user.workingDate.toString(),
-                    transaction,
-                );
+            accJson.PaidEmiCount = await this.premiumModel.count({
+                where: {
+                    account_id: accJson.id,
+                    PaidOn: { [Op.ne]: null },
+                },
+                transaction,
+            });
+            // accJson.PaidEmiCount =
+            //     await this.accountService.getPaidPremiumsCount(
+            //         accJson,
+            //         previousData.user.workingDate.toString(),
+            //         transaction,
+            //     );
             // accJson.dueEmiCount = await this.accountService.getDuePremiumsCount(
             //     accJson,
             //     previousData.user.workingDate.toString(),
@@ -162,11 +169,11 @@ export class AccountForPrint extends BaseHook {
             accJson.dueEmiCount = await this.premiumModel.count({
                 where: {
                     account_id: accJson.id,
-                    PaidOn: null,
+                    // PaidOn: null,
                     PaneltyCharged: 0,
-                    // DueDate: {
-                    //     [Op.lte]: previousData.user.workingDate.toString(),
-                    // },
+                    DueDate: {
+                        [Op.gte]: previousData.user.workingDate.toString(),
+                    },
                 },
             });
             accJson.overdue_premium_count =
@@ -652,9 +659,12 @@ export class AccountForPrint extends BaseHook {
         const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
         if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
             console.log('pre Closer');
+            console.log('firstPremiumDate', firstPremiumDate);
+            console.log('lastPremiumDueDate', lastPremiumDate);
 
             const effectiveToday =
                 today < lastPremiumDate ? today : lastPremiumDate;
+            console.log('effectiveToday', effectiveToday);
 
             const interval = {
                 years:
@@ -662,7 +672,15 @@ export class AccountForPrint extends BaseHook {
                     firstPremiumDate.getFullYear(),
                 months: effectiveToday.getMonth() - firstPremiumDate.getMonth(),
             };
+            console.log('interval', interval);
             const months = interval.months + interval.years * 12 + 1;
+            console.log('months', months);
+            console.log('account.dueEmiCount', account.dueEmiCount);
+            console.log('account.Amount', account.Amount);
+            console.log(
+                'account.scheme_json.Interest',
+                account.scheme_json.Interest,
+            );
 
             const monthlyInterest = Math.round(
                 (((account.Amount * (account.scheme_json.Interest / 100)) /
@@ -670,11 +688,16 @@ export class AccountForPrint extends BaseHook {
                     (account.totalEmiCount + 1)) /
                     account.totalEmiCount,
             );
+            console.log('monthlyInterest', monthlyInterest);
 
             forCloseCharge = Math.round(
-                (account.totalEmiCount - months) *
-                    ((monthlyInterest * 60) / 100.0),
+                account.dueEmiCount * ((monthlyInterest * 60) / 100.0),
             );
+            // forCloseCharge = Math.round(
+            //     (account.dueEmiCount - months) *
+            //         ((monthlyInterest * 60) / 100.0),
+            // );
+            console.log('preCloser ', forCloseCharge);
         } else {
             if (
                 account.scheme_json.ReducingPreClosureInterestCal ===
@@ -686,13 +709,18 @@ export class AccountForPrint extends BaseHook {
                     account.totalEmiCount,
                     account.dueEmiCount - account.overdue_premium_count,
                 );
-                console.log('interestSum', interestSum);
-                forCloseCharge = Math.round((interestSum * 60) / 100.0);
-                console.log('interestSum ForClose Chanrge', forCloseCharge);
+                console.log('Precloser reducing interest Sum  ', interestSum);
+                // forCloseCharge = Math.round((interestSum * 60) / 100.0);
+                forCloseCharge = 0;
+                console.log(
+                    'precloser  ForClose charge recuding',
+                    forCloseCharge,
+                );
             }
         }
 
         return -forCloseCharge;
+        // return -forCloseCharge;
     }
     public async timeOverInterest(
         account: any,
