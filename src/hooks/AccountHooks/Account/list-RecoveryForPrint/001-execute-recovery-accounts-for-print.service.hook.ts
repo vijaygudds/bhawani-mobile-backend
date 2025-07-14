@@ -155,10 +155,20 @@ export class AccountForPrint extends BaseHook {
                     previousData.user.workingDate.toString(),
                     transaction,
                 );
-            accJson.dueEmiCount = await this.accountService.getDuePremiumsCount(
-                accJson,
-                previousData.user.workingDate.toString(),
-            );
+            // accJson.dueEmiCount = await this.accountService.getDuePremiumsCount(
+            //     accJson,
+            //     previousData.user.workingDate.toString(),
+            // );
+            accJson.dueEmiCount = await this.premiumModel.count({
+                where: {
+                    account_id: accJson.id,
+                    PaidOn: null,
+                    PaneltyCharged: 0,
+                    // DueDate: {
+                    //     [Op.lte]: previousData.user.workingDate.toString(),
+                    // },
+                },
+            });
             accJson.overdue_premium_count =
                 await this.accountService.getOverDuePremiumsCount(
                     accJson,
