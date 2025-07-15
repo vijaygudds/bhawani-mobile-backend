@@ -12,6 +12,7 @@ import Premium from 'src/models/Premium';
 import { Op } from 'sequelize';
 import { AccountService } from 'src/account/account.service';
 import {
+    SPACE,
     TRA_INTEREST_POSTING_IN_LOAN,
     TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
     TRA_PENALTY_AMOUNT_RECEIVED,
@@ -31,6 +32,7 @@ import { promises } from 'dns';
 import Agent from 'src/models/Agent';
 import { first, of } from 'rxjs';
 import e from 'express';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -135,9 +137,17 @@ export class AccountForPrint extends BaseHook {
                 AccountNumber: { [Op.in]: AccountNumbers }, // Use the array of account numbers here
             },
         });
-
         const accountsJson = [];
         for (const account of accounts) {
+            console.log(
+                'account.is_given_for_legal_process',
+                account.is_given_for_legal_process,
+            );
+            if (account.is_given_for_legal_process === true) {
+                throw new ValidationException({
+                    Account: ['This Account is in Legal'],
+                });
+            }
             const accJson = account.toJSON();
             accJson.totalEmiCount = await this.accountService.getPremiumsCount(
                 accJson.id,
