@@ -93,74 +93,85 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
     ): Promise<any[]> {
         const sql = `
             SELECT
-                a.id,
-                a.member_id,
-               -- a.AccountNumber AS related_account,
-                COUNT(
-                    DISTINCT
-                    CASE 
-                        WHEN 
-                            (COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
-                            COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0)) > 0
-                        THEN a.id
-                        ELSE NULL 
-                    END
-                ) AS account_count,
-                -- GROUP_CONCAT(
-                --     CASE 
-                --         WHEN 
-                --             (COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
-                --             COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0)) > 0
-                --         THEN a.AccountNumber 
-                --         ELSE NULL 
-                --     END
-                --     SEPARATOR ', '
-                -- ) AS related_accounts,
-                Max(a.created_at) AS account_created_at,
-                m.name AS member_name,
-                m.FatherName AS father_name,
-                m.PermanentAddress AS permanent_address,
-                m.PhoneNos AS phone_no,
-                a.scheme_name,
-                -- CASE
-                --     WHEN a.MaturedStatus = 1 THEN 'Matured'
-                --     ELSE 'UnMatured'
-                -- END AS maturity_status,
-                
-                COALESCE(
-                    COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
-                    COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
-                    0
-                ) AS closing_balance_of_account, 
-                CASE 
-                    WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
-                    ELSE NULL
-                END AS lock_status_changed_reason
-            FROM
-                accounts AS a
-            JOIN
-                members AS m ON m.id = a.member_id
-            LEFT JOIN
-                (
-                    SELECT
-                        tr.account_id,
-                        SUM(tr.amountCr) AS total_credit,
-                        SUM(tr.amountDr) AS total_debit
-                    FROM
-                        transaction_row AS tr
-                    WHERE
-                        tr.created_at < :asOnDate
-                    GROUP BY
-                        tr.account_id
-                ) AS ts ON ts.account_id = a.id
-            WHERE
-                a.created_at <= :asOnDate
-                AND a.DefaultAC = false
-                ${accountConditions}
-            GROUP BY 
-                a.member_id    
-            HAVING
-                closing_balance_of_account <> 0
+    a.member_id,
+    COUNT(
+        DISTINCT
+        CASE 
+            WHEN 
+                (COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+                COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0)) <> 0
+            THEN a.id
+            ELSE NULL 
+        END
+    ) AS account_count,
+    -- GROUP_CONCAT(
+    --     CASE 
+    --         WHEN 
+    --             (COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+    --             COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0)) <> 0
+    --         THEN a.AccountNumber 
+    --         ELSE NULL 
+    --     END
+    --     SEPARATOR ', '
+    -- ) AS related_accounts,
+    Max(a.created_at) AS account_created_at,
+    m.name AS member_name,
+    m.FatherName AS father_name,
+    m.PermanentAddress AS permanent_address,
+    m.PhoneNos AS phone_no,
+    a.scheme_name,
+    -- Individual account balances in sum format
+    -- GROUP_CONCAT(
+    --     CASE 
+    --         WHEN 
+    --             (COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+    --             COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0)) <> 0
+    --         THEN COALESCE(
+    --             COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+    --             COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
+    --             0
+    --         )
+    --         ELSE NULL 
+    --     END
+    --     SEPARATOR ' + '
+    -- ) AS account_balance_calculation,
+    -- Member के सभी accounts की total closing balance
+    SUM(
+        COALESCE(
+            COALESCE(a.OpeningBalanceCr + COALESCE(ts.total_credit, 0), 0) -
+            COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
+            0
+        )
+    ) AS total_closing_balance,
+     CASE 
+        WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
+        ELSE NULL
+        END AS lock_status_changed_reason
+FROM
+    accounts AS a
+LEFT JOIN
+    members AS m ON m.id = a.member_id
+LEFT JOIN
+    (
+        SELECT
+            tr.account_id,
+            SUM(tr.amountCr) AS total_credit,
+            SUM(tr.amountDr) AS total_debit
+        FROM
+            transaction_row AS tr
+        WHERE
+            tr.created_at < :asOnDate
+        GROUP BY
+            tr.account_id
+    ) AS ts ON ts.account_id = a.id
+WHERE
+    a.created_at <= :asOnDate
+    AND a.DefaultAC = false
+    ${accountConditions}
+GROUP BY 
+    a.member_id
+HAVING
+    total_closing_balance <> 0
         `;
 
         return this.sequelize.query(sql, {
