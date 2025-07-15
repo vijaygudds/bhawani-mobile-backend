@@ -176,6 +176,15 @@ export class AccountForPrint extends BaseHook {
                     },
                 },
             });
+            accJson.totalEmiTillDate = await this.premiumModel.count({
+                where: {
+                    account_id: account.id,
+                    // PaidOn: null,
+                    DueDate: {
+                        [Op.lt]: previousData.user.workingDate.toString(),
+                    },
+                },
+            });
             accJson.overdue_premium_count =
                 await this.accountService.getOverDuePremiumsCount(
                     accJson,
@@ -404,11 +413,13 @@ export class AccountForPrint extends BaseHook {
                     previousData.user.workingDate,
                 );
             }
+            console.log('accjosn Amount', accJson.Amount);
             console.log(
                 'accJson.monthly_interest_amount',
                 accJson.monthly_interest_amount,
             );
             console.log('accJson.totalPenalty', accJson.totalPenalty);
+            console.log('accJson.unPostedPenalty', accJson.totalPenalty);
             console.log('accJson.other_charges', accJson.other_charges);
             console.log('accJson.gst_amount_dr', accJson.gst_amount_dr);
             console.log('accJson.preCloserDiscount', accJson.preCloserDiscount);
@@ -416,6 +427,7 @@ export class AccountForPrint extends BaseHook {
                 'accJson.time_over_interest',
                 accJson.time_over_interest,
             );
+            console.log('accJson.forCloseCharge', accJson.forCloseCharge);
             accJson.AmountDebitedTotal =
                 accJson.Amount +
                 accJson.monthly_interest_amount +
@@ -575,14 +587,16 @@ export class AccountForPrint extends BaseHook {
         account: any,
         today: MyDate,
     ): Promise<number> {
+        const tillDateEmiCount = account.totalEmiTillDate;
         const duePremiumsCount = account.dueEmiCount;
+        // const totalEmiCount = account.totalEmiCount;
         const overduePremiumCount = account.overdue_premium_count;
         const premiumCount = duePremiumsCount - overduePremiumCount;
         const firstPremiumDate = new MyDate(account.first_premium_date);
         const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
 
         const dateDiff = lastPremiumDate.daysDifference(today.getDate());
-
+        const diffEmiCount = account.totalEmiCount - tillDateEmiCount;
         const effectiveToday = dateDiff > 0 ? lastPremiumDate : today;
 
         console.log('date Diff  ', dateDiff);
@@ -599,6 +613,11 @@ export class AccountForPrint extends BaseHook {
                 (account.totalEmiCount + 1)) /
                 account.totalEmiCount,
         );
+        // const monthlyInterest = Math.round(
+        //     (((account.Amount * (account.scheme_json.Interest / 100)) / 12) *
+        //         (account.totalEmiCount + 1)) /
+        //         account.totalEmiCount,
+        // );
 
         let forCloseCharges = 0;
         console.log('account.totalEmiCount', account.totalEmiCount);
@@ -608,8 +627,12 @@ export class AccountForPrint extends BaseHook {
 
         if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
             forCloseCharges = Math.round(
-                premiumCount * ((monthlyInterest * 40) / 100.0),
+                diffEmiCount * ((monthlyInterest * 40) / 100.0),
             );
+            console.log('premiumCount ', premiumCount);
+            console.log('monthlyInterest ', monthlyInterest);
+            console.log('dueEMi ', duePremiumsCount);
+            console.log('overduePremiumCount ', overduePremiumCount);
         } else {
             if (
                 account.scheme_json.ReducingPreClosureInterestCal ===

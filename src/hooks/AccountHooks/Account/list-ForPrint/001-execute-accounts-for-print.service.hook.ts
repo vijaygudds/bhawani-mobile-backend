@@ -561,8 +561,8 @@ export class AccountForPrint extends BaseHook {
                     accJson.ManuallyChargeTotalPenalty +
                     // accJson.totalPenalty +
                     accJson.other_charges +
-                    accJson.gst_amount_dr +
-                    accJson.preCloserDiscount /* +
+                    accJson.gst_amount_dr /* +
+                    accJson.preCloserDiscount */ /* +
                     accJson.time_over_interest */,
                 /* +
                 accJson.forCloseCharge */
