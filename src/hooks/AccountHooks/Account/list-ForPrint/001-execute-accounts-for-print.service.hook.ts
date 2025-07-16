@@ -505,17 +505,17 @@ export class AccountForPrint extends BaseHook {
             const premiumCount = duePremiumsCount - overduePremiumCount;
             const firstPremiumDate = new MyDate(accJson.first_premium_date);
             const lastPremiumsDate = new MyDate(accJson.lastPremiumDueDate);
+            accJson.totalEmiTillDate = await this.premiumModel.count({
+                where: {
+                    account_id: account.id,
+                    // PaidOn: null,
+                    DueDate: {
+                        [Op.lt]: previousData.user.workingDate.toString(),
+                    },
+                },
+            });
             if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
                 console.log('pre Closer');
-                accJson.totalEmiTillDate = await this.premiumModel.count({
-                    where: {
-                        account_id: account.id,
-                        // PaidOn: null,
-                        DueDate: {
-                            [Op.lt]: previousData.user.workingDate.toString(),
-                        },
-                    },
-                });
 
                 console.log('totalEmi till date', accJson.totalEmiTillDate);
                 const effectiveToday =
@@ -549,7 +549,7 @@ export class AccountForPrint extends BaseHook {
                     accJson.Amount,
                     accJson.scheme_json.Interest,
                     accJson.totalEmiCount,
-                    premiumCount,
+                    accJson.totalEmiTillDate,
                 );
                 console.log('Reducing intSum', interestSum);
             }
@@ -893,7 +893,7 @@ export class AccountForPrint extends BaseHook {
                     account.Amount,
                     account.scheme_json.Interest,
                     account.totalEmiCount,
-                    account.dueEmiCount - account.overdue_premium_count,
+                    account.tillDateEmiCount,
                 );
                 console.log('interestSum', interestSum);
                 forCloseCharges = Math.round((interestSum * 40) / 100.0);
@@ -965,7 +965,7 @@ export class AccountForPrint extends BaseHook {
                     account.Amount,
                     account.scheme_json.Interest,
                     account.totalEmiCount,
-                    account.dueEmiCount - account.overdue_premium_count,
+                    account.tillDateEmiCount,
                 );
                 console.log('interestSum', interestSum);
                 forCloseCharge = Math.round((interestSum * 60) / 100.0);
@@ -1392,9 +1392,10 @@ export class AccountForPrint extends BaseHook {
         console.log('emi', emi);
         let remainingBalance = principal;
         let totalInterest = 0;
-
+        console.log('tota emi', totalEMIs);
+        console.log('last emi', lastNEMIs);
         // Calculate balance at the start of the period we're interested in
-        for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
+        for (let i = 1; i <= lastNEMIs; i++) {
             const interestForThisEMI = Number(remainingBalance * ratePerEMI);
             // console.log('ratePerEMI', ratePerEMI);
             totalInterest += interestForThisEMI;
@@ -1411,7 +1412,7 @@ export class AccountForPrint extends BaseHook {
         //     const principalForThisEMI = emi - interestForThisEMI;
         //     console.log('principalForThisEMI', principalForThisEMI);
         //     remainingBalance -= principalForThisEMI;
-        //     console.log('remainingBalance', remainingBalance);
+        //     console.log('remainingBalanceee', remainingBalance);
         // }
         console.log('totalInterest', Math.round(totalInterest).toFixed());
         const int = Math.round((totalInterest * 40) / 100.0);
