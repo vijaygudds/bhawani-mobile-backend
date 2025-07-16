@@ -146,7 +146,7 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
                         COALESCE(a.OpeningBalanceDr + COALESCE(ts.total_debit, 0), 0),
                         0
                     )
-                ) AS total_closing_balance,
+                ) AS balance_as_per_asOnDate,
                 CASE 
                     WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
                     ELSE NULL
@@ -175,7 +175,7 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
             GROUP BY 
                 a.member_id
             HAVING
-                total_closing_balance <> 0
+                balance_as_per_asOnDate <> 0
         `;
 
         return this.sequelize.query(sql, {
