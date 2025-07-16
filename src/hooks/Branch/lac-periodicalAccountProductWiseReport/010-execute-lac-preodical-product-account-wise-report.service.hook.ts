@@ -61,9 +61,9 @@ export class LACBranchPeriodicalReportAccountProductWise extends BaseHook {
         console.log('accountTypes', productType);
         const conditions = [];
 
-        if (branch_id) {
-            conditions.push(`a.branch_id = ${branch_id}`);
-        }
+        // if (branch_id) {
+        //     conditions.push(`a.branch_id = ${branch_id}`);
+        // }
 
         // const accountConditions =
         //     conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
@@ -203,7 +203,7 @@ export class LACBranchPeriodicalReportAccountProductWise extends BaseHook {
                         sum + row[`${type.replace(/\s+/g, '_')}_ReNew_amount`],
                     0,
                 );
-                acc[`${type}_ReNew_account_count_sum`] = data.reduce(
+                acc[`${type}_ReNew_account_count`] = data.reduce(
                     (sum, row) =>
                         sum +
                         row[`${type.replace(/\s+/g, '_')}_ReNew_account_count`],
@@ -215,13 +215,11 @@ export class LACBranchPeriodicalReportAccountProductWise extends BaseHook {
                         sum + row[`${type.replace(/\s+/g, '_')}_amount`],
                     0,
                 );
-                acc[`${type.replace(/\s+/g, '_')}_account_count_sum`] =
-                    data.reduce(
-                        (sum, row) =>
-                            sum +
-                            row[`${type.replace(/\s+/g, '_')}_account_count`],
-                        0,
-                    );
+                acc[`${type.replace(/\s+/g, '_')}_account_count`] = data.reduce(
+                    (sum, row) =>
+                        sum + row[`${type.replace(/\s+/g, '_')}_account_count`],
+                    0,
+                );
             }
             return acc;
         }, {});
