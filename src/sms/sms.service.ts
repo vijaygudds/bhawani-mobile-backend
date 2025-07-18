@@ -63,6 +63,7 @@ export class SmsService {
         memberId: number,
         msg: string,
         templateId: string,
+        apiRequest: string = 'Text', // Default value "Text"
     ): Promise<any> {
         const member = await this.memberModel.findOne({
             where: { id: memberId },
@@ -70,7 +71,7 @@ export class SmsService {
         if (member) {
             const mobileNo = member.PhoneNos.split(',')[0];
 
-            const sms = this.sendMessage(mobileNo, msg, templateId);
+            const sms = this.sendMessage(mobileNo, msg, templateId, apiRequest);
             // console.log('sms APu ', sms);
             // throw new Error('sms ');
             return sms;

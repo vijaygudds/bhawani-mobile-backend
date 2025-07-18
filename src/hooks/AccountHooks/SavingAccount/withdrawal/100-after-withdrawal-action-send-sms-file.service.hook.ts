@@ -4,6 +4,7 @@ import { Transaction } from 'sequelize';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { AfterHookParamsWithFiles } from 'src/qnatk/src';
 import { SmsService } from 'src/sms/sms.service';
+import { MyDate } from 'src/helper/my-date';
 
 @Injectable()
 export class AfterSavingWithdrawalActionSendSMS extends BaseHook {
@@ -29,10 +30,18 @@ export class AfterSavingWithdrawalActionSendSMS extends BaseHook {
         const balance = (currentCr + openingCr - currentDr + openingDr).toFixed(
             3,
         );
+        const CurrentDate = new MyDate(
+            previousData.user.workingDate,
+        ).toStringFormatDate();
+        console.log('CurrentDate => ', CurrentDate);
         console.log('balance => ', balance);
         if (previousData.data.credit_account.scheme_name === 'Cash Account') {
-            const tempId = '1007670382602850486';
-            const msg = `BCCS LTD. Acc ${previousData.modelInstance.AccountNumber} Debited Rs. ${previousData.data.Amount} on ${previousData.user.workingDate} CASH WDL. Avb Bal Rs. ${balance} To Dispute Call 9509619500`;
+            // const tempId = '1007670382602850486';
+            // const msg = `BCCS LTD. Acc ${previousData.modelInstance.AccountNumber} Debited Rs. ${previousData.data.Amount} on ${previousData.user.workingDate} CASH WDL. Avb Bal Rs. ${balance} To Dispute Call 9509619500`;
+            // console.log('Message  => ', msg);
+            const tempId = '1007294091872141895';
+            const apiRequest = 'Unicode';
+            const msg = `प्रिय सदस्य, आपके खाते ${previousData.modelInstance.AccountNumber} से दिनांक ${CurrentDate} को ${previousData.data.Amount}/- की राशि निकासी की गई है।शेष राशि ${balance}/- BCCS - LTD +91 9509619500`;
             console.log('Message  => ', msg);
             // throw new Error('msg');
             // const msg = `Dear Member, Your account ${
@@ -44,6 +53,7 @@ export class AfterSavingWithdrawalActionSendSMS extends BaseHook {
                 previousData.modelInstance.member_id,
                 msg,
                 tempId,
+                apiRequest,
             );
             // throw new Error('trans');
             console.log('sendSMS => ', sendSMS);
