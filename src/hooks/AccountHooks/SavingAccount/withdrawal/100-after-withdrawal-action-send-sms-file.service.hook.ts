@@ -5,12 +5,18 @@ import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
 import { AfterHookParamsWithFiles } from 'src/qnatk/src';
 import { SmsService } from 'src/sms/sms.service';
 import { MyDate } from 'src/helper/my-date';
+import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
+import { InjectModel } from '@nestjs/sequelize';
 
 @Injectable()
 export class AfterSavingWithdrawalActionSendSMS extends BaseHook {
     priority = 3;
 
-    constructor(private smsService: SmsService) {
+    constructor(
+        private smsService: SmsService,
+        @InjectModel(AccountTransactionRow)
+        private transactionRowModel: typeof AccountTransactionRow,
+    ) {
         super();
     }
 
@@ -25,11 +31,46 @@ export class AfterSavingWithdrawalActionSendSMS extends BaseHook {
             parseFloat(previousData.modelInstance.OpeningBalanceCr) || 0;
         const openingDr =
             parseFloat(previousData.modelInstance.OpeningBalanceDr) || 0;
-        const currentCr = previousData.modelInstance.CurrentBalanceCr;
-        const currentDr = previousData.modelInstance.CurrentBalanceDr;
-        const balance = (currentCr + openingCr - currentDr + openingDr).toFixed(
-            3,
+        // const currentCr = previousData.modelInstance.CurrentBalanceCr;
+        // const currentDr = previousData.modelInstance.CurrentBalanceDr;
+        // const balance = (currentCr + openingCr - currentDr + openingDr).toFixed(
+        //     3,
+        // );
+        const openingTransactionCr = await this.transactionRowModel.sum(
+            'amountCr',
+            {
+                where: {
+                    account_id: previousData.modelInstance.id,
+                    // created_at: {
+                    //     [Op.lt]: from_date,
+                    // },
+                },
+                transaction,
+            },
         );
+
+        console.log('Transaction CR===>', openingTransactionCr);
+        console.log('openingCr===>', openingCr);
+        const openingTransactionDr = await this.transactionRowModel.sum(
+            'amountDr',
+            {
+                where: {
+                    account_id: previousData.modelInstance.id,
+                    // created_at: {
+                    //     [Op.lt]: from_date,
+                    // },
+                },
+                transaction,
+            },
+        );
+        console.log('Transaction DR===>', openingTransactionDr);
+        // const balance = openingTransactionCr - openingTransactionDr;
+        const balance = (
+            openingTransactionCr +
+            openingCr -
+            openingTransactionDr +
+            openingDr
+        ).toFixed(3);
         const CurrentDate = new MyDate(
             previousData.user.workingDate,
         ).toStringFormatDate();
