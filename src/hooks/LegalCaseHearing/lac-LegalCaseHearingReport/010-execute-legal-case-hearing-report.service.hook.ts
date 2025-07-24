@@ -28,7 +28,7 @@ export class LACLegalCaseHearingReport extends BaseHook {
             const case_type =
                 previousData.fetchOptions['case_type']; /* this is array */
             const advocate = previousData.fetchOptions['advocate'];
-            const case_no = previousData.fetchOptions['case_on'];
+            const case_on = previousData.fetchOptions['case_on'];
             const stage =
                 previousData.fetchOptions['stage']; /* this is array */
             const account_id = previousData.fetchOptions['account_id'];
@@ -63,9 +63,9 @@ export class LACLegalCaseHearingReport extends BaseHook {
                 replacements.case_type = case_type;
             }
 
-            if (case_no && case_no !== 'Any') {
-                conditions.push(`alc.case_no = :case_no`);
-                replacements.case_no = case_no;
+            if (case_on && case_on !== 'Any') {
+                conditions.push(`alc.case_on = :case_on`);
+                replacements.case_on = case_on;
             }
 
             const whereClause =
