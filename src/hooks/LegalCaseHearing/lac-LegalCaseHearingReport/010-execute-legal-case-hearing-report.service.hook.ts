@@ -78,6 +78,14 @@ export class LACLegalCaseHearingReport extends BaseHook {
                     hearing.id AS hearing_id,
                     hearing.hearing_date,
                     hearing.remarks,
+                    (
+                        SELECT h2.remarks
+                        FROM account_legal_case_hearing h2
+                        WHERE h2.legalcase_id = hearing.legalcase_id
+                        AND h2.hearing_date < hearing.hearing_date
+                        ORDER BY h2.hearing_date DESC
+                        LIMIT 1
+                    ) AS previous_remarks,
                     hearing.stage,
                     
                     alc.id AS case_id,
