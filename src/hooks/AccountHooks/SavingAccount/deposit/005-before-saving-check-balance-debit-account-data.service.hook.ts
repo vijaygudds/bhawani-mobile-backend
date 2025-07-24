@@ -13,6 +13,7 @@ import { Op, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 
 @Injectable()
 export class CheckMinimumBalanceOfDebitAccountInSavingAccountData extends BaseHook {
@@ -25,6 +26,7 @@ export class CheckMinimumBalanceOfDebitAccountInSavingAccountData extends BaseHo
         private accountTransactionRow: typeof AccountTransactionRow,
         @InjectModel(Account)
         private accountModel: typeof Account,
+        private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
     }
@@ -49,6 +51,7 @@ export class CheckMinimumBalanceOfDebitAccountInSavingAccountData extends BaseHo
         if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
             return previousData;
         }
+        // throw new Error(previousData.data.debit_account.scheme_type);
         const debit_account = await this.accountModel.findOne({
             where: {
                 id: previousData.data.debit_account.id,
@@ -107,9 +110,31 @@ export class CheckMinimumBalanceOfDebitAccountInSavingAccountData extends BaseHo
         const balance: number = openingBalanceCr - openingBalanceDr;
         console.log('deposit CR===>', debit_account.OpeningBalanceCr);
         console.log('deposit DR===>', debit_account.OpeningBalanceDr);
+        console.log('scheme_json', previousData.data.debit_account);
         console.log('deposit balance===>', balance);
-        // throw new Error('test');
-        if (balance < previousData.data.Amount) {
+        console.log('previousData.data.Amount===>', previousData.data.Amount);
+        console.log(
+            'previousData.data.debit_account.scheme_json.MinLimit===>',
+            previousData.data.debit_account.scheme_json.MinLimit,
+        );
+        const minLimit =
+            debit_account?.scheme_json?.MinLimit != null
+                ? Number(debit_account.scheme_json.MinLimit)
+                : 0;
+        let amount = previousData.data.Amount + minLimit;
+        if (previousData.data.deactivatedSavingAccount) {
+            amount = previousData.data.Amount;
+            await this.qnatkControllerService.executeAction<UserDTO>(
+                'Account',
+                'swapactive',
+                previousData.data.debit_account,
+                previousData.user,
+                false,
+                transaction,
+            );
+        }
+
+        if (balance < amount) {
             throw new ValidationException({
                 debit_account: [
                     'Insufficient Balance in' +
@@ -117,10 +142,14 @@ export class CheckMinimumBalanceOfDebitAccountInSavingAccountData extends BaseHo
                         previousData.data.debit_account.AccountNumber +
                         SPACE +
                         'Available Balance is ' +
-                        balance,
+                        balance +
+                        ' ( MinLimit is ' +
+                        minLimit +
+                        ')',
                 ],
             });
         }
+        // throw new Error('test');
         return previousData;
         // transactions: accountTransactions,
     }

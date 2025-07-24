@@ -10,8 +10,11 @@ export class ExecuteAccountActivateOrDeactivateHook extends BaseHook {
         previousData: ActionExecuteParams<Account>,
         transaction: Transaction,
     ): Promise<any> {
-        console.log('Active And Deactivate Hook');
-
+        console.log(
+            'Active And Deactivate Hook',
+            previousData.modelInstance.ActiveStatus,
+        );
+        // throw new Error('previousData.modelInstance.ActiveStatus');
         previousData.modelInstance.ActiveStatus =
             !previousData.modelInstance.ActiveStatus;
         if (previousData.modelInstance.ActiveStatus === false) {

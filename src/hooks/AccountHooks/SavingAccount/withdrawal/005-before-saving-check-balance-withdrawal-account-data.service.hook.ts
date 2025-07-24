@@ -12,6 +12,7 @@ import { Op, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
 import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
+import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 
 @Injectable()
 export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook {
@@ -24,6 +25,7 @@ export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook
         private accountTransactionRow: typeof AccountTransactionRow,
         @InjectModel(Account)
         private accountModel: typeof Account,
+        private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
     }
@@ -106,7 +108,25 @@ export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook
         );
         console.log('deposit balance===>', balance);
         // throw new Error('test');
-        if (balance < previousData.data.Amount) {
+        const minLimit =
+            previousData.modelInstance?.scheme_json?.MinLimit != null
+                ? Number(previousData.modelInstance?.scheme_json?.MinLimit)
+                : 0;
+        let amount = previousData.data.Amount + minLimit;
+        if (previousData.data.deactivatedSavingAccount) {
+            amount = previousData.data.Amount;
+            previousData.modelInstance.ActiveStatus = false;
+            await this.qnatkControllerService.executeAction<UserDTO>(
+                'Account',
+                'swapactive',
+                previousData.modelInstance,
+                previousData.user,
+                false,
+                transaction,
+            );
+        }
+
+        if (balance < amount) {
             throw new ValidationException({
                 withdraw_from_account: [
                     'Insufficient Balance in' +
@@ -114,10 +134,26 @@ export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook
                         previousData.modelInstance.AccountNumber +
                         SPACE +
                         'Available Balance is ' +
-                        balance,
+                        balance +
+                        ' ( MinLimit is ' +
+                        minLimit +
+                        ')',
                 ],
             });
         }
+        // if (balance < previousData.data.Amount) {
+        //     throw new ValidationException({
+        //         withdraw_from_account: [
+        //             'Insufficient Balance in' +
+        //                 SPACE +
+        //                 previousData.modelInstance.AccountNumber +
+        //                 SPACE +
+        //                 'Available Balance is ' +
+        //                 balance,
+        //         ],
+        //     });
+        // }
+        // throw new Error('test');
         return previousData;
         // transactions: accountTransactions,
     }

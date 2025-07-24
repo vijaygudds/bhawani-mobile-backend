@@ -1,4 +1,5 @@
 import {
+    IsBoolean,
     IsNumber,
     IsOptional,
     IsString,
@@ -34,6 +35,20 @@ export interface Member {
     label: string;
     value: number;
 }
+export interface Scheme {
+    id: number;
+    name: string;
+    SchemeType: string;
+    balance_sheet_id: string | null;
+    MinLimit: number;
+    MaxLimit: number;
+    Interest: string;
+    type: string;
+    InterestMode: string;
+    ActiveStatus: boolean;
+    label: string;
+    value: number;
+}
 
 export class DebitAccount {
     id: number;
@@ -46,6 +61,7 @@ export class DebitAccount {
     member: Member;
     label: string;
     value: number;
+    scheme_json: Scheme;
 }
 
 export class AccountDepositDataDTO {
@@ -111,4 +127,7 @@ export class AccountDepositDataDTO {
 
     transaction_id?: number;
     transaction_uuid?: string;
+
+    @IsBoolean()
+    deactivatedSavingAccount: boolean;
 }
