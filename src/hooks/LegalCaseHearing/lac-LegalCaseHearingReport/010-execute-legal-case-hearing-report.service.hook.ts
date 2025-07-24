@@ -24,7 +24,7 @@ export class LACLegalCaseHearingReport extends BaseHook {
         console.log('Leglacase hearing report', previousData.fetchOptions);
         try {
             const from_date = previousData.fetchOptions['from_date'];
-            const to_date = previousData.fetchOptions['to_date'];
+            const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
             const case_type =
                 previousData.fetchOptions['case_type']; /* this is array */
             const advocate = previousData.fetchOptions['advocate'];
@@ -81,7 +81,7 @@ export class LACLegalCaseHearingReport extends BaseHook {
                     hearing.stage,
                     
                     alc.id AS case_id,
-                    alc.name AS case_name,
+                    alc.name AS case_no,
                     alc.case_type,
                     alc.case_on,
                     alc.advocate,
