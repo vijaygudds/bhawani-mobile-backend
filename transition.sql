@@ -1922,3 +1922,13 @@ ADD COLUMN title VARCHAR(20) DEFAULT NULL;
 --     tr.branch_id IS NOT NULL
 --     AND t.branch_id IS NOT NULL
 --     AND t.branch_id != tr.branch_id;
+
+/* 24-07-2025 Legal info Adde fields */
+ALTER TABLE `account_legal_info`
+ADD `owner_bank_account_number` VARCHAR(255) NOT NULL AFTER `legal_cheque_date`;
+
+ALTER TABLE `account_legal_info`
+ADD `gurantor_bank_account_number` VARCHAR(255) NOT NULL AFTER `owner_bank_account_number`;
+
+ALTER TABLE `account_legal_info`
+ADD `society_bank_account_number` VARCHAR(255) NOT NULL AFTER `gurantor_bank_account_number`;

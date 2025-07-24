@@ -58,4 +58,11 @@ export class LegalAccountInfo extends Model {
         type: DataTypes.DATE,
     })
     legal_cheque_date: Date;
+
+    @Column
+    owner_bank_account_number: string;
+    @Column
+    gurantor_bank_account_number: string;
+    @Column
+    society_bank_account_number: string;
 }

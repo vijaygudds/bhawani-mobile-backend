@@ -814,6 +814,7 @@ export class AccountForPrint extends BaseHook {
                 where: { account_id: accJson.id },
                 transaction,
             });
+            accJson.LegalCaseNo = accJson.legalCaseDetails.name;
             const allSubDoc = await this.submittedDocument.findAll({
                 include: [
                     {
