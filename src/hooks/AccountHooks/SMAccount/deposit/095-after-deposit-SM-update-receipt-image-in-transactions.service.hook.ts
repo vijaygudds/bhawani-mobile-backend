@@ -47,6 +47,26 @@ export class AfterSMDepositUpdateReceiptImageOnDepositTransaction extends BaseHo
             UserDTO
         >
     > {
+        const trModel = await this.transactionModel.findAll({
+            where: {
+                id: previousData.data.transaction_id,
+            },
+            transaction,
+        });
+        if (previousData.data.receipt_date !== 'null') {
+            if (trModel.length > 0) {
+                if (trModel) {
+                    for (const tr of trModel) {
+                        // tr.receipt_image = receiptImagePath;
+                        // tr.receipt_date = previousData.data.receipt_date;
+                        if (previousData.data.receipt_date !== 'null') {
+                            tr.receipt_date = previousData.data.receipt_date;
+                        }
+                        await tr.save({ transaction });
+                    }
+                }
+            }
+        }
         if (!previousData.files || previousData.files.length == 0)
             return previousData;
         console.log('previousData', previousData.files);
@@ -59,12 +79,6 @@ export class AfterSMDepositUpdateReceiptImageOnDepositTransaction extends BaseHo
             previousData.data.transaction_uuid,
         );
 
-        const trModel = await this.transactionModel.findAll({
-            where: {
-                id: previousData.data.transaction_id,
-            },
-            transaction,
-        });
         console.log('trModel', trModel);
         const receiptImagePath = await this.fileService.uploadFile(
             `uploads/AccountTransaction/${previousData.data.transaction_id}`,
@@ -75,9 +89,9 @@ export class AfterSMDepositUpdateReceiptImageOnDepositTransaction extends BaseHo
         if (trModel.length > 0) {
             for (const tr of trModel) {
                 // tr.receipt_date = previousData.data.receipt_date;
-                if (previousData.data.receipt_date !== 'null') {
-                    tr.receipt_date = previousData.data.receipt_date;
-                }
+                // if (previousData.data.receipt_date !== 'null') {
+                //     tr.receipt_date = previousData.data.receipt_date;
+                // }
                 tr.receipt_image = receiptImagePath;
                 await tr.save({ transaction });
             }

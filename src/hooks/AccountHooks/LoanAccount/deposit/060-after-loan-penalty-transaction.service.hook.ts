@@ -41,7 +41,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         if (!previousData.data.penalty) return previousData;
         let narration = previousData.data.narration;
         if (narration) {
-            narration = 'PENALTY' + SPACE + previousData.data.narration;
+            narration = previousData.data.narration;
         } else {
             narration =
                 'Penal Interest Received in Account' +

@@ -45,6 +45,26 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             UserDTO
         >
     > {
+        const trModel = await this.transactionModel.findAll({
+            where: {
+                uuid: previousData.data.transaction_uuid,
+            },
+            transaction,
+        });
+        if (previousData.data.receipt_date !== 'null') {
+            if (trModel.length > 0) {
+                if (trModel) {
+                    for (const tr of trModel) {
+                        // tr.receipt_image = receiptImagePath;
+                        // tr.receipt_date = previousData.data.receipt_date;
+                        if (previousData.data.receipt_date !== 'null') {
+                            tr.receipt_date = previousData.data.receipt_date;
+                        }
+                        await tr.save({ transaction });
+                    }
+                }
+            }
+        }
         if (!previousData.files || previousData.files.length == 0)
             return previousData;
         console.log('previousData', previousData.files);
@@ -58,12 +78,6 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             previousData.data.transaction_uuid,
         );
 
-        const trModel = await this.transactionModel.findAll({
-            where: {
-                uuid: previousData.data.transaction_uuid,
-            },
-            transaction,
-        });
         console.log('trModel', trModel);
         const receiptImagePath = await this.fileService.uploadFile(
             `uploads/AccountTransaction/${previousData.data.transaction_id}`,
@@ -75,9 +89,9 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             for (const tr of trModel) {
                 tr.receipt_image = receiptImagePath;
                 // tr.receipt_date = previousData.data.receipt_date;
-                if (previousData.data.receipt_date !== 'null') {
-                    tr.receipt_date = previousData.data.receipt_date;
-                }
+                // if (previousData.data.receipt_date !== 'null') {
+                //     tr.receipt_date = previousData.data.receipt_date;
+                // }
                 await tr.save({ transaction });
             }
         }
