@@ -129,5 +129,6 @@ export class AccountDepositDataDTO {
     transaction_uuid?: string;
 
     @IsBoolean()
+    @IsOptional()
     deactivatedSavingAccount: boolean;
 }
