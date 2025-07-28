@@ -1,5 +1,6 @@
 import {
     IsArray,
+    IsBoolean,
     IsNotEmpty,
     IsNumber,
     IsOptional,
@@ -70,6 +71,11 @@ export class DDSAccountCreateDataDTO {
     @IsString()
     @IsNotEmpty()
     Group: string | null;
+
+    @IsBoolean()
+    @IsOptional()
+    @Type(() => Boolean)
+    deactivatedSavingAccount?: boolean;
 
     @IsString()
     @IsNotEmpty()

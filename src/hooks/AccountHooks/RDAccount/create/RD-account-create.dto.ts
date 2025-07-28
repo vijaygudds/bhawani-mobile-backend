@@ -1,5 +1,6 @@
 import {
     IsArray,
+    IsBoolean,
     IsNotEmpty,
     IsNumber,
     IsObject,
@@ -124,6 +125,11 @@ export class RDAccountCreateDataDTO {
     @IsOptional()
     @Type(() => Number)
     team_id?: number;
+
+    @IsBoolean()
+    @IsOptional()
+    @Type(() => Boolean)
+    deactivatedSavingAccount?: boolean;
 
     @IsNumber()
     @IsOptional()

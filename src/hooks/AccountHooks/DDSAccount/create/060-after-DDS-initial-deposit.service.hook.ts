@@ -61,6 +61,8 @@ export class DepositInitialAmountInDDSAccountOnCreate extends BaseHook {
                 AccountNumber: debitAccount.AccountNumber,
             },
             narration: narration,
+            deactivatedSavingAccount:
+                previousData.data.deactivatedSavingAccount,
             transaction_reference: previousData.data.transaction_reference,
             transaction_reference_type:
                 previousData.data.transaction_reference_type,
