@@ -1,5 +1,6 @@
 import {
     IsArray,
+    IsBoolean,
     IsNotEmpty,
     IsNumber,
     IsOptional,
@@ -98,6 +99,11 @@ export class FDAccountCreateDataDTO {
     @IsOptional()
     @Type(() => Number)
     agent_id?: number;
+
+    @IsBoolean()
+    @IsOptional()
+    @Type(() => Boolean)
+    deactivatedSavingAccount?: boolean;
 
     @IsArray()
     @Transform(({ value }) => {

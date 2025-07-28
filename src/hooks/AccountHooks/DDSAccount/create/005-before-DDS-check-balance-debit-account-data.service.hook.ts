@@ -12,6 +12,7 @@ import { Op, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
 import { AccountService } from 'src/account/account.service';
+import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 
 @Injectable()
 export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends BaseHook {
@@ -23,6 +24,7 @@ export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends Bas
         @InjectModel(AccountTransactionRow)
         private accountTransactionRow: typeof AccountTransactionRow,
         private accountService: AccountService,
+        private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
     }
@@ -111,7 +113,53 @@ export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends Bas
             console.log('deposit DR===>', debitAccount.OpeningBalanceDr);
             console.log('deposit balance===>', balance);
             // throw new Error('test');
-            if (balance < previousData.data.initial_opening_amount) {
+            // if (balance < previousData.data.initial_opening_amount) {
+            //     throw new ValidationException({
+            //         debit_account: [
+            //             'Insufficient Balance in' +
+            //                 SPACE +
+            //                 debitAccount.AccountNumber +
+            //                 SPACE +
+            //                 'Available Balance is ' +
+            //                 balance,
+            //         ],
+            //     });
+            // }
+            console.log(
+                'previousData.data.debit_account.scheme_json.MinLimit===>',
+                debitAccount.scheme_json.MinLimit,
+            );
+            const deactivated = JSON.parse(
+                previousData.data.deactivatedSavingAccount.toLowerCase(),
+            );
+
+            console.log(
+                'previousData.data.deactivatedSavingAccount===>',
+                deactivated,
+                typeof deactivated,
+            );
+            const minLimit =
+                debitAccount?.scheme_json?.MinLimit != null
+                    ? Number(debitAccount.scheme_json.MinLimit)
+                    : 0;
+            let amount = Number(
+                parseFloat(previousData.data.Amount) + minLimit,
+            );
+            if (deactivated) {
+                // throw new Error('in');
+                amount = parseFloat(previousData.data.Amount);
+                await this.qnatkControllerService.executeAction<UserDTO>(
+                    'Account',
+                    'swapactive',
+                    debitAccount,
+                    previousData.user,
+                    false,
+                    transaction,
+                );
+            }
+            console.log('amount===>', amount, typeof amount);
+
+            if (balance < amount) {
                 throw new ValidationException({
                     debit_account: [
                         'Insufficient Balance in' +
@@ -119,11 +167,16 @@ export class BeforeCreateDDSAccountCheckMinimumBalanceOfDebitAccount extends Bas
                             debitAccount.AccountNumber +
                             SPACE +
                             'Available Balance is ' +
-                            balance,
+                            balance +
+                            ' ( MinLimit is ' +
+                            minLimit +
+                            ')',
                     ],
                 });
             }
         }
+        // throw new Error('DDS create');
+
         return previousData;
         // transactions: accountTransactions,
     }

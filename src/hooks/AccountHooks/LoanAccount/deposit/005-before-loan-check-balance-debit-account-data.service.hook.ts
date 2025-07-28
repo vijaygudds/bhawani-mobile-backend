@@ -14,6 +14,7 @@ import Account from 'src/models/Account';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountArn } from 'aws-sdk/clients/organizations';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
+import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 
 @Injectable()
 export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook {
@@ -26,6 +27,7 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         private accountTransactionRow: typeof AccountTransactionRow,
         @InjectModel(Account)
         private accountModel: typeof Account,
+        private qnatkControllerService: BhawaniQnatkControllerService,
     ) {
         super();
     }
@@ -122,7 +124,28 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         console.log('deposit DR===>', debit_account.OpeningBalanceDr);
         console.log('deposit balance===>', balance);
         // throw new Error('test');
-        if (balance < previousData.data.Amount) {
+        console.log(
+            'previousData.data.debit_account.scheme_json.MinLimit===>',
+            previousData.data.debit_account.scheme_json.MinLimit,
+        );
+        const minLimit =
+            debit_account?.scheme_json?.MinLimit != null
+                ? Number(debit_account.scheme_json.MinLimit)
+                : 0;
+        let amount = previousData.data.Amount + minLimit;
+        if (previousData.data.deactivatedSavingAccount) {
+            amount = previousData.data.Amount;
+            await this.qnatkControllerService.executeAction<UserDTO>(
+                'Account',
+                'swapactive',
+                previousData.data.debit_account,
+                previousData.user,
+                false,
+                transaction,
+            );
+        }
+
+        if (balance < amount) {
             throw new ValidationException({
                 debit_account: [
                     'Insufficient Balance in' +
@@ -130,10 +153,14 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
                         previousData.data.debit_account.AccountNumber +
                         SPACE +
                         'Available Balance is ' +
-                        balance,
+                        balance +
+                        ' ( MinLimit is ' +
+                        minLimit +
+                        ')',
                 ],
             });
         }
+        throw new Error('loan deposit');
         return previousData;
         // transactions: accountTransactions,
     }
