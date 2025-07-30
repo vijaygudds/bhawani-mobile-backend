@@ -69,7 +69,10 @@ export class LACBranchCASHBookReport extends BaseHook {
                 tr.created_at,
                 tr.transaction_id,
                 t.voucher_no,
-                t.narration
+                t.narration,
+                t.transaction_reference,
+                t.transaction_reference_type,
+                t.receipt_date
             FROM
                 transaction_row tr
             INNER JOIN
