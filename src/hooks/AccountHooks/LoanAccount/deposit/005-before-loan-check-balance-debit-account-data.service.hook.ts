@@ -160,7 +160,7 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
                 ],
             });
         }
-        throw new Error('loan deposit');
+        // throw new Error('loan deposit');
         return previousData;
         // transactions: accountTransactions,
     }

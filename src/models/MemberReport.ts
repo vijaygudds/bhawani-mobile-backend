@@ -4,6 +4,7 @@ import SMAccount from './Accounts/SM/SMAccount';
 import SavingAccount from './Accounts/Saving/SavingAccount';
 import LoanAccount from './Accounts/Loan/LoanAccount';
 import { literal } from 'sequelize';
+import AccountGuarantors from './AccountGuarantor';
 
 @Scopes(() => ({
     multipleSM: {
@@ -49,4 +50,6 @@ export class MemberReport extends Member {
 
     @HasMany(() => LoanAccount, { foreignKey: 'member_id' })
     loanAccounts: LoanAccount[];
+    @HasMany(() => AccountGuarantors)
+    guarantors: AccountGuarantors[];
 }
