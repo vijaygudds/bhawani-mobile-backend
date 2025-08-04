@@ -21,12 +21,20 @@ export class LACAgentComparativeAccountWiseReport extends BaseHook {
         const from_date = previousData.fetchOptions['from_date'];
         const to_date = previousData.fetchOptions['to_date'] + ' 23:59:59';
         const staff_id = previousData.fetchOptions['staff_id'];
+        const filter_by = previousData.fetchOptions['filter_by'];
         console.log('employee request', previousData.fetchOptions);
 
         const conditions = [];
 
+        // if (staff_id) {
+        //     conditions.push(`trn_request.staff_id =${staff_id}`);
+        // }
         if (staff_id) {
-            conditions.push(`trn_request.staff_id =${staff_id}`);
+            if (filter_by === 'CreatedBy') {
+                conditions.push(`trn_request.staff_id = ${staff_id}`);
+            } else if (filter_by === 'ExecutedBy') {
+                conditions.push(`trn_request.executed_by_id = ${staff_id}`);
+            }
         }
         const requestCondition =
             conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
