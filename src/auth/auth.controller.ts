@@ -29,6 +29,13 @@ export class AuthController {
     ) {
         return this.authService.agentLogin(username, password);
     }
+    @Post('dealer-login')
+    dealerLogin(
+        @Body('username') username: string,
+        @Body('password') password: string,
+    ) {
+        return this.authService.dealerLogin(username, password);
+    }
 
     @Get('dateChange/:username/:newDate/:branchId')
     @UseGuards(AuthGuard)

@@ -47,6 +47,10 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         console.log('previousData-GSTdeposit => ', previousData.data);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
         if (previousData.data.gstEntry > 0) {
+            if (!previousData.user.branch_id) {
+                previousData.user.branch_id =
+                    previousData.data.debit_account.branch_id;
+            }
             const currentBranch = await this.branchModel.findOne({
                 where: { id: previousData.user.branch_id },
             });

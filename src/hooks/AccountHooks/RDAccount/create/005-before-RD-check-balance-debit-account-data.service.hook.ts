@@ -135,11 +135,14 @@ export class BeforeCreateMisAccountCheckMinimumBalanceOfDebitAccount extends Bas
                     ? Number(debitAccount.scheme_json.MinLimit)
                     : 0;
             let amount = Number(
-                parseFloat(previousData.data.Amount) + minLimit,
+                parseFloat(previousData.data.initial_opening_amount) + minLimit,
             );
+            // let amount = Number(
+            //     parseFloat(previousData.data.Amount) + minLimit,
+            // );
             if (deactivated) {
                 // throw new Error('in');
-                amount = parseFloat(previousData.data.Amount);
+                amount = parseFloat(previousData.data.initial_opening_amount);
                 await this.qnatkControllerService.executeAction<UserDTO>(
                     'Account',
                     'swapactive',

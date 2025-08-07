@@ -36,11 +36,17 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         if (!previousData.data.gstEntry && previousData.data.Amount) {
             console.log('file 2 In');
             console.log('previousData-deposit => ', previousData.data);
+            console.log('previousData-user => ', previousData.user);
 
+            if (!previousData.user.branch_id) {
+                previousData.user.branch_id =
+                    previousData.data.debit_account.branch_id;
+            }
             // console.log(
             //     'previousModelInstance-deposit => ',
             //     previousData.modelInstance,
             // );
+            // throw new Error('gesgt');
             const narration = previousData.data.narration
                 ? previousData.data.narration
                 : TRA_LOAN_ACCOUNT_AMOUNT_DEPOSIT +

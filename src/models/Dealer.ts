@@ -74,6 +74,13 @@ export class Dealer extends Model {
                 return null; // or return rawValue if you prefer
             }
         },
+        set(value: Record<string, unknown> | string) {
+            // Setter: Automatically stringify the JSON object when assigned, if necessary
+            this.setDataValue(
+                'extra_info',
+                typeof value === 'string' ? JSON.parse(value) : value,
+            );
+        },
     })
     extra_info: Record<string, unknown>;
 }

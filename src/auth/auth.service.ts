@@ -9,6 +9,7 @@ import Agent from '../models/Agent';
 import Branch from 'src/models/Branch';
 import { Op } from 'sequelize';
 import { ConfigService } from '@nestjs/config';
+import { Dealer } from 'src/models/Dealer';
 
 @Injectable()
 export class AuthService {
@@ -18,6 +19,7 @@ export class AuthService {
         @InjectModel(Branch) private branchModel: typeof Branch,
         @InjectModel(Member) private memberModel: typeof Member,
         @InjectModel(Agent) private agentModel: typeof Agent,
+        @InjectModel(Dealer) private dealerModel: typeof Dealer,
         @InjectModel(QRoles) private qRolesModel: typeof QRoles,
         @InjectModel(QRolePermissions)
         private qRolePermissionsModel: typeof QRolePermissions,
@@ -365,6 +367,54 @@ export class AuthService {
                 workingDate: workingDateString,
                 permissions,
                 userType: 'agent',
+            };
+        }
+        throw new BadRequestException('Username or password is incorrect');
+    }
+    async dealerLogin(username: string, password: string): Promise<any> {
+        const dealer = await this.dealerModel.findOne({
+            // include: ['member'],
+            where: { username },
+        });
+
+        if (dealer && dealer.password === password) {
+            const { password, ...result } = dealer.get();
+
+            // Get current UTC dateSystem and time
+            const nowUtc = new Date();
+
+            // Convert to IST (UTC+5:30)
+            const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+            const workingDate = new Date(nowUtc.getTime() + istOffset);
+
+            // Format to MySQL dateSystem-only string "YYYY-MM-DD"
+            const year = workingDate.getUTCFullYear();
+            const month = workingDate.getUTCMonth() + 1; // getUTCMonth returns 0-11
+            const day = workingDate.getUTCDate();
+            const workingDateString = `${year}-${month
+                .toString()
+                .padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+
+            const tokenData = {
+                ...result,
+                workingDate: workingDateString,
+            };
+            const secret =
+                this.configService.get<string>('JWT_SECRET') +
+                this.configService.get<string>('DB_HOST') +
+                this.configService.get<string>('DB_NAME');
+
+            const token = this.jwtService.sign(tokenData, { secret });
+
+            // const token = this.jwtService.sign(tokenData);
+            const permissions = [];
+
+            return {
+                ...tokenData,
+                token,
+                workingDate: workingDateString,
+                permissions,
+                userType: 'dealer',
             };
         }
         throw new BadRequestException('Username or password is incorrect');
