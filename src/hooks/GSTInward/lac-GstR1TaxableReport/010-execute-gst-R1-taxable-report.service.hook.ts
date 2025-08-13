@@ -76,7 +76,7 @@ export class ExecuteGstR1ReportLac extends BaseHook {
             const gstInvoice = `
                 SELECT 
                     status,
-                    MIN(invoice_no) AS first_invoice,
+                    MIN(CAST(invoice_no AS UNSIGNED)) AS first_invoice,  -- यहाँ भी CAST करें
                     MAX(CAST(invoice_no AS UNSIGNED)) AS last_invoice,
                     COUNT(invoice_no) AS number_of_invoices
                 FROM 
