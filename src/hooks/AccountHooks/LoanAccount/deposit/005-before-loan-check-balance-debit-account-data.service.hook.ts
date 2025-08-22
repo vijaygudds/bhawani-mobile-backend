@@ -124,10 +124,10 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         console.log('deposit DR===>', debit_account.OpeningBalanceDr);
         console.log('deposit balance===>', balance);
         // throw new Error('test');
-        console.log(
-            'previousData.data.debit_account.scheme_json.MinLimit===>',
-            previousData.data.debit_account.scheme_json.MinLimit,
-        );
+        // console.log(
+        //     'previousData.data.debit_account.scheme_json.MinLimit===>',
+        //     previousData.data.debit_account.scheme_json.MinLimit,
+        // );
         const minLimit =
             debit_account?.scheme_json?.MinLimit != null
                 ? Number(debit_account.scheme_json.MinLimit)
