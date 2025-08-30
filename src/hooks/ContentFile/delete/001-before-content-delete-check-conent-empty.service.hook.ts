@@ -27,12 +27,16 @@ export class BeforeDeleteContentCheckContentParagraphIsEmpty extends BaseHook {
         const content = await this.contentModel.findAll({
             where: {
                 id: previousData.data.id,
-                content: { [Op.ne]: null },
+                // content: { [Op.ne]: null },
+                content: {
+                    [Op.and]: [{ [Op.ne]: null }, { [Op.ne]: '' }],
+                },
             },
             transaction,
         });
 
         if (content.length > 0) {
+            console.log('content.length', content.length);
             console.log('Content', content);
             throw new ValidationException({
                 content: ['Content is not empty'],
