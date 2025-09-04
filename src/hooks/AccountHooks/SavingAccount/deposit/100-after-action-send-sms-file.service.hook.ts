@@ -83,7 +83,8 @@ export class AfterActionSendSMS extends BaseHook {
         // throw new Error('jflskdfjslfj');
         const tempId = '1007294091872141895';
         const apiRequest = 'Unicode';
-        const msg = `प्रिय सदस्य, आपके खाते ${previousData.modelInstance.AccountNumber} में दिनांक ${CurrentDate} को ${previousData.data.Amount}/- की राशि जमा कर दी गई है। अकाउंट बैलेंस ${balance}/- BCCS LTD.-9509619500`;
+        // const msg = `प्रिय सदस्य, आपके खाते ${previousData.modelInstance.AccountNumber} में दिनांक ${CurrentDate} को ${previousData.data.Amount}/- की राशि जमा कर दी गई है। अकाउंट बैलेंस ${balance}/- BCCS LTD.-9509619500`;
+        const msg = `प्रिय सदस्य, आपके खाते ${previousData.modelInstance.AccountNumber} से दिनांक ${CurrentDate} को ${previousData.data.Amount}/- की राशि निकासी की गई है।शेष राशि ${balance}/- BCCS - LTD +91 9509619500`;
         const sendSMS = this.smsService.sendMessageToMember(
             previousData.modelInstance.member_id,
             msg,
