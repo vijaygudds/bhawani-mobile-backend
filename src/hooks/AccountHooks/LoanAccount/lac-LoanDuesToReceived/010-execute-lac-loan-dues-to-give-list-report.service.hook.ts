@@ -112,6 +112,7 @@ export class LACLoanDuesToReceivedListReport extends BaseHook {
                     (SELECT name FROM dealers WHERE id = a.dealer_id) AS Dealer,
                     (SELECT ag_m.name FROM members ag_m JOIN agents ag ON ag.member_id = ag_m.id WHERE ag.id = a.agent_id) AS agent_name,
                     a.repayment_mode,
+                    a.extra_info->"$.nach_bank" as e_mandate_bank,
                     a.account_type
                     -- a.is_in_legal,
                     -- a.is_in_legal,

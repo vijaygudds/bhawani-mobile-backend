@@ -45,6 +45,8 @@ export class ExtraInfoDTO {
 
     @IsNumber()
     other_account_cr_amount: number;
+    @IsString()
+    nach_bank: string;
 
     // @IsDate()
     @Type(() => Number)
