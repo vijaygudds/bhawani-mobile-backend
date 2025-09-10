@@ -37,7 +37,9 @@ export class BeforeCreateMisAccountCheckMinimumBalanceOfDebitAccount extends Bas
             previousData.data.debit_account_id,
             transaction,
         );
-        if (debitAccount.account_type === 'Saving') {
+        const validTypes = ['Saving', 'DDS', 'Recurring', 'MIS', 'FD'];
+        if (validTypes.includes(debitAccount.account_type)) {
+            // if (debitAccount.account_type === 'Saving') {
             //     return previousData;
             // }
             // const debit_account = await this.accountModel.findOne({
@@ -117,53 +119,75 @@ export class BeforeCreateMisAccountCheckMinimumBalanceOfDebitAccount extends Bas
             //         ],
             //     });
             // }
+            let amount = parseFloat(previousData.data.Amount);
+            let minLimit = 0;
             console.log(
                 'previousData.data.debit_account.scheme_json.MinLimit===>',
                 debitAccount.scheme_json.MinLimit,
             );
-            const deactivated = JSON.parse(
-                previousData.data.deactivatedSavingAccount.toLowerCase(),
-            );
-
             console.log(
                 'previousData.data.deactivatedSavingAccount===>',
-                deactivated,
-                typeof deactivated,
+                previousData.data.deactivatedSavingAccount,
             );
-            const minLimit =
-                debitAccount?.scheme_json?.MinLimit != null
+            if (debitAccount.account_type === 'Saving') {
+                minLimit = debitAccount?.scheme_json?.MinLimit
                     ? Number(debitAccount.scheme_json.MinLimit)
                     : 0;
-            let amount = Number(
-                parseFloat(previousData.data.Amount) + minLimit,
-            );
-            if (deactivated) {
-                // throw new Error('in');
-                amount = parseFloat(previousData.data.Amount);
-                await this.qnatkControllerService.executeAction<UserDTO>(
-                    'Account',
-                    'swapactive',
-                    debitAccount,
-                    previousData.user,
-                    false,
-                    transaction,
+
+                amount += minLimit;
+                const deactivated = JSON.parse(
+                    previousData.data.deactivatedSavingAccount.toLowerCase(),
                 );
+                console.log(
+                    'previousData.data.deactivatedSavingAccount===>',
+                    deactivated,
+                    typeof deactivated,
+                );
+                if (deactivated) {
+                    // throw new Error('in');
+                    amount = parseFloat(previousData.data.Amount);
+                    await this.qnatkControllerService.executeAction<UserDTO>(
+                        'Account',
+                        'swapactive',
+                        debitAccount,
+                        previousData.user,
+                        false,
+                        transaction,
+                    );
+                }
             }
             console.log('amount===>', amount, typeof amount);
-
+            // throw new Error('stop');
+            // if (balance < amount) {
+            //     throw new ValidationException({
+            //         debit_account: [
+            //             'Insufficient Balance in' +
+            //                 SPACE +
+            //                 debitAccount.AccountNumber +
+            //                 SPACE +
+            //                 'Available Balance is ' +
+            //                 balance +
+            //                 ' ( MinLimit is ' +
+            //                 minLimit +
+            //                 ')',
+            //         ],
+            //     });
+            // }
             if (balance < amount) {
+                let message =
+                    'Insufficient Balance in' +
+                    SPACE +
+                    debitAccount.AccountNumber +
+                    SPACE +
+                    'Available Balance is ' +
+                    balance;
+
+                if (debitAccount.account_type === 'Saving') {
+                    message += ' ( MinLimit is ' + minLimit + ' )';
+                }
+
                 throw new ValidationException({
-                    debit_account: [
-                        'Insufficient Balance in' +
-                            SPACE +
-                            debitAccount.AccountNumber +
-                            SPACE +
-                            'Available Balance is ' +
-                            balance +
-                            ' ( MinLimit is ' +
-                            minLimit +
-                            ')',
-                    ],
+                    debit_account: [message],
                 });
             }
         }

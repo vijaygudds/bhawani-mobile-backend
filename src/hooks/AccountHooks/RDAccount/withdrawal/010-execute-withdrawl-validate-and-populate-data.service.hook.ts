@@ -39,11 +39,13 @@ export class ValidateRDAccountDataAndCreateWithdrawalTransaction extends BaseHoo
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,
         // );
+        // throw new Error('RD withdrwal');
         const trans = this.transactionService.createNewTransaction(
             26,
             previousData.user.branch_id,
-            previousData.data.narration ??
-                TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL,
+            previousData.data.narration?.trim()
+                ? previousData.data.narration
+                : TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL,
             previousData.user.workingDate.toString(false),
             previousData.user.id,
             false,
