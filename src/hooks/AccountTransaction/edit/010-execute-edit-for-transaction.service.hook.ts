@@ -52,6 +52,8 @@ export class ExecuteEditTransactionNarrationOnlyHook extends BaseHook {
                         previousData.data.transaction_reference_type;
                     relatedTransaction.transaction_reference =
                         previousData.data.transaction_reference;
+                    relatedTransaction.receipt_date =
+                        previousData.data.receipt_date;
                     console.log(
                         'previousData.files.length',
                         previousData.files,
