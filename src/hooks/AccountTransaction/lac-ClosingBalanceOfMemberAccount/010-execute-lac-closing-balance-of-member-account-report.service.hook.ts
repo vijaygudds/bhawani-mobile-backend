@@ -42,7 +42,13 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
 
             const [data, accountCount, totalClosingBalance] = await Promise.all(
                 [
-                    this.fetchMainData(asOnDate, accountConditions),
+                    // this.fetchMainData(asOnDate, accountConditions),
+                    this.fetchMainData(
+                        asOnDate,
+                        accountConditions,
+                        account_type,
+                    ),
+
                     this.fetchAccountCount(asOnDate, accountConditions),
                     this.fetchTotalClosingBalance(asOnDate, accountConditions),
                 ],
@@ -90,7 +96,44 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
     private async fetchMainData(
         asOnDate: string,
         accountConditions: string,
+        accountType?: string,
     ): Promise<any[]> {
+        const principleJoin =
+            accountType === 'FD' || accountType === 'MIS'
+                ? `
+            LEFT JOIN
+                (
+                    SELECT
+                        ptr.account_id,
+                        SUM(ptr.amountCr) AS total_principleCr,
+                        SUM(ptr.amountDr) AS total_principleDr
+                    FROM
+                        transaction_row AS ptr
+                    INNER JOIN accounts AS acc ON acc.id = ptr.account_id
+                    WHERE
+                        ptr.created_at < :asOnDate
+                        AND ptr.transaction_type_id = 9
+                        AND acc.account_type IN ('FD', 'MIS')
+                        AND acc.ActiveStatus = true
+                    GROUP BY
+                        ptr.account_id
+                ) AS principle_data ON principle_data.account_id = a.id
+            `
+                : '';
+
+        const principleSelect =
+            accountType === 'FD' || accountType === 'MIS'
+                ? `
+            SUM(
+                COALESCE(
+                    COALESCE(a.OpeningBalanceCr + COALESCE(principle_data.total_principleCr, 0), 0) -
+                    COALESCE(a.OpeningBalanceDr + COALESCE(principle_data.total_principleDr, 0), 0),
+                    0
+                )
+            ) AS principle_amount
+        `
+                : `0 AS principle_amount`;
+
         const sql = `
             SELECT
                 a.member_id,
@@ -147,6 +190,16 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
                         0
                     )
                 ) AS balance_as_per_asOnDate,
+                -- Principle amount: sum of amountCr where transaction_type_id in (20,4,10,9)
+                -- SUM(
+                --     COALESCE(
+                --         COALESCE(a.OpeningBalanceCr + COALESCE(principle_data.total_principleCr, 0), 0) -
+                --         COALESCE(a.OpeningBalanceDr + COALESCE(principle_data.total_principleDr, 0), 0),
+                --         0
+                --     )
+                -- ) AS principle_amount,
+                 ${principleSelect},
+                 
                 CASE 
                     WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
                     ELSE NULL
@@ -168,6 +221,26 @@ export class LACClosingBalanceOfMemberAccountReport extends BaseHook {
                     GROUP BY
                         tr.account_id
                 ) AS ts ON ts.account_id = a.id
+            ${principleJoin}     
+            -- LEFT JOIN
+            --     (
+            --         SELECT
+            --             ptr.account_id,
+            --             SUM(ptr.amountCr) AS total_principleCr,
+            --             SUM(ptr.amountDr) AS total_principleDr
+            --         FROM
+            --             transaction_row AS ptr
+            --         INNER JOIN accounts AS acc ON acc.id = ptr.account_id
+            --         WHERE
+            --             ptr.created_at < :asOnDate
+            --             AND ptr.transaction_type_id = 9
+            --             AND acc.account_type IN ('FD', 'MIS')  -- Added condition here
+            --             AND acc.ActiveStatus = true
+            --            -- AND acc.DefaultAC = false
+            --            
+            --         GROUP BY
+            --             ptr.account_id
+            --     ) AS principle_data ON principle_data.account_id = a.id
             WHERE
                 a.created_at <= :asOnDate
                 AND a.DefaultAC = false

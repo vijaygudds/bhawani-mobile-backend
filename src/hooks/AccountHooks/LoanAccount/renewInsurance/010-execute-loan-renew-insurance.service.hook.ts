@@ -54,7 +54,33 @@ export class NewOrRenewInsuranceOnLoanAccount extends BaseHook {
             const memberId = record.member_id;
 
             const insuranceDate = new Date(previousData.data.insurance_date);
+            insuranceDate.setHours(0, 0, 0, 0); // Time ko 00:00:00.000 kar do
 
+            const insuranceDateOnly = insuranceDate.toISOString().split('T')[0];
+            console.log('Insurance already exists for:', insuranceDate);
+            console.log('insuranceDateOnly:', insuranceDateOnly);
+            // **CHECK IF ALREADY EXISTS** - Yeh add karo
+            const existingInsurance = await this.insuranceModel.findOne({
+                where: {
+                    member_id: memberId,
+                    accounts_id: accountId,
+                    insurance_start_date: insuranceDate,
+                    is_renew: 0,
+                },
+                order: [['id', 'DESC']],
+                transaction,
+            });
+
+            // Agar already exist karti hai toh skip karo
+            console.log('existingInsurance:', existingInsurance);
+            // throw new Error('sdlkjfls');
+            if (existingInsurance) {
+                console.log('Insurance already exists for:', {
+                    memberId,
+                    accountId,
+                });
+                continue;
+            }
             const nextInsuranceDueDate = this.helperService
                 .dateSystem(previousData.data.insurance_date)
                 .addYears(previousData.data.insurance_duration)
