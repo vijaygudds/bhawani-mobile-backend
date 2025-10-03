@@ -643,44 +643,43 @@ export class AccountForPrint extends BaseHook {
             console.log('monthlyInterest ', monthlyInterest);
             console.log('dueEMi ', duePremiumsCount);
             console.log('overduePremiumCount ', overduePremiumCount);
-        } else {
-            if (
-                account.scheme_json.ReducingPreClosureInterestCal ===
-                'Remaining Interest'
-            ) {
-                const interestSum = this.calculateLastNEMIsInterest(
-                    account.Amount,
-                    account.scheme_json.Interest,
-                    account.totalEmiCount,
-                    account.dueEmiCount - account.overdue_premium_count,
-                );
-                console.log('interestSum', interestSum);
-                forCloseCharges = Math.round((interestSum * 40) / 100.0);
-                console.log('interestSum ForClose Chanrge', forCloseCharges);
-            } else {
-                const amount =
-                    account.CurrentBalanceDr +
-                    account.OpeningBalanceDr -
-                    (account.CurrentBalanceCr + account.OpeningBalanceCr);
-                const forCloseAmountWithOutCharge = amount + account.gst_due;
-                console.log('amount', amount);
-                console.log('gst due', account.gst_due);
-                console.log(
-                    'forCloseAmountWithOutCharge',
-                    forCloseAmountWithOutCharge,
-                );
-                forCloseCharges = forCloseAmountWithOutCharge * 0.05;
-                console.log(
-                    'forCloseAmountWithOutCharge',
-                    forCloseAmountWithOutCharge * 0.05,
-                );
-            }
+        }
+        // else {
+        //     if (
+        //         account.scheme_json.ReducingPreClosureInterestCal ===
+        //         'Remaining Interest'
+        //     ) {
+        //         const interestSum = this.calculateLastNEMIsInterest(
+        //             account.Amount,
+        //             account.scheme_json.Interest,
+        //             account.totalEmiCount,
+        //             account.dueEmiCount - account.overdue_premium_count,
+        //             // account.dueEmiCount - account.overdue_premium_count,
+        //         );
+        //         console.log('interestSum', interestSum);
+        //         forCloseCharges = Math.round((interestSum * 40) / 100.0);
+        //         console.log('interestSum ForClose Chanrge', forCloseCharges);
+        //     }
+        else {
+            const amount =
+                account.CurrentBalanceDr +
+                account.OpeningBalanceDr -
+                (account.CurrentBalanceCr + account.OpeningBalanceCr);
+            const forCloseAmountWithOutCharge = amount + account.gst_due;
+            console.log('amount', amount);
+            console.log('gst due', account.gst_due);
             console.log(
-                'forCloseCharges',
-                forCloseCharges,
-                typeof forCloseCharges,
+                'forCloseAmountWithOutCharge',
+                forCloseAmountWithOutCharge,
+            );
+            forCloseCharges = forCloseAmountWithOutCharge * 0.05;
+            console.log(
+                'forCloseAmountWithOutCharge',
+                forCloseAmountWithOutCharge * 0.05,
             );
         }
+        console.log('forCloseCharges', forCloseCharges, typeof forCloseCharges);
+        // }
         return forCloseCharges;
     }
     public async calculatePreCloserDiscount(
