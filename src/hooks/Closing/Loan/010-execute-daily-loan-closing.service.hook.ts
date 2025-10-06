@@ -118,16 +118,42 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
         AND pnt.branch_id = accounts.branch_id
             LEFT JOIN dealers ON accounts.dealer_id = dealers.id
             WHERE 
-              DATE_ADD(premiums.DueDate, INTERVAL IF(accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0, IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0), 1) DAY) <= @on_date 
-              AND premiums.Paid = FALSE
-              AND premiums.PaneltyCharged = 0
-              AND accounts.branch_id = @branch_id
-              -- AND accounts.is_in_arbitration = FALSE
-              AND accounts.is_given_for_legal_process = FALSE
-             -- AND (accounts.LoanAgainstAccount_id IS NULL OR accounts.LoanAgainstAccount_id = 0)
-              AND (accounts.scheme_json->>'$.panelty' != 'null' OR dealers.loan_panelty_per_day > 0 )
-              AND accounts.ActiveStatus = TRUE
-              AND accounts.scheme_type = 'Loan';
+            --  DATE_ADD(premiums.DueDate, INTERVAL IF(accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0, IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0), 1) DAY) <= @on_date 
+               DATE_ADD(
+                    premiums.DueDate, 
+                    INTERVAL 
+                    CASE
+                        -- 1️⃣ If penalty exists in extra_info (and > 0)
+                        WHEN 
+                            COALESCE(accounts.extra_info->>'$.penalty', 'null') NOT IN ('null', '') 
+                            AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10,2)) > 0
+                        THEN IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+
+                        -- 2️⃣ Else if penalty exists in scheme_json (and > 0)
+                        WHEN 
+                            COALESCE(accounts.scheme_json->>'$.panelty', 'null') NOT IN ('null', '') 
+                            AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10,2)) > 0
+                        THEN IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+
+                        -- 3️⃣ Default: 1 day
+                        ELSE 1
+                    END DAY
+                ) <= @on_date
+                AND premiums.Paid = FALSE
+                AND premiums.PaneltyCharged = 0
+                AND accounts.branch_id = @branch_id
+                AND accounts.is_given_for_legal_process = FALSE
+                AND (
+                    COALESCE(accounts.scheme_json->>'$.panelty', 'null') NOT IN ('null', '') 
+                    OR dealers.loan_panelty_per_day > 0
+                    OR (
+                        COALESCE(accounts.extra_info->>'$.penalty', 'null') NOT IN ('null', '') 
+                        AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10,2)) > 0
+                    )
+                )
+                AND accounts.ActiveStatus = TRUE
+                AND accounts.scheme_type = 'Loan';
+
             
             
             

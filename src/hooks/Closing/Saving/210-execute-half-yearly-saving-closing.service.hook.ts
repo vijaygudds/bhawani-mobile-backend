@@ -63,7 +63,12 @@ export class HalfYearlySBCACLosingCreateTempTables extends BaseHook {
                     a.account_type = 'Saving' AND
                     a.MaturedStatus = 0 AND
                     a.ActiveStatus = 1 AND
-                    a.LockingStatus = 0 AND
+                   -- a.LockingStatus = 0 AND
+                   (
+                        JSON_UNQUOTE(a.scheme_json->'$.is_security') = 'true'
+                        OR JSON_UNQUOTE(a.scheme_json->'$.is_security') = '1'
+                        OR a.LockingStatus = 0
+                    ) AND
                     a.DefaultAC = 0 AND
                     a.branch_id = @branch_id;
 
