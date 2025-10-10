@@ -285,7 +285,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     -- COALESCE(ps.paid_premium_amount, 0) AS paid_premium_amount,
                     (a.CurrentBalanceDr - a.CurrentBalanceCr) As current_balance,
                     a.CurrentBalanceCr as total_credit,
-                    a.created_at,
+                    
                     (SELECT
                         CASE 
                             WHEN a.ActiveStatus = 1 THEN 'Active'
@@ -297,6 +297,12 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     -- a.cheque_returned_on,
                     -- a.notice_sent_after_cheque_returned_on,
                     a.legal_case_finalised_on,
+                    (SELECT
+                        CASE 
+                            WHEN a.is_legal_case_finalised = 1 THEN 'YES'
+                            ELSE 'NO'
+                        END
+                    ) AS Case Finalized,
                     -- a.legal_case_not_submitted_reason,
                     -- lc.remarks AS legal_case_remark,
                     lc.amount AS legal_case_amount,
