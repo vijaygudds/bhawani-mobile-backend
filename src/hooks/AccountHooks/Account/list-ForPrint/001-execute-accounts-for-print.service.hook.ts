@@ -651,6 +651,9 @@ export class AccountForPrint extends BaseHook {
                     this.accountService.numberToWords(
                         accJson.forCloseDoubleAmount,
                     );
+                accJson.forCloseAmountForSellNotice =
+                    accJson.forCloseAmount +
+                    Math.abs(accJson.preCloserDiscount);
             } else {
                 accJson.statementBalance =
                     accJson.CurrentBalanceDr +

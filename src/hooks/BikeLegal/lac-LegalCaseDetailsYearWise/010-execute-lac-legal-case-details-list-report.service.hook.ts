@@ -247,7 +247,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     a.AccountNumber,
                     a.created_at,
                     a.ActiveStatus,
-                    lc.name AS legal_case_no,
+                   -- lc.name AS legal_case_no,
                     lc.court AS court_name,
                     legal_info.court_place,
                     lc.case_on,
@@ -271,6 +271,12 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     d.name AS Dealer,
                     a.bike_surrendered_on,
                     a.bike_auctioned_on,
+                    (SELECT
+                        CASE 
+                            WHEN a.is_bike_auctioned = 1 THEN 'YES'
+                            ELSE 'NO'
+                        END
+                    ) AS Bike_Auctioned,
                     a.Amount AS loan_amount,
                     g.guarantor_name,
                     -- g.guarantor_phno,
@@ -286,12 +292,6 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     (a.CurrentBalanceDr - a.CurrentBalanceCr) As current_balance,
                     a.CurrentBalanceCr as total_credit,
                     
-                    (SELECT
-                        CASE 
-                            WHEN a.ActiveStatus = 1 THEN 'Active'
-                            ELSE 'InActive'
-                        END
-                    ) AS ActiveStatus,
                    -- lh.stage As last_hearing_stage,
                     -- a.cheque_presented_in_bank_on,
                     -- a.cheque_returned_on,
