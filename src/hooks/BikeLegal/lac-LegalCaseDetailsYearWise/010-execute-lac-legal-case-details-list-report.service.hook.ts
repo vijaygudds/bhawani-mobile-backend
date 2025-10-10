@@ -36,8 +36,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             const is_bike_auctioned =
                 previousData.fetchOptions['is_bike_auctioned'];
             // const lastHearingStage = previousData.fetchOptions['hearing_stage'];
-            const is_legal_case_finalised =
-                previousData.fetchOptions['is_legal_case_finalised'];
+            const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             const documentIds = previousData.fetchOptions['documents'];
 
             console.log('legal case details', previousData.fetchOptions);
@@ -87,8 +86,8 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             //         `a.is_legal_case_finalised = :is_legal_case_finalised AND a.legal_case_finalised_on >= :from_date AND a.legal_case_finalised_on < :to_date`,
             //     );
             // }
-            if (is_legal_case_finalised !== 'All') {
-                conditions.push(`a.ActiveStatus = :is_legal_case_finalised `);
+            if (ActiveStatus !== 'All') {
+                conditions.push(`a.ActiveStatus = :ActiveStatus `);
             }
             if (is_bike_auctioned !== 'All') {
                 conditions.push(`a.is_bike_auctioned = :is_bike_auctioned `);
@@ -117,7 +116,8 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 //     `,
                 // );
                 conditions.push(
-                    `(a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
+                    `a.is_given_for_legal_process = true
+                    -- (a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
                     
                      -- AND (
                      --     (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date) OR
@@ -160,7 +160,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                              -- AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL) 
                              -- AND 
                              a.is_given_for_legal_process = true
-                             AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
+                            -- AND a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date
                              `,
                         );
                         // AND (a.legal_case_not_submitted_reason IS NULL OR a.legal_case_not_submitted_reason = '')
@@ -246,6 +246,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 SELECT 
                     a.AccountNumber,
                     a.created_at,
+                    a.ActiveStatus,
                     lc.name AS legal_case_no,
                     lc.court AS court_name,
                     legal_info.court_place,
@@ -338,7 +339,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     from_date,
                     to_date,
                     legal_status,
-                    is_legal_case_finalised,
+                    ActiveStatus,
                     account_type,
                     account_id,
                     is_bike_auctioned,
