@@ -296,13 +296,13 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     -- a.cheque_presented_in_bank_on,
                     -- a.cheque_returned_on,
                     -- a.notice_sent_after_cheque_returned_on,
-                    a.legal_case_finalised_on,
                     (SELECT
                         CASE 
                             WHEN a.is_legal_case_finalised = 1 THEN 'YES'
                             ELSE 'NO'
                         END
-                    ) AS Case Finalized,
+                    ) AS Case_Finalized,
+                    a.legal_case_finalised_on,
                     -- a.legal_case_not_submitted_reason,
                     -- lc.remarks AS legal_case_remark,
                     lc.amount AS legal_case_amount,
