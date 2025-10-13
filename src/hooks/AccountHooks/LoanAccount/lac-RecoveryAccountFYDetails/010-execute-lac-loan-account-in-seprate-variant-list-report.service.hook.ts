@@ -206,6 +206,27 @@ export class LACLoanAccountReportTypeDetailsFYWiseData extends BaseHook {
                 AND a.scheme_type = 'Loan'
                 AND a.ActiveStatus = true
                 AND (a.is_in_legal = false AND a.is_given_for_legal_process = false AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL))
+            UNION ALL
+
+            SELECT 
+                'TOTAL_OPENED_IN_FY' AS Type,
+                SUM(CASE 
+                    WHEN DATE(a.created_at) >= '${fyStartDate}' AND DATE(a.created_at) <= '${fyEndDate}'
+                    THEN 1 ELSE 0 
+                END) AS "${fy}"
+                -- ,
+                -- GROUP_CONCAT(
+                --     CASE 
+                --         WHEN DATE(a.created_at) >= '${fyStartDate}' AND DATE(a.created_at) <= '${fyEndDate}'
+                --         THEN a.AccountNumber 
+                --     END
+                --     SEPARATOR ', '
+                -- ) AS InAccount
+            FROM 
+                accounts AS a
+            WHERE 
+                a.DefaultAC = false 
+                AND a.scheme_type = 'Loan'    
         `;
 
             const data = await this.sequelize.query(sql, {
