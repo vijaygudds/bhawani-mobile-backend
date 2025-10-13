@@ -29,6 +29,26 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
             const monthRanges: { name: string; start: string; end: string }[] =
                 [];
 
+            // Helper to get month abbreviation (you might need to implement this in MyDate or add a local function)
+            const getMonthAbbreviation = (date: MyDate): string => {
+                const monthNames = [
+                    'JAN',
+                    'FEB',
+                    'MAR',
+                    'APR',
+                    'MAY',
+                    'JUN',
+                    'JUL',
+                    'AUG',
+                    'SEP',
+                    'OCT',
+                    'NOV',
+                    'DEC',
+                ];
+                // Assuming MyDate has a getMonth() method that returns 0-11
+                return monthNames[date.getMonth()];
+            };
+
             // Generate month ranges in descending order (latest first)
             for (let i = 0; i < 6; i++) {
                 const currentMonthDate = myDate.addMonths(-i);
@@ -39,8 +59,7 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                     .lastDateOfMonth()
                     .toString(false);
                 monthRanges.push({
-                    // Push instead of unshift to get descending order
-                    name: currentMonthDate.toString(false).substring(0, 7),
+                    name: getMonthAbbreviation(currentMonthDate), // Use abbreviation here
                     start: monthStart,
                     end: monthEnd,
                 });
@@ -48,20 +67,14 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
 
             // Combine "Before" and "June" into a single category
             const juneMonthDate = myDate.addMonths(-5); // This is the June in your example if myDate is Oct
-            const juneStart = juneMonthDate.firstDateOfMonth().toString(false);
-            const juneEnd = juneMonthDate.lastDateOfMonth().toString(false);
-            const beforeJuneName = `Before ${juneMonthDate
-                .toString(false)
-                .substring(0, 7)}`;
-
-            // Remove the old "Before" entry if it exists from your original logic
-            // We're handling the "before" logic here by combining it with the earliest month
+            const beforeJuneName = ` ${getMonthAbbreviation(
+                juneMonthDate,
+            )} + Before`; // Abbreviation for "Before"
 
             // Adjust the `monthRanges` array to combine "Before" and the earliest month (June)
-            // The last item in `monthRanges` is now the oldest month (e.g., June if myDate is Oct)
-            const oldestMonth = monthRanges.pop(); // This will be the "June" range
+            const oldestMonth = monthRanges.pop(); // This will be the oldest month (e.g., JUN)
             monthRanges.push({
-                name: `${beforeJuneName}`, // Combined name
+                name: beforeJuneName, // Combined name with abbreviation
                 start: '2009-01-01 00:00:00', // Start from ancient times
                 end: oldestMonth.end, // End at the end of the oldest month
             });
@@ -71,11 +84,10 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                 where: { config_key: 'ACCOUNT_TYPE' },
             });
 
-            let filedType: string[] = []; // Explicitly type as string array
+            let filedType: string[] = [];
 
             if (account_type === 'All') {
                 filedType = loanAccountTypes.flatMap((config) => {
-                    // *** ADDED CHECK HERE ***
                     if (
                         config.config_value &&
                         Array.isArray(config.config_value)
@@ -84,7 +96,6 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                             (item: { value: string }) => item.value,
                         );
                     } else {
-                        // Log a warning if a config_value is not an array or is undefined/null
                         console.warn(
                             'BhawaniConfig config_value is not an array or is undefined/null for ACCOUNT_TYPE:',
                             config.config_value,
@@ -97,18 +108,15 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
             }
 
             const conditions = [];
-            // Ensure filedType is not empty before joining, to prevent `IN ()` in SQL
             const filedTypeList =
                 filedType.length > 0
                     ? filedType.map((type) => `'${type}'`).join(',')
-                    : null; // Use null or handle gracefully if no types are found
+                    : null;
 
             if (filedTypeList) {
-                // Only add condition if there are actual types
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
 
-            // General conditions for active and non-legal accounts
             conditions.push(
                 '(a.bike_surrendered = false OR ( a.bike_surrendered = true AND a.is_bike_returned = true ) OR ( a.bike_surrendered = true AND a.is_bike_auctioned = true ))',
             );
@@ -117,11 +125,7 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
             );
             conditions.push(`a.DefaultAC = false AND a.ActiveStatus = true`);
 
-            // If no conditions exist, this will lead to an invalid SQL query.
-            // Consider what to do if `filedType` is empty and no other conditions are present.
-            // For now, assuming there will always be other conditions.
             if (conditions.length === 0) {
-                // Handle case where no conditions are formed, perhaps throw an error
                 throw new Error('No valid conditions for account filtering.');
             }
 
@@ -163,11 +167,7 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                     ac.account_in AS Type,
                     ${monthRanges
                         .map((range, index) => {
-                            // Ensure the column name is valid by replacing special characters
-                            const monthAlias = range.name.replace(
-                                /[^a-zA-Z0-9]/g,
-                                '_',
-                            );
+                            // The column name will now be the month abbreviation or "Before JUN"
                             return `COUNT(CASE WHEN ac.last_received_transaction_date >= '${range.start}' AND ac.last_received_transaction_date <= '${range.end}' THEN ac.account_id END) AS \`${range.name}\``;
                         })
                         .join(',\n')}
