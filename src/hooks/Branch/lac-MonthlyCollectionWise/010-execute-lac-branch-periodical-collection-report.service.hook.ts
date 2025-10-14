@@ -126,7 +126,11 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
                 SUM(CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
                     /\s+/g,
                     '_',
-                )}_amount_${formatted}
+                )}_amount_${formatted},
+                COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN a.id ELSE NULL END) AS ${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_account_count_${formatted}
             `,
                     )
                     .join(', '),
@@ -168,12 +172,19 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
                 )}_amount_${formatted} AS DECIMAL(15,2)), 0)) AS total_${type.replace(
                     /\s+/g,
                     '_',
-                )}_amount_${formatted}
+                )}_amount_${formatted},
+                SUM(COALESCE(CAST(${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_account_count_${formatted} AS SIGNED), 0)) AS total_${type.replace(
+                    /\s+/g,
+                    '_',
+                )}_account_count_${formatted}
             `,
                     )
                     .join(', '),
             )
-            .filter(Boolean) // Remove any falsy fields
+            .filter(Boolean)
             .join(', ');
 
         const sumSql = `
@@ -193,9 +204,5 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
             rows: data,
             totals: totals[0], // return the calculated sums
         };
-        // return {
-        //     count: data.length,
-        //     rows: data,
-        // };
     }
 }
