@@ -124,17 +124,24 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 //     AND (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date OR a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date OR a.legal_process_given_date >= :from_date AND a.legal_process_given_date < :to_date)
                 //     `,
                 // );
-                conditions.push(
-                    `a.is_given_for_legal_process = true
-                    -- (a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
-                    
-                     -- AND (
-                     --     (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date) OR
-                     --     (a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date) OR
-                     --     (a.legal_process_given_date >= :from_date AND a.legal_process_given_date <= :to_date)
-                     -- )
-                         `,
-                );
+                conditions.push(`
+                    (
+                        a.is_in_legal = true
+                        OR a.is_in_arbitration = true
+                        OR a.is_given_for_legal_process = true
+                    )
+                    `);
+                // conditions.push(
+                //     `a.is_given_for_legal_process = true
+                //     -- (a.is_in_legal = true OR a.is_in_arbitration = true OR a.is_given_for_legal_process = true)
+
+                //      -- AND (
+                //      --     (a.legal_filing_date >= :from_date AND a.legal_filing_date <= :to_date) OR
+                //      --     (a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date) OR
+                //      --     (a.legal_process_given_date >= :from_date AND a.legal_process_given_date <= :to_date)
+                //      -- )
+                //          `,
+                // );
             } else {
                 switch (legal_status) {
                     case 'is_in_legal':
