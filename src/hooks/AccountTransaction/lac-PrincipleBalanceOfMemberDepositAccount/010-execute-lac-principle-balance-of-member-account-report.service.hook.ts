@@ -194,7 +194,7 @@ export class LACPrincipleBalanceOfMemberAccountReport extends BaseHook {
                         transaction_row AS tr
                     WHERE
                         tr.created_at < :asOnDate
-                        AND tr.transaction_type_id IN (20,4,10,9,26,24,25,5)
+                        AND tr.transaction_type_id IN (20,4,10,9,26,24,25,5,13)
                        -- AND tr.transaction_type_id NOT IN (33,16,30,17,14,48)
                     GROUP BY
                         tr.account_id
@@ -264,7 +264,7 @@ export class LACPrincipleBalanceOfMemberAccountReport extends BaseHook {
                         transaction_row AS tr
                     WHERE
                         tr.created_at < :asOnDate
-                        AND tr.transaction_type_id IN (20,4,10,9,26,24,25,5)  
+                        AND tr.transaction_type_id IN (20,4,10,9,26,24,25,5,13)  
 
                     GROUP BY
                         tr.account_id
