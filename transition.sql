@@ -1932,3 +1932,25 @@ ADD `gurantor_bank_account_number` VARCHAR(255) NOT NULL AFTER `owner_bank_accou
 
 ALTER TABLE `account_legal_info`
 ADD `society_bank_account_number` VARCHAR(255) NOT NULL AFTER `gurantor_bank_account_number`;
+
+----premium table update according to scheme_id and collector commision values
+-- UPDATE premiums p
+-- JOIN (
+--     SELECT
+--         p.id,
+--         CASE
+--             WHEN seq <= 11 THEN 3
+--             ELSE 0
+--         END AS new_value
+--     FROM (
+--         SELECT
+--             p.id,
+--             p.account_id,
+--             ROW_NUMBER() OVER (PARTITION BY p.account_id ORDER BY p.DueDate ASC) AS seq
+--         FROM premiums p
+--         JOIN accounts a ON a.id = p.account_id
+--         WHERE a.ActiveStatus = TRUE
+--           AND a.scheme_id = 1602
+--     ) AS p
+-- ) AS x ON p.id = x.id
+-- SET p.AgentCollectionChargesPercentage = x.new_value;

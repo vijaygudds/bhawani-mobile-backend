@@ -22,14 +22,32 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
         transaction: Transaction,
     ): Promise<any> {
         try {
+            // Set session variable for GROUP_CONCAT max length
+            await this.sequelize.query(
+                'SET SESSION group_concat_max_len = 1000000',
+                { transaction },
+            );
+
             const account_type = previousData.fetchOptions['account_type'];
             const myDate = previousData.user.workingDate;
-            const endDate = myDate.toString(false);
+
+            // ✅ Check if endDate is greater than current date
+            const today = new MyDate(new Date());
+            const todayDateString = today.toString(true);
+
+            let endDate = myDate.toString(false);
+
+            if (endDate > todayDateString + ' 23:59:59') {
+                endDate = todayDateString + ' 23:59:59';
+                console.log(`EndDate was in future. Adjusted to ${endDate}`);
+            } else if (endDate && !endDate.includes('23:59:59')) {
+                const dateOnly = endDate.split(' ')[0];
+                endDate = dateOnly + ' 23:59:59';
+            }
 
             const monthRanges: { name: string; start: string; end: string }[] =
                 [];
 
-            // Helper to get month abbreviation (you might need to implement this in MyDate or add a local function)
             const getMonthAbbreviation = (date: MyDate): string => {
                 const monthNames = [
                     'JAN',
@@ -45,7 +63,6 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                     'NOV',
                     'DEC',
                 ];
-                // Assuming MyDate has a getMonth() method that returns 0-11
                 return monthNames[date.getMonth()];
             };
 
@@ -57,26 +74,26 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                     .toString(false);
                 const monthEnd = currentMonthDate
                     .lastDateOfMonth()
-                    .toString(false);
+                    .toString(false)
+                    .replace('00:00:00', '23:59:59');
                 monthRanges.push({
-                    name: getMonthAbbreviation(currentMonthDate), // Use abbreviation here
+                    name: getMonthAbbreviation(currentMonthDate),
                     start: monthStart,
                     end: monthEnd,
                 });
             }
 
-            // Combine "Before" and "June" into a single category
-            const juneMonthDate = myDate.addMonths(-5); // This is the June in your example if myDate is Oct
-            const beforeJuneName = ` ${getMonthAbbreviation(
+            // Combine "Before" and earliest month into single category
+            const juneMonthDate = myDate.addMonths(-5);
+            const beforeJuneName = `${getMonthAbbreviation(
                 juneMonthDate,
-            )} + Before`; // Abbreviation for "Before"
+            )} + Before`;
 
-            // Adjust the `monthRanges` array to combine "Before" and the earliest month (June)
-            const oldestMonth = monthRanges.pop(); // This will be the oldest month (e.g., JUN)
+            const oldestMonth = monthRanges.pop();
             monthRanges.push({
-                name: beforeJuneName, // Combined name with abbreviation
-                start: '2009-01-01 00:00:00', // Start from ancient times
-                end: oldestMonth.end, // End at the end of the oldest month
+                name: beforeJuneName,
+                start: '2009-01-01 00:00:00',
+                end: oldestMonth.end,
             });
 
             const loanAccountTypes = await this.configModel.findAll({
@@ -97,7 +114,7 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
                         );
                     } else {
                         console.warn(
-                            'BhawaniConfig config_value is not an array or is undefined/null for ACCOUNT_TYPE:',
+                            'BhawaniConfig config_value is not an array for ACCOUNT_TYPE:',
                             config.config_value,
                         );
                         return [];
@@ -130,62 +147,66 @@ export class LACLoanNewNpaAnalyticalReport extends BaseHook {
             }
 
             const AllTransactionTypesReceivedAmount =
-                '18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,  86, 87';
+                '18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87';
+
+            // Generate SELECT clause with COUNT and GROUP_CONCAT for each month
+            const monthSelectClauses = monthRanges
+                .map((range) => {
+                    return `COUNT(CASE WHEN ac.last_received_transaction_date >= '${range.start}' AND ac.last_received_transaction_date <= '${range.end}' THEN ac.account_id END) AS \`${range.name}_Count\`,
+            GROUP_CONCAT(CASE WHEN ac.last_received_transaction_date >= '${range.start}' AND ac.last_received_transaction_date <= '${range.end}' THEN ac.AccountNumber END SEPARATOR ',') AS \`${range.name}_Accounts\``;
+                })
+                .join(',\n');
 
             const baseSql = `
-                WITH AccountClassification AS (
-                    SELECT
-                        a.id AS account_id,
-                        MAX(CASE
-                            WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) = 0
-                                AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'NO_DUES'
-                            WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < :endDate) = 0
-                                AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) > 0
-                                AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'NON_STARTER'
-                            WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) > 0
-                                AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) <= 2
-                                AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'DUE_LIST'
-                            WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) > 2
-                                AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) <= 4
-                                AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'HARD_LIST'
-                            WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) >= 5
-                                AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'NPA'
-                            WHEN (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) < :endDate THEN 'TIME_COLLAPSE'
-                            ELSE 'UNDEFINED'
-                        END) AS account_in,
-                        MAX(tr.created_at) AS last_received_transaction_date
-                    FROM
-                        accounts AS a
-                    LEFT JOIN
-                        transaction_row tr ON a.id = tr.account_id AND tr.transaction_type_id IN (${AllTransactionTypesReceivedAmount})
-                    WHERE
-                        ${conditions.join(' AND ')}
-                    GROUP BY
-                        a.id
-                )
+            WITH AccountClassification AS (
                 SELECT
-                    ac.account_in AS Type,
-                    ${monthRanges
-                        .map((range, index) => {
-                            // The column name will now be the month abbreviation or "Before JUN"
-                            return `COUNT(CASE WHEN ac.last_received_transaction_date >= '${range.start}' AND ac.last_received_transaction_date <= '${range.end}' THEN ac.account_id END) AS \`${range.name}\``;
-                        })
-                        .join(',\n')}
+                    a.id AS account_id,
+                    a.AccountNumber,
+                    MAX(CASE
+                        WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) = 0
+                            AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'NO_DUES'
+                        WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < :endDate) = 0
+                            AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) > 0
+                            AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'NON_STARTER'
+                        WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) > 0
+                            AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) <= 2
+                            AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'DUE_LIST'
+                        WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) > 2
+                            AND (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) <= 4
+                            AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'HARD_LIST'
+                        WHEN (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :endDate) >= 5
+                            AND (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) >= :endDate THEN 'NPA'
+                        WHEN (SELECT MAX(DueDate) FROM premiums WHERE account_id = a.id) < :endDate THEN 'TIME_COLLAPSE'
+                        ELSE 'UNDEFINED'
+                    END) AS account_in,
+                    MAX(tr.created_at) AS last_received_transaction_date
                 FROM
-                    AccountClassification ac
+                    accounts AS a
+                LEFT JOIN
+                    transaction_row tr ON a.id = tr.account_id AND tr.transaction_type_id IN (${AllTransactionTypesReceivedAmount})
+                WHERE
+                    ${conditions.join(' AND ')}
                 GROUP BY
-                    ac.account_in
-                ORDER BY
-                    ac.account_in
-            `;
+                    a.id, a.AccountNumber
+            )
+            SELECT
+                ac.account_in AS Type,
+                ${monthSelectClauses}
+            FROM
+                AccountClassification ac
+            GROUP BY
+                ac.account_in
+            ORDER BY
+                ac.account_in
+        `;
 
             const data = await this.sequelize.query(baseSql, {
                 type: QueryTypes.SELECT,
                 replacements: { endDate: endDate },
                 transaction,
             });
-
             return {
+                count: data.length,
                 rows: data,
             };
         } catch (error) {
