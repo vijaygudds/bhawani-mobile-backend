@@ -145,9 +145,12 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                         );
                         break;
                     case 'is_in_arbitration':
+                        // conditions.push(
+                        //     `(a.is_in_arbitration = TRUE OR a.is_in_arbitration IS NOT NULL)
+                        //   --   AND a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date`,
+                        // );
                         conditions.push(
-                            `(a.is_in_arbitration = TRUE OR a.is_in_arbitration IS NOT NULL)
-                          --   AND a.arbitration_on >= :from_date AND a.arbitration_on <= :to_date`,
+                            `(a.is_in_arbitration = TRUE OR a.is_in_arbitration IS NULL)`,
                         );
 
                         break;
