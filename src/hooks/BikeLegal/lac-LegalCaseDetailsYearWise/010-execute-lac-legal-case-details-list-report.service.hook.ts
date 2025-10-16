@@ -36,6 +36,8 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             const is_bike_auctioned =
                 previousData.fetchOptions['is_bike_auctioned'];
             // const lastHearingStage = previousData.fetchOptions['hearing_stage'];
+            const is_legal_case_finalised =
+                previousData.fetchOptions['is_legal_case_finalised'];
             const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
             const documentIds = previousData.fetchOptions['documents'];
 
@@ -88,6 +90,13 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             // }
             if (ActiveStatus !== 'All') {
                 conditions.push(`a.ActiveStatus = :ActiveStatus `);
+                // conditions.push(`a.is_legal_case_finalised = :ActiveStatus `);
+            }
+            if (is_legal_case_finalised !== 'All') {
+                // conditions.push(`a.ActiveStatus = :ActiveStatus `);
+                conditions.push(
+                    `a.is_legal_case_finalised = :is_legal_case_finalised `,
+                );
             }
             if (is_bike_auctioned !== 'All') {
                 conditions.push(`a.is_bike_auctioned = :is_bike_auctioned `);
@@ -349,6 +358,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     account_type,
                     account_id,
                     is_bike_auctioned,
+                    is_legal_case_finalised,
                     // lastHearingStage,
                     court_name: `%${court_name}%`, // Add wildcards for partial matching
                 },
