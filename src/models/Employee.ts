@@ -122,4 +122,8 @@ export default class Employee extends Model {
     UAN_No: number;
     @Column
     title: string;
+    @Column
+    ctc_salary?: number;
+    @Column
+    pf_salary?: number;
 }

@@ -111,29 +111,22 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     //     );
                     //     break;
                     case 'is_in_recovery':
+                        conditions.push(`
+
+ (
+    a.legal_process_given_date IS NULL
+    OR a.legal_process_given_date NOT BETWEEN '${from_date}' AND '${to_date}'
+)
+AND (
+    a.is_given_for_legal_process = false
+    OR a.legal_process_given_date > '${to_date}'
+)
+
+    `);
+
                         // conditions.push(
-                        //     `a.is_in_legal = false AND a.is_given_for_legal_process = false AND
-                        //     (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL) AND
-                        //     (
-                        //         (
-                        //             a.legal_process_given_date IS NULL AND
-                        //             a.legal_filing_date IS NULL AND
-                        //             a.arbitration_on IS NULL
-                        //         )
-                        //         OR
-                        //         (
-                        //             CASE
-                        //                 WHEN a.legal_process_given_date IS NOT NULL THEN tr.created_at < a.legal_process_given_date
-                        //                 WHEN a.legal_filing_date IS NOT NULL THEN tr.created_at < a.legal_filing_date
-                        //                 WHEN a.arbitration_on IS NOT NULL THEN tr.created_at < a.arbitration_on
-                        //                 ELSE true
-                        //             END
-                        //         )
-                        //     )`,
+                        //     `a.is_in_legal = false AND a.is_given_for_legal_process = false AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL)`,
                         // );
-                        conditions.push(
-                            `a.is_in_legal = false AND a.is_given_for_legal_process = false AND (a.is_in_arbitration = false OR a.is_in_arbitration IS NULL)`,
-                        );
                         break;
                     case 'is_in_arbitration':
                         // conditions.push(

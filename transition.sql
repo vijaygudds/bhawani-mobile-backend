@@ -1954,3 +1954,107 @@ ADD `society_bank_account_number` VARCHAR(255) NOT NULL AFTER `gurantor_bank_acc
 --     ) AS p
 -- ) AS x ON p.id = x.id
 -- SET p.AgentCollectionChargesPercentage = x.new_value;
+
+/* HR modules Databases update and created tables */
+ALTER TABLE xbank_employees
+ADD COLUMN ctc_salary DECIMAL(12, 2) DEFAULT 0 AFTER title,
+ADD COLUMN pf_salary DECIMAL(12, 2) DEFAULT 0 AFTER ctc_salary;
+
+/* Salary Input Table */
+-- salary_input (staff manual entry)
+CREATE TABLE IF NOT EXISTS xbank_employees_salary_input (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    emp_id INT NOT NULL,
+    year INT NOT NULL,
+    month TINYINT NOT NULL,
+    total_days TINYINT DEFAULT 0, -- optional: month total days
+    paid_days DECIMAL(5, 2) DEFAULT 0, -- final paid days (calculated)
+    deduction DECIMAL(12, 2) DEFAULT 0, -- manual deductions entered by staff
+    remark VARCHAR(255),
+    created_by INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY ux_salary_input (emp_id, year, month),
+    FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
+);
+
+-- payroll_run (batch header)
+CREATE TABLE IF NOT EXISTS xbank_employees_payroll_run (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    year INT NOT NULL,
+    month TINYINT NOT NULL,
+    generated_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    generated_by INT,
+    status ENUM('Draft', 'Final') DEFAULT 'Draft',
+    UNIQUE KEY ux_payroll_run (year, month)
+);
+-- salary_generated (final calculated results)
+CREATE TABLE IF NOT EXISTS xbank_employees_salary_generated (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    payroll_id INT NOT NULL,
+    emp_id INT NOT NULL,
+    year INT NOT NULL,
+    month TINYINT NOT NULL,
+    paid_days DECIMAL(5, 2) DEFAULT 0,
+    gross_salary DECIMAL(12, 2) DEFAULT 0,
+    pf_wages DECIMAL(12, 2) DEFAULT 0,
+    pf_amount DECIMAL(12, 2) DEFAULT 0,
+    esi_wages DECIMAL(12, 2) DEFAULT 0,
+    esi_amount DECIMAL(12, 2) DEFAULT 0,
+    total_deduction DECIMAL(12, 2) DEFAULT 0,
+    net_salary DECIMAL(12, 2) DEFAULT 0,
+    slip_json JSON,
+    ecr_json JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (payroll_id) REFERENCES xbank_employees_payroll_run (id),
+    FOREIGN KEY (emp_id) REFERENCES xbank_employees (id),
+    UNIQUE KEY ux_salary_generated_emp_month (emp_id, year, month)
+);
+-- employee_leave_balance (yearly leave balance)
+CREATE TABLE IF NOT EXISTS xbank_employee_leave_balance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    emp_id INT NOT NULL,
+    year INT NOT NULL,
+    pl_balance DECIMAL(5, 2) DEFAULT 0,
+    sl_balance DECIMAL(5, 2) DEFAULT 0,
+    cl_balance DECIMAL(5, 2) DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY ux_leave_balance (emp_id, year),
+    FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
+);
+-- employee_leave_request (apply / approve / reject)
+CREATE TABLE IF NOT EXISTS xbank_employee_leave_request (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    emp_id INT NOT NULL,
+    leave_type ENUM('PL', 'SL', 'CL') NOT NULL,
+    from_date DATE NOT NULL,
+    to_date DATE NOT NULL,
+    total_days DECIMAL(5, 2) NOT NULL,
+    reason VARCHAR(255),
+    status ENUM(
+        'Pending',
+        'Approved',
+        'Rejected'
+    ) DEFAULT 'Pending',
+    approved_by INT NULL,
+    approved_on TIMESTAMP NULL,
+    remarks VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
+);
+
+-- employee_leave_entry (monthly aggregated approved leaves)
+CREATE TABLE IF NOT EXISTS xbank_employee_leave_entry (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    emp_id INT NOT NULL,
+    year INT NOT NULL,
+    month TINYINT NOT NULL,
+    pl_used DECIMAL(5, 2) DEFAULT 0,
+    sl_used DECIMAL(5, 2) DEFAULT 0,
+    cl_used DECIMAL(5, 2) DEFAULT 0,
+    lop_days DECIMAL(5, 2) DEFAULT 0, -- loss of pay days
+    remark VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY ux_leave_entry_emp_month (emp_id, year, month),
+    FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
+);
