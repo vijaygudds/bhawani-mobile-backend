@@ -150,6 +150,9 @@ export class AccountForPrintNOC extends BaseHook {
         const accountsJson = [];
         for (const account of accounts) {
             const accJson = account.toJSON();
+
+            accJson.CurrentDate =
+                previousData.user.workingDate.toStringFormatDate();
             accJson.bike_surrendered_on = new MyDate(
                 accJson.bike_surrendered_on,
             ).toStringFormatDate();
