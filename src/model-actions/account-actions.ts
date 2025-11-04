@@ -355,7 +355,7 @@ export const AccountActions: ActionListDTO = {
             cancelLabel: 'Cancel',
             okLabel: 'Premature Info',
         },
-        returnModel: false,
+        returnModel: true,
         condition: {},
     },
     swapdirty: {

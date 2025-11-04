@@ -7,6 +7,7 @@ import {
     Table,
 } from 'sequelize-typescript';
 import Branch from './Branch';
+import Staff from './Staff';
 
 @Table({
     tableName: 'xbank_employees',
@@ -19,6 +20,12 @@ export default class Employee extends Model {
 
     @BelongsTo(() => Branch, 'branch_id')
     branch: Branch;
+    @ForeignKey(() => Staff)
+    @Column
+    staff_id: number;
+
+    @BelongsTo(() => Staff, 'staff_id')
+    staff: Staff;
 
     @Column
     employee_image_photo: string;

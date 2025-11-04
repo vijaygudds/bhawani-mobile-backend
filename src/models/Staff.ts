@@ -2,6 +2,7 @@ import {
     BelongsTo,
     Column,
     ForeignKey,
+    HasMany,
     Model,
     Table,
 } from 'sequelize-typescript';
@@ -9,6 +10,7 @@ import Branch from './Branch';
 import { ValidationException } from '../qnatk/src/Exceptions/ValidationException';
 import { DataTypes, Op } from 'sequelize';
 import QRoles from 'src/qnatk/src/models/QRoles';
+import Employee from './Employee';
 
 @Table({
     tableName: 'staffs',
@@ -105,4 +107,7 @@ export default class Staff extends Model {
     //     type: DataTypes.JSON,
     // })
     // permitted_branches: Record<string, unknown>[];
+
+    @HasMany(() => Employee)
+    employees: Employee[];
 }

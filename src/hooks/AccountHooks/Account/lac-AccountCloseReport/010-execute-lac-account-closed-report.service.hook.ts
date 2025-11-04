@@ -74,6 +74,7 @@ export class LACAccountClosedReportReport extends BaseHook {
                     a.id,
                     a.AccountNumber,
                     COALESCE(CONCAT(m.name, ' [', m.member_no, ']'), 'No Member') AS member_name,
+                    m.fathername As father_name,
                     m.PhoneNos,
                     a.created_at,
                     -- a.updated_at AS closed_date,
@@ -94,11 +95,15 @@ export class LACAccountClosedReportReport extends BaseHook {
                     (a.CurrentBalanceCr - a.CurrentBalanceDr) As balance,
                     -- Fetching latest court and advocate details
                     (SELECT lc.court FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS court_name,
-                    (SELECT lc.advocate FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS advocate
+                    (SELECT lc.advocate FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS advocate,
+                     -- Vehicle Number and Submission Date from documents_submitted where document_id = 9
+                    COALESCE(ds.Description, 'N/A') AS vehicle_no,
+                    ds.submitted_on AS submission_date
                 FROM
                     accounts AS a
                 LEFT JOIN agents ag ON ag.id = a.agent_id
                 LEFT JOIN members m ON m.id = a.member_id
+                LEFT JOIN documents_submitted ds ON ds.accounts_id = a.id AND ds.documents_id = 9
                 WHERE
                     (
                         (a.inactive_date IS NOT NULL AND a.inactive_date BETWEEN '${from_date}' AND '${to_date}')

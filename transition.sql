@@ -2043,6 +2043,12 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_request (
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
 );
 
+ALTER TABLE xbank_employee_leave_request
+ADD COLUMN leave_doc VARCHAR(255);
+
+ALTER TABLE xbank_employee_leave_balance
+ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
 -- employee_leave_entry (monthly aggregated approved leaves)
 CREATE TABLE IF NOT EXISTS xbank_employee_leave_entry (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -2058,3 +2064,7 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_entry (
     UNIQUE KEY ux_leave_entry_emp_month (emp_id, year, month),
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
 );
+
+/* JOin staff to employee */
+ALTER TABLE `xbank_employees`
+ADD `staff_id` INT NOT NULL DEFAULT '0' AFTER `id`;

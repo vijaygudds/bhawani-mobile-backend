@@ -1020,8 +1020,13 @@ export class AccountService {
             0,
         );
         const difference = amountToGive - crSum;
+        info.prematureAmount = difference;
+        console.log('givenInterest', givenInterest);
+        console.log('amountToGiven', amountToGive);
+        console.log('cr Sum', crSum);
         console.log('difference', difference);
-        return difference;
+        console.log('info', info);
+        return info;
         // Create transaction handler
         // const transactionHandler = this.transactionService;
 

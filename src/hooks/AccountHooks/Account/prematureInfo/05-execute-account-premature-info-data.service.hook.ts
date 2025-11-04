@@ -63,7 +63,7 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
         // return pre_info;
         return {
             success: true,
-            data: pre_info,
+            prematureDetails: pre_info,
             message: 'Premature info retrieved successfully',
         };
     }

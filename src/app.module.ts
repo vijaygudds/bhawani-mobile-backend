@@ -146,6 +146,12 @@ import { GSTInward } from './models/GSTInward';
 import { ScheduleModule } from '@nestjs/schedule';
 import StockSupplier from './models/Stock/StockSupplier';
 import { TempMemberRemoveForm60YearlyClosing } from './models/Temp/TempMemberRemoveFrom60YearlyClosing';
+import EmployeeSalaryGenerated from './models/EmployeeSalaryGenerate';
+import EmployeePayrollRun from './models/EmployeePayrollRun';
+import EmployeeLeaveBalance from './models/EmployeeLeaveBalance';
+import EmployeeLeaveEntry from './models/EmployeeLeaveEntry';
+import EmployeeLeaveRequest from './models/EmployeeLeaveRequest';
+import EmployeeSalaryInput from './models/EmployeeSalaryInput';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -276,6 +282,12 @@ export const sequelizeModelArray = [
     GstInwardTransactionRow,
     GSTInward,
     TempMemberRemoveForm60YearlyClosing,
+    EmployeeSalaryGenerated,
+    EmployeePayrollRun,
+    EmployeeLeaveBalance,
+    EmployeeLeaveEntry,
+    EmployeeLeaveRequest,
+    EmployeeSalaryInput,
 ];
 
 @Module({

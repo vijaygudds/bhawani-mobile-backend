@@ -75,6 +75,8 @@ import xLog from 'src/models/xLog';
 import { XLogActions } from './xlog-actions';
 import StockSupplier from 'src/models/Stock/StockSupplier';
 import { StockSupplierActions } from './stock/stock-supplier-actions';
+import EmployeeLeaveRequest from 'src/models/EmployeeLeaveRequest';
+import { EmployeeLeaveRequestActions } from './employee-leave-request-actions';
 
 export const ModelActions: Record<string, ActionListDTO> = {
     QEntityActions: QEntityActionsActions,
@@ -158,4 +160,5 @@ export const ModelActions: Record<string, ActionListDTO> = {
     AgentTDS: AgentTDSActions,
     xLog: XLogActions,
     StockSupplier: StockSupplierActions,
+    EmployeeLeaveRequest: EmployeeLeaveRequestActions,
 };
