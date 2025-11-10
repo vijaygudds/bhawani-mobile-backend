@@ -66,7 +66,7 @@ export const TRA_ACCOUNT_OPEN_AGENT_COMMISSION =
 export const TRA_RECURRING_ACCOUNT_AMOUNT_DEPOSIT =
     'RecurringAccountAmountDeposit';
 export const TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL =
-    'RecurringAccountAmountWithdrawal';
+    'RecurringAccountAmountWithdrawl';
 export const TRA_DDS_ACCOUNT_AMOUNT_DEPOSIT = 'DDSAccountAmountDeposit';
 export const TRA_DDS_ACCOUNT_AMOUNT_WITHDRAWAL = 'DDSAccountAmountWithdrawal';
 export const TRA_LOAN_ACCOUNT_AMOUNT_DEPOSIT = 'LoanAccountAmountDeposit';

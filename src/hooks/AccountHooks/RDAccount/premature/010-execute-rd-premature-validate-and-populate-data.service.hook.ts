@@ -10,6 +10,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import RDAccount from 'src/models/Accounts/RD/RDAccount';
 import { PreMatureAccountDataDTO } from '../../premature-rd-account.dto';
+import { TRA_INTEREST_POSTING_IN_RECURRING } from 'src/dto/constants';
 
 @Injectable()
 export class ValidatePreMatureAccountDataAndCreateDepositTransaction extends BaseHook {
@@ -36,7 +37,16 @@ export class ValidatePreMatureAccountDataAndCreateDepositTransaction extends Bas
         console.log('previousData ===  ', previousData.data);
 
         await this._validateData(previousData.data, PreMatureAccountDataDTO);
-
+        await this.accountService.preMature(
+            previousData.modelInstance,
+            previousData,
+            transaction,
+        );
+        previousData.modelInstance.ActiveStatus = false;
+        previousData.modelInstance.MaturedStatus = true;
+        await previousData.modelInstance.save({ transaction });
+        await previousData.modelInstance.reload({ transaction });
+        // throw new Error('sdfsdlfjflfjdlfj');
         return previousData;
     }
 }

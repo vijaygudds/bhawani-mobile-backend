@@ -1,5 +1,6 @@
 import {
     IsNumber,
+    IsObject,
     IsOptional,
     IsString,
     ValidateNested,
@@ -94,11 +95,18 @@ export class PreMatureAccountDataDTO {
     @IsString()
     narration: string;
 
-    @ValidateNested({ each: true })
-    charges_account: chargesAccount;
+    // ✅ Optional nullable nested objects
+    @IsOptional()
+    @IsObject()
+    @ValidateNested()
+    @Type(() => Object)
+    charges_account?: chargesAccount | null;
 
-    @ValidateNested({ each: true })
-    bonus_account: bonusAccount;
+    @IsOptional()
+    @IsObject()
+    @ValidateNested()
+    @Type(() => Object)
+    bonus_account?: bonusAccount | null;
 
     @ValidateNested({ each: true })
     credit_account: creditAccount;

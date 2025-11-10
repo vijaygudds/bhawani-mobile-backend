@@ -10,11 +10,15 @@ import { HelperService } from '../helper/helper.service';
 import { UserDTO } from 'src/dto/user-token.dto';
 import {
     CASH_ACCOUNT,
+    INTEREST_PAID_ON,
     SPACE,
     TRA_CONVEYANCE_CHARGES,
+    TRA_EXCESS_AMOUNT_REVERT,
     TRA_FOR_CLOSE_CHARGE,
     TRA_FUEL_CHARGES,
+    TRA_INTEREST_POSTING_IN_RECURRING,
     TRA_PENALTY_AMOUNT_RECEIVED,
+    TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL,
 } from 'src/dto/constants';
 import { TransactionService } from 'src/transaction/transaction.service';
 import Scheme from 'src/models/Scheme';
@@ -852,72 +856,67 @@ export class AccountService {
     ): Promise<any> {
         if (!onDate) onDate = new Date();
 
-        // Parse the pre-mature interests string (e.g. "3:3.5,6:4")
-        // Option 1: Type assertion (if you're sure it's a string)
         const percentagesString = account.scheme_json
             .pre_mature_interests as string;
         const percentages = percentagesString
             .split(',')
             .map((pair) => pair.split(':').map(parseFloat));
 
-        // Calculate months since account creation
         const created_myDate = new MyDate(account.created_at.toString());
         const monthsTotal = user.workingDate.monthsDifference(
             created_myDate.getDate(),
         );
 
-        console.log('percentages ', percentages);
-        console.log('created_myDate ', created_myDate);
-        console.log('monthsTotal', monthsTotal);
-
-        // Get paid premiums
         const paidPremiumCount = await this.getPaidPremiumsCount(
             account,
             null,
             transaction,
         );
 
-        // Default values
         const info = {
             monthsTotal: monthsTotal,
             daysMonthsTotal: monthsTotal,
             premiumsPaid: paidPremiumCount,
-            applicablePercentage: account.scheme_json.interest, // Default interest rate
+            applicablePercentage: 0, // Default to 0
             canPremature: false,
+            applicableMonths: 0, // NEW: Track which tier months to use
         };
 
         if (isMaturity) {
+            // Add type assertion here
+            info.applicablePercentage = account.scheme_json.interest as number;
             return info;
         }
 
-        // Find applicable interest rate based on months and premiums paid
-        for (const [months, interestRate] of percentages) {
-            console.log('interestRate', interestRate);
-            console.log('months', months);
-            if (monthsTotal >= months) {
-                info.canPremature = true;
+        // Find applicable interest rate based on PAID premiums
+        let applicableTier = null;
 
-                if (paidPremiumCount >= monthsTotal) {
-                    console.log('paidPremiumCount', paidPremiumCount);
-                    console.log('interestRate', interestRate);
-                    info.applicablePercentage = interestRate;
-                } else {
-                    info.applicablePercentage = interestRate;
-                    // Default to the lowest pre-mature interest rate if premiums aren't fully paid
-                    // console.log('else', percentages[0][1]);
-                    // info.applicablePercentage = percentages[0][1];
-                }
+        for (const [months, interestRate] of percentages) {
+            if (paidPremiumCount >= months && monthsTotal >= months) {
+                applicableTier = [months, interestRate];
             }
-            console.log('info.applicablePercentage', info.applicablePercentage);
         }
 
-        // console.log(
-        //     'PreMatureAccount Info ============================== ',
-        //     info,
-        // );
+        if (applicableTier) {
+            const [tierMonths, tierRate] = applicableTier;
+            info.canPremature = true;
+            info.applicablePercentage = tierRate;
+            info.applicableMonths = tierMonths;
+
+            console.log(
+                `Paid Premiums: ${paidPremiumCount}, Tier: ${tierMonths} months, Rate: ${tierRate}%`,
+            );
+        } else {
+            info.applicablePercentage = 0;
+            info.applicableMonths = 0;
+            console.log(
+                `Paid Premiums: ${paidPremiumCount} - No tier applicable (< 12)`,
+            );
+        }
+
         return info;
     }
-    public async preMature(
+    public async calculateRDANDDDSPrematureInfo(
         onDate: Date | null = null,
         returnAmount: boolean = false,
         preMatureAccount: Account,
@@ -928,43 +927,68 @@ export class AccountService {
         transaction: Transaction,
     ): Promise<void | number> {
         if (!onDate) onDate = new Date();
-        // const info = await this.preMatureInfo(onDate, isMaturity, transaction);
+
         const info = await this.preMatureInfo(
             preMatureAccount,
             otherData.user,
             transaction,
+            onDate,
+            isMaturity,
         );
+
         console.log('info', info);
 
-        if (!isMaturity && !info.canPremature)
+        if (!isMaturity && !info.canPremature) {
             throw new Error('You cannot pre mature this account');
+        }
 
-        // const givenInterest = await this.interestPaid(onDate, transaction);
         const givenInterest = await this.interestPaid(
             preMatureAccount,
             otherData.user.workingDate.toString(),
             transactionType,
             transaction,
         );
+
         const newApplicablePercentage =
             percentages || info.applicablePercentage;
 
-        const monthsToCheck = info.daysMonthsTotal;
+        // For maturity, use all months; for premature, use applicable tier months
+        const monthsToCheck = isMaturity
+            ? info.daysMonthsTotal
+            : info.applicableMonths;
+
+        // Calculate cutoff date for applicable months
+        const createdDate = new Date(preMatureAccount.created_at);
+        const cutoffDate = new Date(createdDate);
+        cutoffDate.setMonth(cutoffDate.getMonth() + monthsToCheck);
+
+        console.log('Created Date:', createdDate.toISOString());
+        console.log(
+            'Cutoff Date (+ applicable months):',
+            cutoffDate.toISOString(),
+        );
+        console.log('Applicable months for calculation:', monthsToCheck);
+
         const yearsCompleted = Math.floor(monthsToCheck / 12);
         const uncompletedMonths = monthsToCheck - 12 * yearsCompleted;
 
         let product = 0;
+        let totalInterest = 0;
         let interest = 0;
 
         const loop = yearsCompleted + (uncompletedMonths > 0 ? 1 : 0);
         const premiumMode =
             preMatureAccount.scheme_json.PremiumMode === 'Y' ? 1 : 12;
+
         console.log('yearsCompleted', yearsCompleted);
-        console.log('monthsToCheck', monthsToCheck);
         console.log('uncompletedMonths', uncompletedMonths);
         console.log('loop', loop);
+        console.log('applicablePercentage', newApplicablePercentage);
+
+        // Calculate product and interest year by year
         for (let i = 1; i <= loop; i++) {
-            const premiumsToSum = await this.premiumModel.findAll({
+            // Fetch premiums in order
+            const allPremiums = await this.premiumModel.findAll({
                 where: {
                     account_id: preMatureAccount.id,
                     Paid: { [Op.gte]: 1 },
@@ -974,35 +998,74 @@ export class AccountService {
                 limit: premiumMode,
                 transaction,
             });
+            // Filter premiums that were paid BEFORE the cutoff date
+            const premiumsToSum = isMaturity
+                ? allPremiums
+                : allPremiums.filter((premium) => {
+                      if (premium.PaidOn) {
+                          const paidOnDate = new Date(premium.PaidOn);
+                          return paidOnDate < cutoffDate;
+                      }
+                      return false;
+                  });
 
-            // Calculate sum of (Paid * Amount) + interest for this batch
-            const batchSum = premiumsToSum.reduce(
+            console.log(
+                `Year ${i}: Total fetched: ${allPremiums.length}, Within cutoff: ${premiumsToSum.length}`,
+            );
+
+            // Calculate ONLY premium amount for this batch (no interest yet)
+            const premiumSum = premiumsToSum.reduce(
                 (sum, premium) =>
                     sum +
                     Number(premium.Paid) * Number(premium.Amount) +
                     interest,
                 0,
             );
-            // console.log('premiumsToSum', premiumsToSum);
-            console.log('batch sum', batchSum);
 
-            console.log('product', product);
-            product += batchSum;
+            console.log(`Year ${i} premium sum:`, premiumSum);
 
-            console.log('newApplicablePercentage', newApplicablePercentage);
-            interest =
-                (product * newApplicablePercentage) / (premiumMode * 100);
-            console.log('interest', interest);
+            // Add this year's premiums to product
+            product += premiumSum;
+
+            console.log(`Product after adding Year ${i} premiums:`, product);
+            console.log(`Previous total interest:`, totalInterest);
+            console.log(`interest:`, interest);
+
+            // Now calculate interest on (product + previous interest)
+            let yearlyInterest = 0;
+            if (newApplicablePercentage > 0) {
+                yearlyInterest =
+                    (product * newApplicablePercentage) / (premiumMode * 100);
+                interest =
+                    (product * newApplicablePercentage) / (premiumMode * 100);
+                console.log('interest', interest);
+            }
+            const exe = yearlyInterest;
+            console.log(`Year:`, exe);
+            console.log(`Year ${i} interest calculated:`, yearlyInterest);
+
+            // Add this year's interest to total
+            // totalInterest += yearlyInterest;
+
+            console.log(`Total interest after Year ${i}:`, totalInterest);
+            console.log('---');
         }
+
         const paidPremium = await this.getPaidPremiumsCount(
             preMatureAccount,
             otherData.user.workingDate.toString(),
             transaction,
         );
-        console.log('paidPremium', paidPremium);
-        const amountToGive = Math.round(
-            paidPremium * preMatureAccount.Amount + interest,
-        );
+
+        console.log('Total paidPremium count:', paidPremium);
+
+        // const amountToGive = Math.round(
+        //     paidPremium * preMatureAccount.Amount + interest,
+        // );
+        const amountToGive =
+            Math.round(
+                (paidPremium * preMatureAccount.Amount + interest) * 100,
+            ) / 100;
 
         if (returnAmount) {
             return amountToGive;
@@ -1014,128 +1077,171 @@ export class AccountService {
             },
             transaction,
         });
-
-        const crSum = transactions.reduce(
+        const crSumRaw = transactions.reduce(
             (sum, row) => sum + Number(row.amountCr),
             0,
         );
-        const difference = amountToGive - crSum;
-        info.prematureAmount = difference;
+        const drSumRaw = transactions.reduce(
+            (sum, row) => sum + Number(row.amountDr),
+            0,
+        );
+        const crSum = Math.round(crSumRaw * 1000) / 1000;
+
+        const difference = Math.round((amountToGive - crSum) * 100) / 100;
+
+        info.prematureInterest = difference;
+        info.prematureAmount = amountToGive;
+
         console.log('givenInterest', givenInterest);
+        console.log('Total Product (sum of all premiums):', product);
+        console.log('Total Interest calculated:', totalInterest);
         console.log('amountToGiven', amountToGive);
         console.log('cr Sum', crSum);
         console.log('difference', difference);
-        console.log('info', info);
+        console.log('Final info', info);
+
         return info;
-        // Create transaction handler
-        // const transactionHandler = this.transactionService;
-
-        // if (difference > 0) {
-        //     // Amount to give is more, need to give more payment
-        //     await transactionHandler.createNewTransaction(
-        //         'TRA_INTEREST_POSTING_IN_RECURRING',
-        //         this.account.branch_id,
-        //         onDate,
-        //         `Pre mature remaining interest posting till date in ${this.account.AccountNumber}`,
-        //         null,
-        //         { reference_id: this.account.id },
-        //         transaction,
-        //     );
-
-        //     const debitAccount = `${this.account.branch_code} ${this.SP} INTEREST_PAID_ON ${this.SP} ${this.account.scheme_name}`;
-        //     await transactionHandler.addDebitAccount(
-        //         debitAccount,
-        //         difference,
-        //         transaction,
-        //     );
-        //     await transactionHandler.addCreditAccount(
-        //         this.account.AccountNumber,
-        //         difference,
-        //         transaction,
-        //     );
-        //     await transactionHandler.execute(transaction);
-        // } else if (difference < 0) {
-        //     // Amount already given is more, need to revert excess
-        //     const absDifference = Math.abs(difference);
-        //     await transactionHandler.createNewTransaction(
-        //         'TRA_EXCESS_AMOUNT_REVERT',
-        //         this.account.branch_id,
-        //         onDate,
-        //         `Excess amount reverted in ${this.account.AccountNumber}`,
-        //         null,
-        //         { reference_id: this.account.id },
-        //         transaction,
-        //     );
-
-        //     await transactionHandler.addDebitAccount(
-        //         this.account.AccountNumber,
-        //         absDifference,
-        //         transaction,
-        //     );
-        //     const creditAccount = `${this.account.branch_code} ${this.SP} INTEREST_PAID_ON ${this.SP} ${this.account.scheme_name}`;
-        //     await transactionHandler.addCreditAccount(
-        //         creditAccount,
-        //         absDifference,
-        //         transaction,
-        //     );
-        //     await transactionHandler.execute(transaction);
-        // }
-
-        // if (accountToCredit) {
-        //     // Only for premature, not in maturity case
-        //     await transactionHandler.createNewTransaction(
-        //         this.transaction_withdraw_type,
-        //         this.account.branch_id,
-        //         onDate,
-        //         `RD Pre Mature Payment Given in ${this.account.AccountNumber}`,
-        //         null,
-        //         { reference_id: this.account.id },
-        //         transaction,
-        //     );
-
-        //     let finalCreditAmount = amountToGive;
-
-        //     await transactionHandler.addDebitAccount(
-        //         this.account.AccountNumber,
-        //         amountToGive,
-        //         transaction,
-        //     );
-
-        //     if (Object.keys(otherCharges).length > 0) {
-        //         await transactionHandler.addCreditAccount(
-        //             otherCharges.Account,
-        //             otherCharges.Amount,
-        //             transaction,
-        //         );
-        //         finalCreditAmount -= otherCharges.Amount;
-        //     }
-
-        //     if (Object.keys(otherBonus).length > 0) {
-        //         await transactionHandler.addDebitAccount(
-        //             otherBonus.Account,
-        //             otherBonus.Amount,
-        //             transaction,
-        //         );
-        //         finalCreditAmount += otherBonus.Amount;
-        //     }
-
-        //     await transactionHandler.addCreditAccount(
-        //         accountToCredit,
-        //         finalCreditAmount,
-        //         transaction,
-        //     );
-        //     await transactionHandler.execute(transaction);
     }
+    public async preMature(
+        preMatureAccount: Account,
+        previousData: any,
+        transaction: Transaction,
+    ): Promise<void | number> {
+        const difference = previousData.data.premature_interest;
+        const prematureAmount = previousData.data.premature_amount;
+        const creditAccount = previousData.data.credit_account;
+        const chargesAccount = previousData.data.charges_account;
+        const bonusAccount = previousData.data.bonus_account;
+        console.log(
+            previousData.user.branch.Code +
+                SPACE +
+                INTEREST_PAID_ON +
+                SPACE +
+                preMatureAccount.scheme_name,
+        );
+        console.log('prematureAmount', prematureAmount);
+        console.log('difference', difference);
+        console.log('revert', Math.abs(difference));
+        console.log('creditamount', previousData.data.credit_amount);
+        console.log('bonus_amount', previousData.data.bonus_amount);
+        console.log('charges_amount', previousData.data.charges_amount);
+        // throw new Error('prematureAmount');
+        const interestPosingAccount = await this.getAccountByAccountNumber(
+            previousData.user.branch.Code +
+                SPACE +
+                INTEREST_PAID_ON +
+                SPACE +
+                preMatureAccount.scheme_name,
+            transaction,
+        );
+        if (difference > 0) {
+            // amount to give is more and more payment need to be given now (Aur paisa dena hai)
+            const trans = this.transactionService.createNewTransaction(
+                await this.transactionService.getTransactionTypeId(
+                    TRA_INTEREST_POSTING_IN_RECURRING,
+                ),
+                previousData.user.branch_id,
+                previousData.narration,
+                previousData.user.workingDate.toString(),
+                previousData.user.id,
+                false,
+                transaction,
+                previousData.modelInstance.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
+            );
+            await trans.addDebitAccount(
+                interestPosingAccount.AccountNumber,
+                difference,
+            );
+            await trans.addCreditAccount(
+                preMatureAccount.AccountNumber,
+                difference,
+            );
 
-    // Mark mature and deactivate
-    // await this.account.update(
-    //     {
-    //         MaturedStatus: true,
-    //         ActiveStatus: false,
-    //     },
-    //     { transaction },
-    // );
-    // }
+            await trans.execute();
+        } else {
+            // amount to give already given more and rverse calculation needed for payment adjustments (Pisa katna hai)
+            const excessAmount = Math.abs(difference);
+            const trans = this.transactionService.createNewTransaction(
+                await this.transactionService.getTransactionTypeId(
+                    TRA_EXCESS_AMOUNT_REVERT,
+                ),
+                previousData.user.branch_id,
+                previousData.narration,
+                previousData.user.workingDate.toString(),
+                previousData.user.id,
+                false,
+                transaction,
+                previousData.modelInstance.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
+            );
+            // const debitAccount =
+            //     await this.accountService.getAccountByAccountNumber(
+            //         previousData.user.branch.Code + CASH_ACCOUNT,
+            //         transaction,
+            //     );
+            await trans.addDebitAccount(
+                preMatureAccount.AccountNumber,
+                excessAmount,
+            );
+            await trans.addCreditAccount(
+                interestPosingAccount.AccountNumber,
+                excessAmount,
+            );
+
+            await trans.execute();
+        }
+        // die('account_to_credit ' . $account_to_credit);
+
+        if (creditAccount) {
+            // only for premature.. but not in maturity case if this same function is reused
+            const trans = this.transactionService.createNewTransaction(
+                await this.transactionService.getTransactionTypeId(
+                    TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL,
+                ),
+                previousData.user.branch_id,
+                previousData.narration,
+                previousData.user.workingDate.toString(),
+                previousData.user.id,
+                false,
+                transaction,
+                previousData.modelInstance.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
+            );
+            // const debitAccount =
+            //     await this.accountService.getAccountByAccountNumber(
+            //         previousData.user.branch.Code + CASH_ACCOUNT,
+            //         transaction,
+            //     );
+            await trans.addDebitAccount(
+                preMatureAccount.AccountNumber,
+                prematureAmount,
+            );
+            console.log('previousData IN Acc ', previousData.data);
+            if (chargesAccount) {
+                await trans.addCreditAccount(
+                    chargesAccount.AccountNumber,
+                    previousData.data.charges_amount,
+                );
+            }
+            if (bonusAccount) {
+                await trans.addDebitAccount(
+                    bonusAccount.AccountNumber,
+                    previousData.data.bonus_amount,
+                );
+            }
+
+            await trans.addCreditAccount(
+                creditAccount.AccountNumber,
+                previousData.data.credit_amount,
+            );
+
+            await trans.execute();
+        }
+    }
     public async getPremiumsCount(
         accountId: number,
         transaction: Transaction,

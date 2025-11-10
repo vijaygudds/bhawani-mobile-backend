@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import { AfterHookParams, BeforeHookParams } from 'src/qnatk/src/dto/Hooks.dto';
+import {
+    ActionExecuteParams,
+    AfterHookParams,
+    BeforeHookParams,
+} from 'src/qnatk/src/dto/Hooks.dto';
 import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
@@ -25,35 +29,32 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
     }
 
     async execute(
-        previousData: AfterHookParams<
+        previousData: ActionExecuteParams<
             RDAccount,
             PreMatureAccountDataDTO,
             UserDTO
         >,
         transaction: Transaction,
-    ): Promise<BeforeHookParams<any>> {
-        previousData.data = await this._validateData(
-            previousData.data,
-            PreMatureAccountDataDTO,
-        );
-        const pre_info = await this.accountService.preMatureInfo(
-            previousData.modelInstance,
-            previousData.user,
-            transaction,
-        );
-        console.log('pre_info  ===', pre_info);
-
-        await this.accountService.preMature(
-            previousData.user.workingDate.getDate(),
-            false,
-            previousData.modelInstance,
-            previousData,
-            false,
-            TRA_INTEREST_POSTING_IN_RECURRING,
-            0,
-            transaction,
-        );
-        throw new Error('sdfsdlfjflfjdlfj');
-        return previousData;
+    ): Promise<any> {
+        console.log('premature info', previousData);
+        const pre_info =
+            await this.accountService.calculateRDANDDDSPrematureInfo(
+                previousData.user.workingDate.getDate(),
+                false,
+                previousData.modelInstance,
+                previousData,
+                false,
+                TRA_INTEREST_POSTING_IN_RECURRING,
+                0,
+                transaction,
+            );
+        console.log('preMature  ===', pre_info);
+        // throw new Error('sdfsdlfjflfjdlfj');
+        // return pre_info;
+        return {
+            success: true,
+            prematureDetails: pre_info,
+            message: 'Premature info retrieved successfully',
+        };
     }
 }

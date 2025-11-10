@@ -48,23 +48,23 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
         // );
         // console.log('pre_info  ===', pre_info);
         // const currentDate = new MyDate();
-        const pre_info = await this.accountService.preMature(
-            previousData.user.workingDate.getDate(),
-            false,
-            previousData.modelInstance,
-            previousData,
-            false,
-            TRA_INTEREST_POSTING_IN_RECURRING,
-            0,
-            transaction,
-        );
-        console.log('preMature  ===', pre_info);
-        // throw new Error('sdfsdlfjflfjdlfj');
+        // const pre_info = await this.accountService.preMature(
+        //     previousData.user.workingDate.getDate(),
+        //     false,
+        //     previousData.modelInstance,
+        //     previousData,
+        //     false,
+        //     TRA_INTEREST_POSTING_IN_RECURRING,
+        //     0,
+        //     transaction,
+        // );
+        // console.log('preMature  ===', pre_info);
+        throw new Error('Main Account Action');
         // return pre_info;
-        return {
-            success: true,
-            prematureDetails: pre_info,
-            message: 'Premature info retrieved successfully',
-        };
+        // return {
+        //     success: true,
+        //     prematureDetails: pre_info,
+        //     message: 'Premature info retrieved successfully',
+        // };
     }
 }
