@@ -76,7 +76,7 @@ export const TRA_PREMIUM_AGENT_COLLECTION_CHARGE_DEPOSIT =
     'AgentsPremiumCollectionChargeDepositInSavingAccount';
 export const TRA_FIXED_ACCOUNT_DEPOSIT = 'FixedAccountInitialDeposit';
 export const TRA_FD_ACCOUNT_AMOUNT_WITHDRAWAL =
-    'FixedDepositAccountAmountWithdrawal';
+    'FixedDepositAccountAmountWithdrawl';
 export const TRA_LOAN_ACCOUNT_OPEN = 'LoanAccountOpen';
 export const TRA_CC_ACCOUNT_OPEN = 'CCAccountOpen';
 export const TRA_JV_ENTRY = 'Journal Voucher Entry';

@@ -1081,10 +1081,6 @@ export class AccountService {
             (sum, row) => sum + Number(row.amountCr),
             0,
         );
-        const drSumRaw = transactions.reduce(
-            (sum, row) => sum + Number(row.amountDr),
-            0,
-        );
         const crSum = Math.round(crSumRaw * 1000) / 1000;
 
         const difference = Math.round((amountToGive - crSum) * 100) / 100;
@@ -1105,8 +1101,12 @@ export class AccountService {
     public async preMature(
         preMatureAccount: Account,
         previousData: any,
+        InterestPositingTransactionType: string,
+        InterestRevertTransactionType: string,
+        transactionType: string,
         transaction: Transaction,
     ): Promise<void | number> {
+        console.log('premature difference', previousData.data);
         const difference = previousData.data.premature_interest;
         const prematureAmount = previousData.data.premature_amount;
         const creditAccount = previousData.data.credit_account;
@@ -1138,10 +1138,11 @@ export class AccountService {
             // amount to give is more and more payment need to be given now (Aur paisa dena hai)
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
-                    TRA_INTEREST_POSTING_IN_RECURRING,
+                    InterestPositingTransactionType,
                 ),
                 previousData.user.branch_id,
-                previousData.narration,
+                `Pre mature remaining interest posting till date in ${preMatureAccount.AccountNumber}`,
+                // previousData.narration,
                 previousData.user.workingDate.toString(),
                 previousData.user.id,
                 false,
@@ -1165,10 +1166,10 @@ export class AccountService {
             const excessAmount = Math.abs(difference);
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
-                    TRA_EXCESS_AMOUNT_REVERT,
+                    InterestRevertTransactionType,
                 ),
                 previousData.user.branch_id,
-                previousData.narration,
+                `Excess amount reverted in ${preMatureAccount.AccountNumber}`,
                 previousData.user.workingDate.toString(),
                 previousData.user.id,
                 false,
@@ -1199,10 +1200,10 @@ export class AccountService {
             // only for premature.. but not in maturity case if this same function is reused
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
-                    TRA_RECURRING_ACCOUNT_AMOUNT_WITHDRAWAL,
+                    transactionType,
                 ),
                 previousData.user.branch_id,
-                previousData.narration,
+                previousData.data.narration,
                 previousData.user.workingDate.toString(),
                 previousData.user.id,
                 false,
