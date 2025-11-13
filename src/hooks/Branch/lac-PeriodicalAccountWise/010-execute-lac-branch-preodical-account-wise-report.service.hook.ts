@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { QueryTypes, Transaction } from 'sequelize';
+import { QueryTypes } from 'sequelize';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
 import { ILACExecute } from 'src/qnatk/src/dto/Hooks.dto';
 import { UserDTO } from 'src/dto/user-token.dto';
@@ -25,13 +25,12 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         const ActiveStatus = previousData.fetchOptions['ActiveStatus'];
         const branch_id = previousData.fetchOptions['branch_id'];
         const member_id = previousData.fetchOptions['member_id'];
+
         const loanAccountTypes = await this.configModel.findAll({
             attributes: ['config_value'],
             where: { config_key: 'ACCOUNT_TYPE' },
         });
-        console.log('loanAccountTypes', loanAccountTypes);
 
-        // Extract only the value from the config_value field
         let filedType = [];
         if (accountType === 'Loan') {
             filedType = loanAccountTypes.flatMap((config) => {
@@ -50,6 +49,7 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         } else {
             filedType = ['Recurring', 'DDS', 'FD', 'MIS', 'Saving', 'SM'];
         }
+
         const conditions = [];
 
         if (new_renew !== 'All') {
@@ -73,41 +73,31 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
         const accountConditions =
             conditions.length > 0 ? `AND ${conditions.join(' AND ')}` : '';
 
+        // ✅ Updated section: now includes Mixed handling for FD and MIS
         let dynamicFields = filedType
             .map((type) => {
                 if (type === 'FD' || type === 'MIS') {
                     if (new_renew === 'All') {
                         return `
-                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'New' THEN a.Amount ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_New_amount,
-                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'New' THEN a.id ELSE NULL END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_New_account_count,
-                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.Amount ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_ReNew_amount,
-                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.id ELSE NULL END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_ReNew_account_count
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'New' THEN a.Amount ELSE 0 END) AS ${type}_New_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'New' THEN a.id ELSE NULL END) AS ${type}_New_account_count,
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.Amount ELSE 0 END) AS ${type}_ReNew_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.id ELSE NULL END) AS ${type}_ReNew_account_count,
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'Mixed' THEN a.Amount ELSE 0 END) AS ${type}_Mixed_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'Mixed' THEN a.id ELSE NULL END) AS ${type}_Mixed_account_count
                         `;
                     } else {
+                        // When a specific new_renew filter is applied
                         return `
-                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = '${new_renew}' THEN a.Amount ELSE 0 END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_${new_renew}_amount,
-                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = '${new_renew}' THEN a.id ELSE NULL END) AS ${type.replace(
-                                /\s+/g,
-                                '_',
-                            )}_${new_renew}_account_count
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = '${new_renew}' THEN a.Amount ELSE 0 END) AS ${type}_${new_renew}_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = '${new_renew}' THEN a.id ELSE NULL END) AS ${type}_${new_renew}_account_count
                         `;
                     }
                 } else {
+                    // return `
+                    //     SUM(CASE WHEN a.account_type = '${type}' THEN a.Amount ELSE 0 END) AS ${type}_amount,
+                    //     COUNT(DISTINCT CASE WHEN a.account_type = '${type}' THEN a.id ELSE NULL END) AS ${type}_account_count
+                    // `;
                     return `
                         SUM(CASE WHEN a.account_type = '${type}' THEN a.Amount ELSE 0 END) AS ${type.replace(
                             /\s+/g,
@@ -122,24 +112,21 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
             })
             .join(', ');
 
+        // ✅ Updated havingConditions to include Mixed
         const havingConditions = filedType
             .map((type) => {
                 if (type === 'FD' || type === 'MIS') {
                     if (new_renew === 'All') {
-                        return `${type.replace(
-                            /\s+/g,
-                            '_',
-                        )}_New_account_count > 0 OR ${type.replace(
-                            /\s+/g,
-                            '_',
-                        )}_ReNew_account_count > 0`;
+                        return `
+                            ${type}_New_account_count > 0 OR 
+                            ${type}_ReNew_account_count > 0 OR
+                            ${type}_Mixed_account_count > 0
+                        `;
                     } else {
-                        return `${type.replace(
-                            /\s+/g,
-                            '_',
-                        )}_${new_renew}_account_count > 0`;
+                        return `${type}_${new_renew}_account_count > 0`;
                     }
                 } else {
+                    // return `${type}_account_count > 0`;
                     return `${type.replace(/\s+/g, '_')}_account_count > 0`;
                 }
             })
@@ -157,43 +144,56 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
             LEFT JOIN accounts a ON b.id = a.branch_id
             LEFT JOIN members mem ON mem.id = a.member_id
             WHERE 
-            DefaultAC = '0'
-            ${accountConditions}
+                DefaultAC = '0'
+                ${accountConditions}
             GROUP BY 
-            b.id
+                b.id
             HAVING
-            ${havingConditions}
-            `;
+                ${havingConditions}
+        `;
 
         const data = await this.sequelize.query(sql, {
             type: QueryTypes.SELECT,
         });
-        // Calculate total account count and amount sum for all rows
+
+        // ✅ Add Mixed totals in summary too
         const individualTypeSums = filedType.reduce((acc, type) => {
             if (type === 'FD' || type === 'MIS') {
                 acc[`${type}_New_amount_sum`] = data.reduce(
-                    (sum, row) =>
-                        sum + row[`${type.replace(/\s+/g, '_')}_New_amount`],
+                    (sum, row) => sum + (row[`${type}_New_amount`] || 0),
                     0,
                 );
                 acc[`${type}_New_account_count_sum`] = data.reduce(
-                    (sum, row) =>
-                        sum +
-                        row[`${type.replace(/\s+/g, '_')}_New_account_count`],
+                    (sum, row) => sum + (row[`${type}_New_account_count`] || 0),
                     0,
                 );
                 acc[`${type}_ReNew_amount_sum`] = data.reduce(
-                    (sum, row) =>
-                        sum + row[`${type.replace(/\s+/g, '_')}_ReNew_amount`],
+                    (sum, row) => sum + (row[`${type}_ReNew_amount`] || 0),
                     0,
                 );
                 acc[`${type}_ReNew_account_count_sum`] = data.reduce(
                     (sum, row) =>
-                        sum +
-                        row[`${type.replace(/\s+/g, '_')}_ReNew_account_count`],
+                        sum + (row[`${type}_ReNew_account_count`] || 0),
+                    0,
+                );
+                acc[`${type}_Mixed_amount_sum`] = data.reduce(
+                    (sum, row) => sum + (row[`${type}_Mixed_amount`] || 0),
+                    0,
+                );
+                acc[`${type}_Mixed_account_count_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum + (row[`${type}_Mixed_account_count`] || 0),
                     0,
                 );
             } else {
+                // acc[`${type}_amount_sum`] = data.reduce(
+                //     (sum, row) => sum + (row[`${type}_amount`] || 0),
+                //     0,
+                // );
+                // acc[`${type}_account_count_sum`] = data.reduce(
+                //     (sum, row) => sum + (row[`${type}_account_count`] || 0),
+                //     0,
+                // );
                 acc[`${type.replace(/\s+/g, '_')}_amount_sum`] = data.reduce(
                     (sum, row) =>
                         sum + row[`${type.replace(/\s+/g, '_')}_amount`],
@@ -215,10 +215,5 @@ export class LACBranchPeriodicalReportAccountWise extends BaseHook {
             rows: data,
             ...individualTypeSums,
         };
-
-        // return {
-        //     count: data.length,
-        //     rows: data,
-        // };
     }
 }

@@ -109,7 +109,15 @@ export class LACBranchPeriodicalReportAccountProductWise extends BaseHook {
                             COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'ReNew' THEN a.id ELSE NULL END) AS ${type.replace(
                                 /\s+/g,
                                 '_',
-                            )}_ReNew_account_count
+                            )}_ReNew_account_count,
+                            SUM(CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'Mixed' THEN a.Amount ELSE 0 END) AS ${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_Mixed_amount,
+                            COUNT(DISTINCT CASE WHEN a.account_type = '${type}' AND a.new_or_renew = 'Mixed' THEN a.id ELSE NULL END) AS ${type.replace(
+                                /\s+/g,
+                                '_',
+                            )}_Mixed_account_count
                         `;
                     } else {
                         return `
@@ -148,7 +156,10 @@ export class LACBranchPeriodicalReportAccountProductWise extends BaseHook {
                         )}_New_account_count > 0 OR ${type.replace(
                             /\s+/g,
                             '_',
-                        )}_ReNew_account_count > 0`;
+                        )}_ReNew_account_count > 0 OR ${type.replace(
+                            /\s+/g,
+                            '_',
+                        )}_Mixed_account_count > 0`;
                     } else {
                         return `${type.replace(
                             /\s+/g,
@@ -207,6 +218,17 @@ export class LACBranchPeriodicalReportAccountProductWise extends BaseHook {
                     (sum, row) =>
                         sum +
                         row[`${type.replace(/\s+/g, '_')}_ReNew_account_count`],
+                    0,
+                );
+                acc[`${type}_Mixed_amount_sum`] = data.reduce(
+                    (sum, row) =>
+                        sum + row[`${type.replace(/\s+/g, '_')}_Mixed_amount`],
+                    0,
+                );
+                acc[`${type}_Mixed_account_count`] = data.reduce(
+                    (sum, row) =>
+                        sum +
+                        row[`${type.replace(/\s+/g, '_')}_Mixed_account_count`],
                     0,
                 );
             } else {
