@@ -27,7 +27,7 @@ export class EmployeeDetailsReportList extends BaseHook {
     ): Promise<any> {
         console.log('member list ', previousData.fetchOptions['id']);
         const emp = await this.employeeModel.findOne({
-            include: ['branch'],
+            include: ['branch', 'leaveRequest', 'leaveEntry', 'leaveBalance'],
             where: {
                 id: previousData.fetchOptions['id'],
             },

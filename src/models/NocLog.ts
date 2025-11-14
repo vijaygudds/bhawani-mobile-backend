@@ -80,7 +80,8 @@ import Staff from './Staff';
 }))
 @Table({
     tableName: 'noclog',
-    timestamps: false,
+    createdAt: 'created_at',
+    updatedAt: false,
 })
 export default class NocLog extends Model {
     @ForeignKey(() => Account)
@@ -119,6 +120,14 @@ export default class NocLog extends Model {
 
     @BelongsTo(() => Staff, 'created_by_id')
     created_by: Staff;
+    @ForeignKey(() => Staff)
+    @Column({
+        type: DataTypes.INTEGER,
+    })
+    request_by_id: number;
+
+    @BelongsTo(() => Staff, 'request_by_id')
+    request_by: Staff;
 
     @ForeignKey(() => Staff)
     @Column({
@@ -232,4 +241,9 @@ export default class NocLog extends Model {
         type: DataTypes.DATE,
     })
     return_received_at: Date;
+
+    @Column
+    created_narration: string;
+    @Column
+    dispatchNumber: number;
 }

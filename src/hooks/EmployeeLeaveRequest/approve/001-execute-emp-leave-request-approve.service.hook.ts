@@ -18,7 +18,11 @@ export class ExecuteEmployeeLeaveRequestApprovedHook extends BaseHook {
         const month = new Date(request.from_date).getMonth() + 1;
         const leaveType = request.leave_type; // 'PL', 'SL', 'CL', 'Absent'
         const totalDays = Number(request.total_days || 0);
-
+        console.log(
+            'previousData.user.workingDate',
+            previousData.user.workingDate.toString(),
+        );
+        // throw new Error('test');
         // find or create leave balance
         let balance = await EmployeeLeaveBalance.findOne({
             where: { emp_id: empId, year },
@@ -99,6 +103,8 @@ export class ExecuteEmployeeLeaveRequestApprovedHook extends BaseHook {
 
         // mark request approved
         request.status = 'Approved';
+        request.approved_by = previousData.user.id;
+        request.approved_on = previousData.user.workingDate.toString();
         await request.save({ transaction });
 
         return previousData;

@@ -938,9 +938,9 @@ export class AccountService {
 
         console.log('info', info);
 
-        if (!isMaturity && !info.canPremature) {
-            throw new Error('You cannot pre mature this account');
-        }
+        // if (!isMaturity && !info.canPremature) {
+        //     throw new Error('You cannot pre mature this account');
+        // }
 
         const givenInterest = await this.interestPaid(
             preMatureAccount,

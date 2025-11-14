@@ -3,11 +3,17 @@ import {
     BelongsTo,
     Column,
     ForeignKey,
+    HasMany,
     Model,
     Table,
 } from 'sequelize-typescript';
 import Branch from './Branch';
 import Staff from './Staff';
+import EmployeeLeaveRequest from './EmployeeLeaveRequest';
+import EmployeeLeaveEntry from './EmployeeLeaveEntry';
+import EmployeeLeaveBalance from './EmployeeLeaveBalance';
+import EmployeeSalaryInput from './EmployeeSalaryInput';
+import EmployeeSalaryGenerated from './EmployeeSalaryGenerate';
 
 @Table({
     tableName: 'xbank_employees',
@@ -133,4 +139,15 @@ export default class Employee extends Model {
     ctc_salary?: number;
     @Column
     pf_salary?: number;
+
+    @HasMany(() => EmployeeLeaveRequest)
+    leaveRequest: EmployeeLeaveRequest[];
+    @HasMany(() => EmployeeLeaveEntry)
+    leaveEntry: EmployeeLeaveEntry[];
+    @HasMany(() => EmployeeLeaveBalance)
+    leaveBalance: EmployeeLeaveBalance[];
+    @HasMany(() => EmployeeSalaryInput)
+    salaryInput: EmployeeSalaryInput[];
+    @HasMany(() => EmployeeSalaryGenerated)
+    salaryGen: EmployeeSalaryGenerated[];
 }

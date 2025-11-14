@@ -73,6 +73,24 @@ export const NocLogActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    send: {
+        name: 'send',
+        label: 'Send',
+        icon: 'arrow_forward',
+        description: 'Send NOC',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Send New Noc',
+            message: 'Please fill the details',
+            okLabel: 'Send',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
     dispatch: {
         name: 'dispatch',
         label: 'Dispatch',

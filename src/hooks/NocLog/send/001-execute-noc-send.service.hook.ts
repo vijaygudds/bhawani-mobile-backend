@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { HookNames } from 'src/dto/Hooks';
+import NocLog from 'src/models/NocLog';
+import { ActionExecuteParams, Hook, HookInterface } from 'src/qnatk/src';
+import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
+import { Op } from 'sequelize';
+import { MyDate } from 'src/helper/my-date';
+
+@Injectable()
+export class ExecuteNOCSendHook extends BaseHook {
+    priority = 1;
+    constructor(@InjectModel(NocLog) private nocModel: typeof NocLog) {
+        super();
+    }
+
+    async execute(
+        previousData: ActionExecuteParams<NocLog>,
+        transaction: any,
+    ): Promise<any> {
+        console.log('Send NOc', previousData);
+
+        // Get current financial year
+        const currentWorkingDate = new MyDate(previousData.user.workingDate);
+        const currentFinancialYear =
+            currentWorkingDate.getFinancialYearString(); // e.g., "2023-2024"
+
+        // Get the financial year dates
+        const financialYearDates = currentWorkingDate.getFinancialYear('both');
+        const fyStartDate = financialYearDates.startDate;
+        const fyEndDate = financialYearDates.endDate;
+
+        // Find the last dispatch number in the current financial year
+        const lastNocInFY = await this.nocModel.findOne({
+            where: {
+                created_at: {
+                    [Op.between]: [fyStartDate, fyEndDate],
+                },
+                dispatchNumber: {
+                    [Op.ne]: null,
+                },
+            },
+            order: [['dispatchNumber', 'DESC']],
+            transaction,
+        });
+
+        // Calculate new dispatch number
+        const newDispatchNumber = lastNocInFY
+            ? lastNocInFY.dispatchNumber + 1
+            : 1;
+
+        // Update the model instance
+        previousData.modelInstance.received_narration =
+            previousData.data.received_narration;
+        previousData.modelInstance.received_at =
+            previousData.user.workingDate.toString();
+        previousData.modelInstance.received_by_id = previousData.user.id;
+        previousData.modelInstance.send_at =
+            previousData.user.workingDate.toString();
+        previousData.modelInstance.send_narration =
+            previousData.data.send_narration;
+        previousData.modelInstance.is_dispatch_to_customer =
+            previousData.data.is_dispatch_to_customer;
+        previousData.modelInstance.dispatch_narration =
+            previousData.data.dispatch_narration;
+        previousData.modelInstance.is_noc_not_made =
+            previousData.data.is_noc_not_made;
+        previousData.modelInstance.noc_not_made_due_to =
+            previousData.data.noc_not_made_due_to;
+        previousData.modelInstance.is_noc_hold = previousData.data.is_noc_hold;
+        previousData.modelInstance.noc_hold_due_to =
+            previousData.data.noc_hold_due_to;
+        previousData.modelInstance.created_by_id =
+            previousData.data.created_by_id;
+
+        // Set the new dispatch number
+        previousData.modelInstance.dispatchNumber = newDispatchNumber;
+
+        await previousData.modelInstance.save({ transaction });
+
+        return previousData;
+    }
+}

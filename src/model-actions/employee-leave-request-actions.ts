@@ -30,7 +30,7 @@ export const EmployeeLeaveRequestActions: ActionListDTO = {
             title: 'Edit Employee Leave Request',
             message: 'Edit Employee Leave Request ?',
             cancelLabel: 'Cancel',
-            okLabel: 'Save',
+            okLabel: 'Edit',
         },
 
         condition: {
@@ -70,10 +70,10 @@ export const EmployeeLeaveRequestActions: ActionListDTO = {
         loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Activate Employee Leave Request?',
+            title: 'Reject Employee Leave Request?',
             message:
                 'Are you sure you want to Reject this Employee Leave Request?',
-            okLabel: 'Activate',
+            okLabel: 'Rejected',
             cancelLabel: 'Cancel',
         },
 
@@ -97,9 +97,9 @@ export const EmployeeLeaveRequestActions: ActionListDTO = {
             okLabel: 'Delete',
         },
 
-        // condition: {
-        //     status: 'Pending',
-        // },
+        condition: {
+            status: 'Pending',
+        },
         returnModel: false,
     },
     details: {

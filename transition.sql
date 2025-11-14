@@ -1984,6 +1984,8 @@ CREATE TABLE IF NOT EXISTS xbank_employees_payroll_run (
     month TINYINT NOT NULL,
     generated_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     generated_by INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     status ENUM('Draft', 'Final') DEFAULT 'Draft',
     UNIQUE KEY ux_payroll_run (year, month)
 );
@@ -2005,6 +2007,7 @@ CREATE TABLE IF NOT EXISTS xbank_employees_salary_generated (
     slip_json JSON,
     ecr_json JSON,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (payroll_id) REFERENCES xbank_employees_payroll_run (id),
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id),
     UNIQUE KEY ux_salary_generated_emp_month (emp_id, year, month)
@@ -2017,6 +2020,7 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_balance (
     pl_balance DECIMAL(5, 2) DEFAULT 0,
     sl_balance DECIMAL(5, 2) DEFAULT 0,
     cl_balance DECIMAL(5, 2) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY ux_leave_balance (emp_id, year),
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
@@ -2040,14 +2044,15 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_request (
     remarks VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    leave_doc VARCHAR(255),
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
 );
 
-ALTER TABLE xbank_employee_leave_request
-ADD COLUMN leave_doc VARCHAR(255);
+-- ALTER TABLE xbank_employee_leave_request
+-- ADD COLUMN leave_doc VARCHAR(255);
 
-ALTER TABLE xbank_employee_leave_balance
-ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+-- ALTER TABLE xbank_employee_leave_balance
+-- ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
 
 -- employee_leave_entry (monthly aggregated approved leaves)
 CREATE TABLE IF NOT EXISTS xbank_employee_leave_entry (
@@ -2061,6 +2066,7 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_entry (
     lop_days DECIMAL(5, 2) DEFAULT 0, -- loss of pay days
     remark VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY ux_leave_entry_emp_month (emp_id, year, month),
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
 );
@@ -2068,3 +2074,10 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_entry (
 /* JOin staff to employee */
 ALTER TABLE `xbank_employees`
 ADD `staff_id` INT NOT NULL DEFAULT '0' AFTER `id`;
+
+-- NOC LOG TABLE
+ALTER TABLE noclog
+ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN created_narration VARCHAR(255);
+
+ALTER TABLE noclog ADD COLUMN dispatchNumber INT UNIQUE;
