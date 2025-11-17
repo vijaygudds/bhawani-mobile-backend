@@ -20,35 +20,6 @@ export class ExecuteNOCSendHook extends BaseHook {
     ): Promise<any> {
         console.log('Send NOc', previousData);
 
-        // Get current financial year
-        const currentWorkingDate = new MyDate(previousData.user.workingDate);
-        const currentFinancialYear =
-            currentWorkingDate.getFinancialYearString(); // e.g., "2023-2024"
-
-        // Get the financial year dates
-        const financialYearDates = currentWorkingDate.getFinancialYear('both');
-        const fyStartDate = financialYearDates.startDate;
-        const fyEndDate = financialYearDates.endDate;
-
-        // Find the last dispatch number in the current financial year
-        const lastNocInFY = await this.nocModel.findOne({
-            where: {
-                created_at: {
-                    [Op.between]: [fyStartDate, fyEndDate],
-                },
-                dispatchNumber: {
-                    [Op.ne]: null,
-                },
-            },
-            order: [['dispatchNumber', 'DESC']],
-            transaction,
-        });
-
-        // Calculate new dispatch number
-        const newDispatchNumber = lastNocInFY
-            ? lastNocInFY.dispatchNumber + 1
-            : 1;
-
         // Update the model instance
         previousData.modelInstance.received_narration =
             previousData.data.received_narration;
@@ -72,9 +43,46 @@ export class ExecuteNOCSendHook extends BaseHook {
             previousData.data.noc_hold_due_to;
         previousData.modelInstance.created_by_id =
             previousData.data.created_by_id;
+        previousData.modelInstance.to_branch_id =
+            previousData.data.to_branch_id;
 
-        // Set the new dispatch number
-        previousData.modelInstance.dispatchNumber = newDispatchNumber;
+        // Only assign dispatch number if it doesn't already exist
+        if (!previousData.modelInstance.dispatchNumber) {
+            // Get current financial year
+            const currentWorkingDate = new MyDate(
+                previousData.user.workingDate,
+            );
+            const currentFinancialYear =
+                currentWorkingDate.getFinancialYearString(); // e.g., "2023-2024"
+
+            // Get the financial year dates
+            const financialYearDates =
+                currentWorkingDate.getFinancialYear('both');
+            const fyStartDate = financialYearDates.startDate;
+            const fyEndDate = financialYearDates.endDate;
+
+            // Find the last dispatch number in the current financial year
+            const lastNocInFY = await this.nocModel.findOne({
+                where: {
+                    created_at: {
+                        [Op.between]: [fyStartDate, fyEndDate],
+                    },
+                    dispatchNumber: {
+                        [Op.ne]: null,
+                    },
+                },
+                order: [['dispatchNumber', 'DESC']],
+                transaction,
+            });
+
+            // Calculate new dispatch number
+            const newDispatchNumber = lastNocInFY
+                ? lastNocInFY.dispatchNumber + 1
+                : 1;
+
+            // Set the new dispatch number
+            previousData.modelInstance.dispatchNumber = newDispatchNumber;
+        }
 
         await previousData.modelInstance.save({ transaction });
 

@@ -88,7 +88,29 @@ export const NocLogActions: ActionListDTO = {
             cancelLabel: 'Cancel',
         },
 
-        condition: {},
+        condition: {
+            // send_at: null,
+        },
+        returnModel: false,
+    },
+    hold: {
+        name: 'hold',
+        label: 'Hold',
+        icon: 'front_hand',
+        description: 'Hold NOC',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'HOld Noc',
+            message: 'Please fill the details',
+            okLabel: 'Hold',
+            cancelLabel: 'Cancel',
+        },
+
+        condition: {
+            // is_noc_hold: false,
+        },
         returnModel: false,
     },
     dispatch: {
