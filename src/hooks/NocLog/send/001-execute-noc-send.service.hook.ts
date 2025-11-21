@@ -23,9 +23,9 @@ export class ExecuteNOCSendHook extends BaseHook {
         // Update the model instance
         previousData.modelInstance.received_narration =
             previousData.data.received_narration;
-        previousData.modelInstance.received_at =
-            previousData.user.workingDate.toString();
-        previousData.modelInstance.received_by_id = previousData.user.id;
+        previousData.modelInstance.received_at = previousData.data.received_at;
+        previousData.modelInstance.received_by_id =
+            previousData.data.received_by_id;
         previousData.modelInstance.send_at =
             previousData.user.workingDate.toString();
         previousData.modelInstance.send_narration =
