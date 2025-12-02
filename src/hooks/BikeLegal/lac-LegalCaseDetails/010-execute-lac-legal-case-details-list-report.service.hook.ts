@@ -234,12 +234,13 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 )
 
                 SELECT 
+                    a.id,
                     a.AccountNumber,
                     lc.name AS legal_case_no,
-                    lc.court AS court_name,
+                    legal_info.court_name,
                     legal_info.court_place,
                     lc.case_on,
-                    lc.autorised_person,
+                    legal_info.case_authorize_person,
                     lc.advocate,
                     m.name AS member_name,
                     m.cast,
@@ -287,7 +288,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     a.legal_case_finalised_on,
                     a.legal_case_not_submitted_reason,
                     lc.remarks AS legal_case_remark,
-                    lc.amount AS legal_case_amount,
+                    legal_info.amount AS legal_case_amount,
                     a.legal_process_given_date
                     
                     ${documentFields}

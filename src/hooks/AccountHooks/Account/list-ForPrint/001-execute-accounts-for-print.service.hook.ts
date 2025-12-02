@@ -1271,7 +1271,7 @@ export class AccountForPrint extends BaseHook {
             console.log('beforeBalance', balance);
 
             const trCreatedAt = new MyDate(tr.created_at);
-
+            // throw new Error('gsg');
             // Determine the end date for calculation - either today or tr.created_at, whichever is earlier
             const endDate = trCreatedAt <= today ? trCreatedAt : today;
 
@@ -1312,7 +1312,10 @@ export class AccountForPrint extends BaseHook {
                 finalDateDiff,
             );
             console.log('Final balance for calculation:', balance);
-
+            const temp = Math.round(
+                ((balance * (interest / 100)) / 365) * finalDateDiff,
+            );
+            console.log('timeOverChargeeeeeeeeeeeeeee', timeOverCharge);
             timeOverCharge += Math.round(
                 ((balance * (interest / 100)) / 365) * finalDateDiff,
             );
@@ -1321,6 +1324,7 @@ export class AccountForPrint extends BaseHook {
                 'Final timeOverCharge after adding remaining days:',
                 timeOverCharge,
             );
+            console.log('temp:', temp);
         }
 
         console.log('time over today', today);
@@ -1344,9 +1348,11 @@ export class AccountForPrint extends BaseHook {
         console.log('time over daysDiff', daysDiff);
 
         // // Calculate time over charge
-        timeOverCharge += Math.round(
-            ((balance * (interest / 100)) / 365) * daysDiff,
-        );
+
+        /* ye temporary comment kiya hai  */
+        // timeOverCharge += Math.round(
+        //     ((balance * (interest / 100)) / 365) * daysDiff,
+        // );
         console.log('after Loop time over ', timeOverCharge);
         // } else {
         //     let interest = 0;
