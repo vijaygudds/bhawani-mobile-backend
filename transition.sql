@@ -2081,3 +2081,9 @@ ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 ADD COLUMN created_narration VARCHAR(255),
 ADD COLUMN request_by_id INT NOT NULL DEFAULT '0' AFTER `id`,
 ADD COLUMN dispatchNumber INT UNIQUE;
+
+UPDATE `transaction_types`
+SET
+    `name` = 'PenaltyAmountRevert'
+WHERE
+    `transaction_types`.`id` = 43;

@@ -16,6 +16,7 @@ import {
     TRA_INTEREST_POSTING_IN_LOAN,
     TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
     TRA_PENALTY_AMOUNT_RECEIVED,
+    TRA_PENALTY_AMOUNT_REVERT,
 } from 'src/dto/constants';
 import AccountGuarantors from 'src/models/AccountGuarantor';
 import Document from 'src/models/Document';
@@ -278,10 +279,15 @@ export class AccountForPrint extends BaseHook {
                 (await this.rowModel.sum('amountCr', {
                     where: {
                         account_id: accJson.id,
-                        transaction_type_id:
-                            await this.transactionService.getTransactionTypeId(
-                                TRA_PENALTY_AMOUNT_RECEIVED,
-                            ),
+                        transaction_type_id: {
+                            [Op.in]: [43, 52],
+                            // [Op.in]: [
+                            //     await this.transactionService.getTransactionTypeId(
+                            //         TRA_PENALTY_AMOUNT_RECEIVED,
+                            //         TRA_PENALTY_AMOUNT_REVERT,
+                            //     ),
+                            // ],
+                        },
                     },
                     transaction,
                 })) || 0;

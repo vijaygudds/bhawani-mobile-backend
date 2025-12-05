@@ -87,6 +87,7 @@ export const TRA_NEW_MEMBER_REGISTRATION_AMOUNT = 'NewMemberRegistrationAmount';
 export const TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT = 'PenaltyAccountAmountDeposit';
 export const TRA_PENALTY_ACCOUNT_AMOUNT_CHARGE = 'PenaltyAccountAmountDeposit';
 export const TRA_PENALTY_AMOUNT_RECEIVED = 'PenaltyAmountReceived';
+export const TRA_PENALTY_AMOUNT_REVERT = 'PenaltyAmountRevert';
 export const TRA_OTHER_AMOUNT_RECEIVED = 'OtherAmountReceived';
 export const TRA_FOR_CLOSE_ACCOUNT_AMOUNT_DEPOSIT =
     'ForCloseAccountAmountDeposit';
