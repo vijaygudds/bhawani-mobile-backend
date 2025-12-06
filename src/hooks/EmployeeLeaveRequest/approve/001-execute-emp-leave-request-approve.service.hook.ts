@@ -102,6 +102,8 @@ export class ExecuteEmployeeLeaveRequestApprovedHook extends BaseHook {
         await entry.save({ transaction });
 
         // mark request approved
+        request.isApplicationPending = previousData.data.isApplicationPending;
+        request.remarks = previousData.data.remarks;
         request.status = 'Approved';
         request.approved_by = previousData.user.id;
         request.approved_on = previousData.user.workingDate.toString();

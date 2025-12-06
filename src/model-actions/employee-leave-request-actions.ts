@@ -34,7 +34,7 @@ export const EmployeeLeaveRequestActions: ActionListDTO = {
         },
 
         condition: {
-            status: 'Pending',
+            // status: 'Pending',
         },
         returnModel: false,
     },
@@ -47,7 +47,7 @@ export const EmployeeLeaveRequestActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'confirmation',
+            mode: 'form',
             title: 'Approved Employee Leave Request?',
             message:
                 'Are you sure you want to Approved this Employee Leave Request?',

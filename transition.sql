@@ -2048,6 +2048,10 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_request (
     FOREIGN KEY (emp_id) REFERENCES xbank_employees (id)
 );
 
+ALTER TABLE xbank_employee_leave_request
+ADD COLUMN `isApplicationPending` TINYINT NOT NULL DEFAULT 0,
+ADD COLUMN leave_proof VARCHAR(255);
+
 -- ALTER TABLE xbank_employee_leave_request
 -- ADD COLUMN leave_doc VARCHAR(255);
 

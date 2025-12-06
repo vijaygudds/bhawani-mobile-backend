@@ -39,6 +39,9 @@ export class BeforeUpdateImageRemoveExistingImageOnEmployeeLeaveRequest extends 
         const photoFile = previousData.files.find(
             (file) => file.fieldname === 'leave_doc',
         );
+        const profFile = previousData.files.find(
+            (file) => file.fieldname === 'leave_proof',
+        );
         const emp = await this.leaveModel.findOne({
             where: {
                 id: previousData.data.id,
@@ -52,7 +55,9 @@ export class BeforeUpdateImageRemoveExistingImageOnEmployeeLeaveRequest extends 
         if (photoFile) {
             await this.fileService.deleteFile(emp.leave_doc);
         }
-
+        if (profFile) {
+            await this.fileService.deleteFile(emp.leave_proof);
+        }
         // await this.fileService.deleteFile(member.photo_image);
         // const filePath = await this.fileService.uploadFile(
         //     `uploads/Accounts/DDS/Account_${previousData.data.AccountNumber}`,

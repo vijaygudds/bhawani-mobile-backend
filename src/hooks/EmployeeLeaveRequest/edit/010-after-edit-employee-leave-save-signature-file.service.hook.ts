@@ -33,27 +33,26 @@ export class SaveSignatureAndPhotoImageFileForEmployeeLeaveRequestOnEdit extends
         const photoFile = previousData.files.find(
             (file) => file.fieldname === 'leave_doc',
         );
+        const proofFile = previousData.files.find(
+            (file) => file.fieldname === 'leave_proof',
+        );
         if (photoFile) {
             const photoFilePath = await this.fileService.uploadFile(
                 `uploads/EmployeeLeaveRequest_${previousData.modelInstance.id}`,
-                'Leave_Doc',
+                'Leave_Application',
                 photoFile,
             );
             previousData.modelInstance.leave_doc = photoFilePath;
         }
-        // const signatureFile = previousData.files.find(
-        //     (file) => file.fieldname === 'employee_image_signature',
-        // );
-        // if (signatureFile) {
-        //     const signatureFilePath = await this.fileService.uploadFile(
-        //         `uploads/Employee_${previousData.modelInstance.emp_code}`,
-        //         'signature',
-        //         signatureFile,
-        //     );
+        if (proofFile) {
+            const proofFilePath = await this.fileService.uploadFile(
+                `uploads/EmployeeLeaveRequest_${previousData.modelInstance.id}`,
+                'Leave_proof',
+                proofFile,
+            );
+            previousData.modelInstance.leave_proof = proofFilePath;
+        }
 
-        //     previousData.modelInstance.employee_image_signature =
-        //         signatureFilePath;
-        // }
         await previousData.modelInstance.save({ transaction });
 
         return previousData;

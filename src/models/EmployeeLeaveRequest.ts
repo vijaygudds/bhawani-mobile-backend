@@ -53,6 +53,10 @@ export default class EmployeeLeaveRequest extends Model {
 
     @Column(DataType.STRING)
     remarks: string;
+    @Column(DataType.BOOLEAN)
+    isApplicationPending: boolean;
     @Column
     leave_doc: string;
+    @Column
+    leave_proof: string;
 }
