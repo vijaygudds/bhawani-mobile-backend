@@ -2029,7 +2029,7 @@ CREATE TABLE IF NOT EXISTS xbank_employee_leave_balance (
 CREATE TABLE IF NOT EXISTS xbank_employee_leave_request (
     id INT AUTO_INCREMENT PRIMARY KEY,
     emp_id INT NOT NULL,
-    leave_type ENUM('PL', 'SL', 'CL') NOT NULL,
+    leave_type ENUM('PL', 'SL', 'CL', 'Absent') NOT NULL,
     from_date DATE NOT NULL,
     to_date DATE NOT NULL,
     total_days DECIMAL(5, 2) NOT NULL,

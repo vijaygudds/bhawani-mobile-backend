@@ -90,7 +90,7 @@ export const EmployeeLeaveRequestActions: ActionListDTO = {
         mode: 'SingleRecord',
         loadBy: 'id',
         ui: {
-            mode: 'form',
+            mode: 'confirmation',
             title: 'Delete Employee Leave Request',
             message: 'Delete Employee Leave Request ?',
             cancelLabel: 'Cancel',

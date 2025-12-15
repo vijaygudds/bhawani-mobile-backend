@@ -116,6 +116,24 @@ export const EmployeeActions: ActionListDTO = {
         condition: {},
         returnModel: false,
     },
+    leaveDetails: {
+        name: 'leaveDetails',
+        label: 'Leave Details',
+        icon: 'details',
+        description: 'Leave Details',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Leave Details',
+            message: 'Leave Details ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Details',
+        },
+
+        condition: {},
+        returnModel: false,
+    },
 
     details: {
         name: 'details',

@@ -1014,6 +1014,7 @@ export class AccountService {
             );
 
             // Calculate ONLY premium amount for this batch (no interest yet)
+            // const premiumSum = allPremiums.reduce(
             const premiumSum = premiumsToSum.reduce(
                 (sum, premium) =>
                     sum +
@@ -1021,11 +1022,30 @@ export class AccountService {
                     interest,
                 0,
             );
+            // const premiumSum = premiumsToSum.reduce((sum, premium) => {
+            //     console.log('Current sum:', sum);
+            //     console.log('Premium object:', premium);
+            //     console.log('Paid:', premium.Paid);
+            //     console.log('Amount:', premium.Amount);
+            //     console.log(
+            //         'Paid * Amount:',
+            //         Number(premium.Paid) * Number(premium.Amount),
+            //     );
+            //     console.log('Interest:', interest);
+            //     console.log('---');
+
+            //     return (
+            //         sum +
+            //         Number(premium.Paid) * Number(premium.Amount) +
+            //         interest
+            //     );
+            // }, 0);
 
             console.log(`Year ${i} premium sum:`, premiumSum);
 
             // Add this year's premiums to product
             product += premiumSum;
+            console.log('product', product);
 
             console.log(`Product after adding Year ${i} premiums:`, product);
             console.log(`Previous total interest:`, totalInterest);
