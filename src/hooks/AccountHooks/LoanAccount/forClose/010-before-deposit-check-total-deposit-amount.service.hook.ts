@@ -36,7 +36,9 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         const asOnDate = previousData.user.workingDate;
-
+        previousData.data.transaction_reference = 'ForClose';
+        previousData.data.transaction_reference_type = 'cash';
+        previousData.data.narration = '';
         const totalCrBalance: number =
             await this.accountService.getAccountBalanceAsOfDate(
                 previousData.modelInstance,

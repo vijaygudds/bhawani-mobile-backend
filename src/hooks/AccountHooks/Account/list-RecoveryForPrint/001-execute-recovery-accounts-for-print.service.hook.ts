@@ -34,6 +34,8 @@ import Agent from 'src/models/Agent';
 import { first, of } from 'rxjs';
 import e from 'express';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
+import { NUMBER } from 'sequelize';
+import { HelperService } from 'src/helper/helper.service';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -58,6 +60,7 @@ export class AccountForPrint extends BaseHook {
         private branchModel: typeof Branch,
         @InjectModel(Closing)
         private closingModel: typeof Closing,
+        private readonly helperService: HelperService,
 
         private accountService: AccountService,
         private transactionService: TransactionService,
@@ -229,6 +232,12 @@ export class AccountForPrint extends BaseHook {
             );
             // accJson.monthly_interest_amount =
             //     accJson.emi_amount * accJson.totalEmiCount;
+            const oneMonthInterest = await this.rowModel.findOne({
+                attributes: ['amountDr'],
+                where: { transaction_type_id: 28, account_id: accJson.id },
+                transaction,
+            });
+            accJson.oneMonthInterest = oneMonthInterest.amountDr;
             accJson.monthly_interest_amount = await this.rowModel.sum(
                 'amountDr',
                 {
@@ -252,11 +261,11 @@ export class AccountForPrint extends BaseHook {
                 TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
                 transaction,
             );
-            accJson.other_charges = await this.accountService.getOtherCharges(
+            accJson.other_charges = await this.getOtherCharges(
                 accJson.id,
                 transaction,
             );
-            accJson.OtherReceived = await this.accountService.getOtherReceived(
+            accJson.OtherReceived = await this.getOtherReceived(
                 accJson,
                 transaction,
                 previousData.user.workingDate.toString(),
@@ -299,6 +308,23 @@ export class AccountForPrint extends BaseHook {
             accJson.AmountCreditedEMI = premiums.reduce((sum, premium) => {
                 return sum + premium.Amount * premium.Paid;
             }, 0);
+            accJson.actualEmiAmountCredit = await this.rowModel.sum(
+                'amountCr',
+                {
+                    where: { transaction_type_id: 18, account_id: accJson.id },
+                    transaction,
+                },
+            );
+            console.log(
+                'accJson.actualEmiAmountCredit',
+                typeof accJson.actualEmiAmountCredit,
+            );
+            console.log(
+                'accJson.actualEmiAmountCredit',
+                accJson.actualEmiAmountCredit,
+            );
+            accJson.extraEmiAmount =
+                accJson.actualEmiAmountCredit - accJson.AmountCreditedEMI;
             accJson.remaining_EMI_amount =
                 accJson.monthly_interest_amount - accJson.AmountCreditedEMI;
 
@@ -402,7 +428,8 @@ export class AccountForPrint extends BaseHook {
                 accJson.AmountCreditedEMI +
                 accJson.AmountCreditedPenalty +
                 accJson.OtherReceived +
-                accJson.gst_amount_cr;
+                accJson.gst_amount_cr +
+                accJson.extraEmiAmount;
 
             accJson.AmountCreditedOther =
                 accJson.AmountCreditedTotal -
@@ -921,5 +948,104 @@ export class AccountForPrint extends BaseHook {
         const int = Math.round((totalInterest * 40) / 100.0);
         console.log('int', int);
         return totalInterest;
+    }
+
+    public async getOtherCharges(
+        accountId: number,
+        transaction: Transaction,
+        asOnDate?: string,
+    ): Promise<number> {
+        // const transactionTypeId =
+        //     await this.transactionService.getTransactionTypeId(transactionType);
+        // console.log('Transaction Type ID:', transactionTypeId);65,70,68,77,86,80,83,84,71,66,75,78,69,82,81,87,8,28,31
+        const whereClause: any = {
+            account_id: accountId,
+            // transaction_type_id: { [Op.in]: [13, 39, 46] },
+            transaction_type_id: {
+                [Op.notIn]: [
+                    65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
+                    87, 8, 28, 31, 18,
+                ],
+            },
+        };
+
+        // if (!asOnDate) {
+        //     asOnDate = this.helperService.dateSystem().toString();
+        // }
+        if (asOnDate) {
+            whereClause.created_at = {
+                [Op.lt]: this.helperService
+                    .dateSystem(asOnDate)
+                    .addDays(1)
+                    .toString(),
+            };
+        }
+        console.log('asOnDate:', asOnDate);
+
+        const amountDr: number = await this.rowModel.sum('amountDr', {
+            where: whereClause,
+            transaction,
+        });
+
+        console.log('Amount Dr:', amountDr);
+
+        return amountDr || 0; // Return 0 if amountCr is null
+    }
+    public async getOtherReceived(
+        account: Account,
+        transaction: Transaction,
+        asOnDate?: string,
+    ): Promise<number> {
+        // const transactionTypeId =
+        //     await this.transactionService.getTransactionTypeId(transactionType);
+        // console.log('Transaction Type ID:', transactionTypeId);
+        const whereClause: any = {
+            account_id: account.id,
+            transaction_type_id: {
+                [Op.notIn]: [
+                    65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
+                    87, 52, 18,
+                ],
+            },
+        };
+
+        // if (!asOnDate) {
+        //     asOnDate = this.helperService.dateSystem().toString();
+        // }
+        if (asOnDate) {
+            whereClause.created_at = {
+                [Op.lt]: this.helperService
+                    .dateSystem(asOnDate)
+                    .addDays(1)
+                    .toString(),
+            };
+        }
+        console.log('asOnDate:', asOnDate);
+
+        const amountCr: number = await this.rowModel.sum('amountCr', {
+            where: whereClause,
+            transaction,
+        });
+
+        // const paidPremiumCount = await this.accountService.getPaidPremiumsCount(
+        //     account,
+        //     null,
+        //     transaction,
+        // );
+        // const premiumAmount = await this.accountService.getPremiumAmount(
+        //     account.id,
+        //     transaction,
+        // );
+        console.log('Amount OtherReceived Cr:', amountCr);
+        // console.log('paidPremiumCount :', paidPremiumCount);
+        // console.log('premiumAmount :', premiumAmount);
+
+        // const paidPremium = paidPremiumCount * premiumAmount;
+        // console.log('paidPremium :', paidPremium);
+        // const otherReceived = amountCr - paidPremium;
+        // console.log('otherReceived :', otherReceived);
+        // return amountCr || paidPremium || 0; // Return paidPremium if amountCr is null or 0
+        // return Math.abs(otherReceived) || 0; // Return paidPremium if amountCr is null or 0
+        return Math.abs(amountCr) || 0; // Return paidPremium if amountCr is null or 0
     }
 }

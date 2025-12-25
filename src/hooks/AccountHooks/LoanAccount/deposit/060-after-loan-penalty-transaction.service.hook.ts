@@ -38,39 +38,44 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         await this._validateData(previousData.data, AccountDepositDataDTO);
-        if (!previousData.data.penalty) return previousData;
-        let narration = previousData.data.narration;
-        if (narration) {
-            narration = previousData.data.narration;
-        } else {
-            narration =
-                'Penal Interest Received in Account' +
-                SPACE +
-                previousData.modelInstance.AccountNumber;
+        if (!previousData.data.gstEntry && previousData.data.penalty) {
+            // if (!previousData.data.penalty) return previousData;
+            let narration = previousData.data.narration;
+            if (narration) {
+                narration = previousData.data.narration;
+            } else {
+                narration =
+                    'Penal Interest Received in Account' +
+                    SPACE +
+                    previousData.modelInstance.AccountNumber;
+            }
+            // console.log('penalty => previousData => ', narration);
+            // throw new Error('penalty => ');
+            const penalty = await this.accountService.penalty(
+                previousData.data.penalty,
+                narration,
+                previousData.modelInstance,
+                previousData.data.debit_account.AccountNumber,
+                previousData.user,
+                transaction,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
+                previousData.data.transaction_uuid,
+            );
+            await previousData.modelInstance.reload({ transaction });
+            const trn = await this.transactionModel.findOne({
+                where: { id: penalty },
+                transaction,
+            });
+            // console.log('penalty uuid', previousData.data.transaction_uuid);
+            // console.log('previousData.data.Amount', previousData.data.Amount);
+            // throw new Error('Penalty');
+            if (!previousData.data.Amount) {
+                previousData.data.transaction_id = trn.id;
+                previousData.data.transaction_uuid = trn.uuid;
+            }
+            console.log('penalty page model', previousData);
         }
-        // console.log('penalty => previousData => ', narration);
-        // throw new Error('penalty => ');
-        const penalty = await this.accountService.penalty(
-            previousData.data.penalty,
-            narration,
-            previousData.modelInstance,
-            previousData.data.debit_account.AccountNumber,
-            previousData.user,
-            transaction,
-            previousData.data.transaction_reference_type,
-            previousData.data.transaction_reference,
-            previousData.data.transaction_uuid,
-        );
-        await previousData.modelInstance.reload({ transaction });
-        const trn = await this.transactionModel.findOne({
-            where: { id: penalty },
-            transaction,
-        });
-        if (!previousData.data.Amount) {
-            previousData.data.transaction_id = trn.id;
-            previousData.data.transaction_uuid = trn.uuid;
-        }
-
         return previousData;
     }
 }

@@ -40,16 +40,26 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         >,
         transaction: Transaction,
     ) {
-        console.log('previousData.debit account', previousData.data);
+        // console.log('previousData.debit account', previousData.data);
         if (typeof previousData.data.debit_account === 'string') {
             previousData.data.debit_account = JSON.parse(
                 previousData.data.debit_account,
             );
         }
+        console.log(
+            'previousData.transaction_reference_type',
+            previousData.data.transaction_reference_type,
+        );
+        console.log(
+            'previousData.transaction_reference',
+            previousData.data.transaction_reference,
+        );
+        console.log('previousData.narration', previousData.data.narration);
         previousData.data = await this._validateData(
             previousData.data,
             AccountDepositDataDTO,
         );
+        // throw new Error('Running for Forclose');
         if (previousData.modelInstance.is_given_for_legal_process == true) {
             throw new ValidationException({
                 Account: [
@@ -61,10 +71,10 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         if (previousData.data.debit_account.scheme_type != 'SavingAndCurrent') {
             return previousData;
         }
-        console.log(
-            'previousData.data.debit_account',
-            previousData.data.debit_account,
-        );
+        // console.log(
+        //     'previousData.data.debit_account',
+        //     previousData.data.debit_account,
+        // );
         const debit_account = await this.accountModel.findOne({
             where: {
                 id: previousData.data.debit_account.id,
@@ -76,7 +86,7 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         //     .dateSystem(previousData.data.to_date)
         //     .addDays(1)
         //     .toString();
-        console.log('debit_account', debit_account);
+        // console.log('debit_account', debit_account);
 
         const openingTransactionCr = await this.accountTransactionRow.sum(
             'amountCr',

@@ -45,7 +45,8 @@ export class AfterDepositCheckAndUpdateAccountStatus extends BaseHook {
         //     previousData.modelInstance.CurrentBalanceDr -
         //         previousData.modelInstance.CurrentBalanceCr,
         // );
-
+        // console.log('markMature', previousData);
+        // throw new Error('Mark Mature Page');
         const drBalance = previousData.modelInstance.CurrentBalanceDr;
         const crBalance = previousData.modelInstance.CurrentBalanceCr;
         const balance = drBalance - crBalance;

@@ -35,9 +35,13 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         console.log('file 2');
         if (!previousData.data.gstEntry && previousData.data.Amount) {
             console.log('file 2 In');
-            console.log('previousData-deposit => ', previousData.data);
-            console.log('previousData-user => ', previousData.user);
-
+            // console.log('previousData-deposit => ', previousData.data);
+            // console.log('previousData-user => ', previousData.user);
+            // console.log(
+            //     'previousData.modelInstance',
+            //     previousData.modelInstance,
+            // );
+            // throw new Error('Emi Deposited file 2');
             if (!previousData.user.branch_id) {
                 previousData.user.branch_id =
                     previousData.data.debit_account.branch_id;
@@ -80,6 +84,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 previousData.data.Amount,
             );
             previousData.data.transaction_uuid = trans.uuid;
+            console.log('EMI UUID', previousData.data.transaction_uuid);
             previousData.data.transaction_id = await trans.execute();
         }
         await previousData.modelInstance.reload({ transaction });

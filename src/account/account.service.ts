@@ -454,6 +454,7 @@ export class AccountService {
         //     'Penal Interest Received in Account' +
         //     SPACE +
         //     creditAccount.AccountNumber;
+        console.log('penalty function penalty', transaction_uuid);
         let debitAccountNumber = debitAccount;
         if (!debitAccount) {
             debitAccountNumber = branchCode + SPACE + CASH_ACCOUNT;
@@ -479,8 +480,8 @@ export class AccountService {
         await trans.addDebitAccount(debitAccountNumber, amount);
         await trans.addCreditAccount(creditAccount.AccountNumber, amount);
         console.log('narration =>', narration);
-        console.log('debit Account =>', debitAccount);
-
+        // console.log('debit Account =>', debitAccount);
+        transaction_uuid = trans.uuid;
         return await trans.execute();
     }
     public async lockAccount(

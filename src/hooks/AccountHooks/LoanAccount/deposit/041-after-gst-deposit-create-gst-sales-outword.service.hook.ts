@@ -44,7 +44,10 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
     > {
         // throw new Error('vljflsdffl');
         if (previousData.data.gstEntry > 0) {
-            console.log('previousData-General-OutWord => ', previousData.data);
+            console.log(
+                'previousData-General-OutWord => ',
+                previousData.modelInstance,
+            );
             const trans_model = await this.traModel.findOne({
                 where: {
                     id: previousData.data.transaction_id,
@@ -84,10 +87,10 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
             console.log('totalsgstAmount =>>>', totalsgstAmount);
             console.log('totalcgstAmount =>>>>', totalcgstAmount);
 
-            // console.log(
-            //     'previousData.data.gstEntry 12313 ===  ',
-            //     previousData.data.gstEntry,
-            // );
+            console.log(
+                'previousData.data.gstEntry 12313 ===  ',
+                previousData.data.gstEntry,
+            );
             await this.outWordModel.create(
                 {
                     transaction_type_id: trans_model.transaction_type_id,
@@ -109,6 +112,10 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
                     allow_date: previousData.user.workingDate.toString(false),
                 },
                 { transaction },
+            );
+            console.log(
+                'previousData.data.gstEntry 456666 ===  ',
+                previousData.data.gstEntry,
             );
         }
         // throw new Error('this out word files entry Loan');

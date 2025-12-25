@@ -50,7 +50,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
         if (previousData.data.gstEntry) return previousData;
 
         console.log('file 3 in');
-        console.log('previousData-PayPremium => ', previousData.data);
+        // console.log('previousData-PayPremium => ', previousData.data);
         await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log(
         //     'previousModelInstance-deposit => ',
@@ -157,7 +157,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                 NumberOfPremiums,
         );
         console.log('NumberOfPremiums ===> ', NumberOfPremiums);
-        console.log('previousData.model ===> ', previousData.modelInstance);
+        // console.log('previousData.model ===> ', previousData.modelInstance);
         console.log('Interest ===> ', interest);
         const premiumAmountAdjusted = paidEMI * emi.Amount;
         console.log('PaidEMI ===> ', paidEMI);
