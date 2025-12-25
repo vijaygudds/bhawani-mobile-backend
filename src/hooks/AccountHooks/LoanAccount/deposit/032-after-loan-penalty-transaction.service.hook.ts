@@ -45,7 +45,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
                 'IN previousData.data.penalty',
                 previousData.data.penalty,
             );
-            throw new Error('IN');
+            // throw new Error('IN');
 
             // if (!previousData.data.penalty) return previousData;
             let narration = previousData.data.narration;
@@ -84,7 +84,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
             }
             console.log('penalty page model', previousData);
         }
-        throw new Error('Out');
+        // throw new Error('Out');
         return previousData;
     }
 }
