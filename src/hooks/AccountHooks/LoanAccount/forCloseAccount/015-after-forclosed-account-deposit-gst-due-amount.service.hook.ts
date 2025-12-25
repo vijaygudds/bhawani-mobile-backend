@@ -155,7 +155,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
             }
         }
         console.log('data gst', gstDue);
-        console.log('adjustment Rows', adjustedRows);
+        // console.log('adjustment Rows', adjustedRows);
         const gstType = await this.configModel.findAll({
             attributes: ['config_value'],
             where: { config_key: 'MEMORANDUM_TRANSACTION' },
@@ -184,8 +184,8 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
             previousData.data.transaction_type = matchedConfig.label;
 
             // ✅ THIS IS WHAT YOU ASKED
-            previousData.data.Amount = adj.adjustedAmount;
-            previousData.data.gstEntry = true;
+            // previousData.data.Amount = adj.adjustedAmount;
+            // previousData.data.gstEntry = true;
 
             console.log('Posting Data:', {
                 memorandum_type: previousData.data.memorandum_type,
@@ -196,7 +196,8 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                 ...previousData.data,
                 memorandum_type: matchedConfig.value,
                 transaction_type: matchedConfig.label,
-                Amount: previousData.data.Amount,
+                Amount: adj.adjustedAmount,
+                gstEntry: true,
             };
             // console.log('data', data);
             if (previousData.data.Amount) {

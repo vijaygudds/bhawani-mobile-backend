@@ -29,6 +29,7 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         transaction: Transaction,
     ): Promise<AfterActionExecuteParams<LoanAccount>> {
         // console.log('Discount', previousData.data.discount);
+        await previousData.modelInstance.reload({ transaction });
         const currentCr = Number(
             previousData.modelInstance.CurrentBalanceCr ?? 0,
         );
@@ -54,11 +55,13 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         if (AccountBalance > 0) {
             discount = AccountBalance;
         }
+        console.log('Balance', previousData.data.balance);
         console.log('Account Balance', AccountBalance);
         console.log('forcloseAccountAmount', forcloseAccountAmount);
         console.log('Discount', discount);
         console.log('Forclose Discount uuid before', previousData.data.uuid);
         // throw new Error('discount');
+        // throw new Error('Discount');
         if (!discount) return previousData;
         const narration = `BEING DISCOUNT PAID TO ${previousData.modelInstance.AccountNumber}`;
         const trans = this.transactionService.createNewTransaction(
@@ -91,7 +94,6 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         console.log('Forclose Discount uuid after', previousData.data.uuid);
         previousData.data.transaction_id = await trans.execute();
         await previousData.modelInstance.reload({ transaction });
-        // throw new Error('Discount');
         return previousData;
     }
 }

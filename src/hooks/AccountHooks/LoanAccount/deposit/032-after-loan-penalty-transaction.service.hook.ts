@@ -38,7 +38,15 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         await this._validateData(previousData.data, AccountDepositDataDTO);
+        console.log('previousData.data.gstEntry', previousData.data.gstEntry);
+        console.log('previousData.data.penalty', previousData.data.penalty);
         if (!previousData.data.gstEntry && previousData.data.penalty) {
+            console.log(
+                'IN previousData.data.penalty',
+                previousData.data.penalty,
+            );
+            throw new Error('IN');
+
             // if (!previousData.data.penalty) return previousData;
             let narration = previousData.data.narration;
             if (narration) {
@@ -76,6 +84,7 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
             }
             console.log('penalty page model', previousData);
         }
+        throw new Error('Out');
         return previousData;
     }
 }

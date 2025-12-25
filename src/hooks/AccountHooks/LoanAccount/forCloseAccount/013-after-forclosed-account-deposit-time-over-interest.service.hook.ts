@@ -38,7 +38,7 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
         narration = `Time Over Charge Received in ${previousData.modelInstance.AccountNumber}`;
         debitAccount = await this.accountService.getAccountByAccountNumber(
             previousData.user.branch.Code +
-                ' Time Over Charge On ' +
+                ' Time Over Interest On ' +
                 previousData.modelInstance.scheme_name,
             transaction,
         );
@@ -93,11 +93,11 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
         );
 
         await transCr.addDebitAccount(
-            previousData.modelInstance.AccountNumber,
+            debitAccount.AccountNumber,
             timeOverAmount,
         );
         await transCr.addCreditAccount(
-            debitAccount.AccountNumber,
+            previousData.modelInstance.AccountNumber,
             timeOverAmount,
         );
         console.log(
@@ -108,7 +108,6 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
         previousData.data.transaction_id = await transCr.execute();
         await previousData.modelInstance.reload({ transaction });
 
-        throw new Error('Time Over');
         return previousData;
     }
 }

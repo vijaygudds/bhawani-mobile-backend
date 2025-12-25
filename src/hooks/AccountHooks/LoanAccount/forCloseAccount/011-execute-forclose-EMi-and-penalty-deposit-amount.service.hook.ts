@@ -31,11 +31,13 @@ export class ExecuteForCloseTransactionForEMIAndPenalty extends BaseHook {
         previousData: ActionExecuteParams<LoanAccount>,
         transaction: Transaction,
     ): Promise<ActionExecuteParams<LoanAccount>> {
-        console.log('previous data AMount', previousData.data.Amount);
-        console.log('previous data penalty', previousData.data.penalty);
+        const amount = Number(previousData.data.Amount ?? 0);
+        const penalty = Number(previousData.data.penalty ?? 0);
 
-        /* Execute Main Loan Account Deposit  action Hook call for Emi And Penalty Deposit Amount */
-        if (previousData.data.Amount) {
+        console.log('previous data Amount', amount);
+        console.log('previous data penalty', penalty);
+
+        if (amount > 0 || penalty > 0) {
             await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
                 'LoanAccount',
                 'deposit',

@@ -32,6 +32,16 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         previousData: BeforeActionExecuteParams<LoanAccount>,
         transaction: Transaction,
     ): Promise<BeforeActionExecuteParams<LoanAccount>> {
+        if (
+            previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
+            'Reducing'
+        ) {
+            throw new ValidationException({
+                forCloseAmount: [
+                    `This Account Scheme is Reducing, Please Close this Account Manually`,
+                ],
+            });
+        }
         const currentCr = Number(
             previousData.modelInstance.CurrentBalanceCr ?? 0,
         );
@@ -52,6 +62,8 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         console.log('amountCr', amountCr);
         console.log('amountDr', amountDr);
         console.log('AccountBalance', AccountBalance);
+        const settlementAmount = previousData.data.forecloseAmount;
+
         if (amountCr > amountDr) {
             throw new ValidationException({
                 forCloseAmount: [
@@ -71,12 +83,11 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         // console.log('previousData.narration', previousData.data.narration);
         const forClose = previousData.data.forCloseAccount;
 
-        const settlementAmount = previousData.data.forecloseAmount;
-        if (previousData.data.forecloseAmount > settlementAmount) {
+        if (previousData.data.forecloseAmount > forClose.forCloseAmount) {
             throw new ValidationException({
                 forCloseAmount: [
                     "Can't deposit more than ForClose Amount " +
-                        settlementAmount,
+                        forClose.forCloseAmount,
                 ],
             });
         }
@@ -140,7 +151,8 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
                 balance = balance - remainingEmi;
             }
         }
-
+        if (previousData.data.AMount === undefined)
+            previousData.data.Amount = 0;
         console.log('EMI Adjusted Amount:', previousData.data.Amount);
         console.log('Balance After EMI:', balance);
 
@@ -247,6 +259,16 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             previousData.data.forCloseCharge,
         );
         console.log('forcloseAccountAmount', settlementAmount);
+        let discount = 0;
+        discount = AccountBalance - settlementAmount;
+        // if (AccountBalance > 0) {
+        //     discount = AccountBalance;
+        // }
+        console.log('Balance', balance);
+        console.log('Account Balance', AccountBalance);
+        console.log('forcloseAccountAmount', settlementAmount);
+        console.log('Discount', discount);
+        previousData.data.gstEntry = 0;
         // console.log('Discount', discount);
         // console.log('previousData.data.discount', previousData.data.discount);
         // ---------------- OPTIONAL (Future Use) ----------------
