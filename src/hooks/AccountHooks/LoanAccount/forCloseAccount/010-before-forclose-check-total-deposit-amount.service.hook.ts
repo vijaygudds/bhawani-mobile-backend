@@ -136,11 +136,11 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
 
         console.log('ForClose Amount:', balance);
         console.log('totalPremium:', totalPremium);
-        // console.log('Remaining EMI:', remainingEmi);
+        console.log('Remaining EMI:', remainingEmi);
 
         // ---------------- EMI ADJUSTMENT ----------------
 
-        if (balance < remainingEmi) {
+        if (balance <= remainingEmi) {
             // Partial EMI payment
             previousData.data.Amount = balance;
             balance = 0;
@@ -151,7 +151,7 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
                 balance = balance - remainingEmi;
             }
         }
-        if (previousData.data.AMount === undefined)
+        if (previousData.data.Amount === undefined)
             previousData.data.Amount = 0;
         console.log('EMI Adjusted Amount:', previousData.data.Amount);
         console.log('Balance After EMI:', balance);
