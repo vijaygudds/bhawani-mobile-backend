@@ -108,7 +108,13 @@ export class LACBikeSellNoticeDueReport extends BaseHook {
                     COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id NOT IN (${otherChanges})), 0) - 
                     COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id), 0) - ((SELECT Amount FROM premiums WHERE account_id = a.id ORDER BY id DESC LIMIT 1) * (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < :to_date) + COALESCE((SELECT SUM(amountCr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 52), 0)) AS other_charge_due,
                     ((SELECT SUM(Amount) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') + COALESCE((SELECT SUM(amountDr) FROM transaction_row WHERE account_id = a.id AND transaction_type_id = 31), 0) + COALESCE((SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NOT NULL AND DueDate < '${to_date}') * (SELECT MAX(Amount) FROM premiums WHERE account_id = a.id), 0)) AS total_due,
-                    a.created_at
+                    a.created_at,
+                    a.is_given_for_legal_process AS In_Legal_process,
+                    a.legal_process_given_date AS Legal_process_date,
+                    a.is_in_legal AS In_Legal,
+                    a.legal_filing_date AS In_Legal_date,
+                    a.is_in_arbitration AS In_Arbitration,
+                    a.arbitration_on AS Arbitration_date
                     ${documentFields}
                     ${documentSubmissionFields}
                 FROM 

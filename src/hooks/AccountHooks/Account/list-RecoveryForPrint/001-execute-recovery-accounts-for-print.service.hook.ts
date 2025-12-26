@@ -237,7 +237,7 @@ export class AccountForPrint extends BaseHook {
                 where: { transaction_type_id: 28, account_id: accJson.id },
                 transaction,
             });
-            accJson.oneMonthInterest = oneMonthInterest.amountDr;
+            accJson.oneMonthInterest = oneMonthInterest?.amountDr;
             accJson.monthly_interest_amount = await this.rowModel.sum(
                 'amountDr',
                 {
@@ -305,12 +305,12 @@ export class AccountForPrint extends BaseHook {
                 where: { account_id: accJson.id },
                 transaction,
             });
-            // accJson.AmountCreditedEMI = premiums.reduce((sum, premium) => {
-            //     return sum + premium.Amount * premium.Paid;
-            // }, 0);
-            accJson.AmountCreditedEMI =
-                accJson.totalEmiCount * accJson.oneMonthInterest +
-                accJson.Amount;
+            accJson.AmountCreditedEMI = premiums.reduce((sum, premium) => {
+                return sum + premium.Amount * premium.Paid;
+            }, 0);
+            // accJson.AmountCreditedEMI =
+            //     accJson.PaidEmiCount * accJson.oneMonthInterest +
+            //     accJson.Amount;
             accJson.actualEmiAmountCredit = await this.rowModel.sum(
                 'amountCr',
                 {

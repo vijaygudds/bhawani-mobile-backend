@@ -68,7 +68,7 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                     },
                     transaction,
                 });
-                const oneMonthInterest = oneMonthInterestData.amountDr;
+                const oneMonthInterest = oneMonthInterestData?.amountDr;
                 const monthly_interest_amount = await this.rowModel.sum(
                     'amountDr',
                     {
