@@ -309,14 +309,23 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     'same branch',
                     currentBranch.Code + SPACE + accountBranch.Code,
                 );
-                const narration = `Being ${amountType} Deposited in ${previousData.modelInstance.AccountNumber}`;
-
+                const narration = `BEING AMOUNT RECEIVED In ${amountType} For ${previousData.data.transaction_type.toUpperCase()} in ${
+                    previousData.modelInstance.AccountNumber
+                }`;
+                console.log('narration', narration);
+                console.log(
+                    'previousData.data.narration',
+                    previousData.data.narration,
+                );
+                // throw new Error('stop');
                 const trans = this.transactionService.createNewTransaction(
                     await this.transactionService.getTransactionTypeId(
                         previousData.data.transaction_type,
                     ),
                     currentBranch.id,
-                    previousData.data.narration || narration,
+                    previousData.data.narration
+                        ? previousData.data.narration
+                        : narration,
                     previousData.user.workingDate.toString(false),
                     previousData.user.id,
                     false,
