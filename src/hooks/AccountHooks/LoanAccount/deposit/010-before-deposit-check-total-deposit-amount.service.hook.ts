@@ -47,7 +47,8 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
         if (!previousData.data.gstEntry) {
             if (
                 previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
-                'Flat'
+                    'Flat' &&
+                previousData.data.Amount
             ) {
                 const loanAmount = Number(previousData.modelInstance.Amount);
                 const actualEmiAmountCredit = await this.rowModel.sum(
@@ -96,6 +97,10 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 );
                 console.log('monthly Interst AMount', monthly_interest_amount);
                 console.log('actual EMI Cr Balance', actualEmiAmountCredit);
+                console.log(
+                    'previousData.data.Amount',
+                    previousData.data.Amount,
+                );
                 console.log('totalAllowedAmount', totalAllowedAmount);
                 if (totalDepositAmount > totalAllowedAmount) {
                     throw new ValidationException({
@@ -134,6 +139,7 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 });
             }
         }
+
         return previousData;
     }
 }

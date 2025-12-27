@@ -1102,12 +1102,21 @@ export class AccountService {
             (sum, row) => sum + Number(row.amountCr),
             0,
         );
-        const crSum = Math.round(crSumRaw * 1000) / 1000;
+        // const crSum = Math.round(crSumRaw * 1000) / 1000;
 
-        const difference = Math.round((amountToGive - crSum) * 100) / 100;
+        // const difference = Math.round((amountToGive - crSum) * 100) / 100;
 
+        // info.prematureInterest = difference;
+        // info.prematureAmount = amountToGive;
+        const crSum = Math.round(crSumRaw * 100) / 100;
+
+        const roundedPrematureAmount = Math.round(amountToGive);
+
+        const difference =
+            Math.round((roundedPrematureAmount - crSum) * 100) / 100;
+
+        info.prematureAmount = roundedPrematureAmount;
         info.prematureInterest = difference;
-        info.prematureAmount = amountToGive;
 
         console.log('givenInterest', givenInterest);
         console.log('Total Product (sum of all premiums):', product);
