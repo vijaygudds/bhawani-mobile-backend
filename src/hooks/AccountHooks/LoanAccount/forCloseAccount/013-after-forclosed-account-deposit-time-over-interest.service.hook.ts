@@ -71,7 +71,7 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
             timeOverAmount,
         );
         await transDr.addCreditAccount(
-            debitAccount.AccountNumber,
+            previousData.data.debit_account.AccountNumber,
             timeOverAmount,
         );
         previousData.data.transaction_uuid = transDr.uuid;
