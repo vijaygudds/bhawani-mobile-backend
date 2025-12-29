@@ -1103,6 +1103,13 @@ export class AccountService {
             0,
         );
         // const crSum = Math.round(crSumRaw * 1000) / 1000;
+        const EMITran = await this.transactionRowModel.sum('amountCr', {
+            where: {
+                account_id: preMatureAccount.id,
+                transaction_type_id: { [Op.in]: [10, 20] },
+            },
+            transaction,
+        });
 
         // const difference = Math.round((amountToGive - crSum) * 100) / 100;
 
@@ -1117,7 +1124,11 @@ export class AccountService {
 
         info.prematureAmount = roundedPrematureAmount;
         info.prematureInterest = difference;
-
+        if (EMITran > info.prematureAmount) {
+            info.prematureAmount = EMITran;
+            info.prematureInterest = 0;
+        }
+        console.log('EMITran', EMITran);
         console.log('givenInterest', givenInterest);
         console.log('Total Product (sum of all premiums):', product);
         console.log('Total Interest calculated:', totalInterest);
