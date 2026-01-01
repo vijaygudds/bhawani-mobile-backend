@@ -2091,3 +2091,34 @@ SET
     `name` = 'PenaltyAmountRevert'
 WHERE
     `transaction_types`.`id` = 43;
+
+/* 01-01-2026 */
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'TIMEOVER INTEREST',
+        NULL,
+        NULL,
+        ''
+    ),
+    (
+        NULL,
+        'PRECLOSER INTEREST',
+        NULL,
+        NULL,
+        ''
+    ),
+    (
+        NULL,
+        'OTHER AMOUNT',
+        NULL,
+        NULL,
+        ''
+    );

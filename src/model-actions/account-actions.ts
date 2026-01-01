@@ -113,6 +113,26 @@ export const AccountActions: ActionListDTO = {
         returnModel: false,
         condition: {},
     },
+    otherAmountReceived: {
+        name: 'otherAmountReceived',
+        label: 'Other Amount Received',
+        icon: 'add',
+        hideInAcl: true,
+        description:
+            'Other Amount Received Transaction for Multiple Account amount deposit',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Other Amount Received Transaction for Multiple Account',
+            message: 'Other Amount Received Transaction for Multiple Account ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Execute',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {},
+    },
     statement: {
         name: 'statement',
         label: 'Statement',

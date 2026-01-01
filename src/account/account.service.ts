@@ -1443,7 +1443,7 @@ export class AccountService {
             transaction_type_id: {
                 [Op.notIn]: [
                     65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
-                    87, 8, 28, 31,
+                    87, 8, 28, 31, 92, 93,
                 ],
             },
         };
@@ -1486,7 +1486,7 @@ export class AccountService {
             transaction_type_id: {
                 [Op.notIn]: [
                     65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
-                    87, 52,
+                    87, 52, 92, 93,
                 ],
             },
         };

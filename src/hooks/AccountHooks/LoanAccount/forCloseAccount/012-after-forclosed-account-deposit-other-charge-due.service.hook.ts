@@ -10,7 +10,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import { AccountForCloseDataDTO } from '../../account-forclose.dto';
-import { TRA_JV_ENTRY } from 'src/dto/constants';
+import { TRA_JV_ENTRY, TRA_OTHER_AMOUNT } from 'src/dto/constants';
 
 @Injectable()
 export class AfterForClosedAccountSubmitRemainingOtherAmount extends BaseHook {
@@ -36,7 +36,9 @@ export class AfterForClosedAccountSubmitRemainingOtherAmount extends BaseHook {
         if (!remainingOtherAmount) return previousData;
         const narration = `OtherCharge Amount Received in ${previousData.modelInstance.AccountNumber}`;
         const trans = this.transactionService.createNewTransaction(
-            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
+            await this.transactionService.getTransactionTypeId(
+                TRA_OTHER_AMOUNT,
+            ),
             previousData.user.branch_id,
             narration,
             previousData.user.workingDate.toString(false),

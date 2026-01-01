@@ -10,7 +10,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import { AccountForCloseDataDTO } from '../../account-forclose.dto';
-import { TRA_JV_ENTRY } from 'src/dto/constants';
+import { TRA_JV_ENTRY, TRA_TIMEOVER_INTEREST } from 'src/dto/constants';
 
 @Injectable()
 export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook {
@@ -53,7 +53,9 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
         // }
         /* DR in Model Instance Account  */
         const transDr = this.transactionService.createNewTransaction(
-            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
+            await this.transactionService.getTransactionTypeId(
+                TRA_TIMEOVER_INTEREST,
+            ),
             previousData.user.branch_id,
             narration,
             previousData.user.workingDate.toString(false),
@@ -79,7 +81,9 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
         await previousData.modelInstance.reload({ transaction });
         // /* CR in Model Instance Account  */
         const transCr = this.transactionService.createNewTransaction(
-            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
+            await this.transactionService.getTransactionTypeId(
+                TRA_TIMEOVER_INTEREST,
+            ),
             previousData.user.branch_id,
             narration,
             previousData.user.workingDate.toString(false),

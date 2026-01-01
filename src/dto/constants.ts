@@ -91,6 +91,11 @@ export const TRA_PENALTY_AMOUNT_REVERT = 'PenaltyAmountRevert';
 export const TRA_OTHER_AMOUNT_RECEIVED = 'OtherAmountReceived';
 export const TRA_FOR_CLOSE_ACCOUNT_AMOUNT_DEPOSIT =
     'ForCloseAccountAmountDeposit';
+/* 01-01-2026 INSSERT 3 NEW LOAN TRANSACTION TYPE*/
+export const TRA_TIMEOVER_INTEREST = 'TIMEOVER INTEREST';
+export const TRA_PRECLOSER_INTEREST = 'PRECLOSER INTEREST';
+export const TRA_OTHER_AMOUNT = 'OTHER AMOUNT';
+
 export const TRA_CC_ACCOUNT_AMOUNT_DEPOSIT = 'CCAccountAmountDeposit';
 export const TRA_CC_ACCOUNT_AMOUNT_WITHDRAWAL = 'CCAccountAmountWithdrawal';
 export const TRA_DEPRECIATION_AMOUNT_CALCULATED =
