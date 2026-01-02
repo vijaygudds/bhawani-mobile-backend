@@ -207,9 +207,22 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     currentBranch.Code + SPACE + accountBranch.Code,
                 );
                 // For the first transaction from current branch to account branch
-                const branchDeviationNarration = previousData.data.narration;
+                let branchDeviationNarration =
+                    previousData.data.narration.trim();
+                console.log(
+                    'previousData.data.narration',
+                    previousData.data.narration,
+                );
+                console.log(
+                    'branchDeviationNarration',
+                    branchDeviationNarration,
+                );
                 if (!branchDeviationNarration)
-                    `Being Branch & Devision Deposited From ${currentBranch.Code} to ${accountBranch.Code} For ${previousData.data.transaction_type}`;
+                    branchDeviationNarration = `Being Branch & Devision Deposited From ${currentBranch.Code} to ${accountBranch.Code} For ${previousData.data.transaction_type}`;
+                console.log(
+                    'branchDeviationNarration',
+                    branchDeviationNarration,
+                );
                 const tranDivision =
                     this.transactionService.createNewTransaction(
                         await this.transactionService.getTransactionTypeId(
@@ -259,17 +272,18 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 );
                 previousData.data.transaction_uuid = tranDivision.uuid;
                 previousData.data.transaction_id = await tranDivision.execute();
-
                 // For the second transaction from account branch
-                if (!previousData.data.narration)
-                    previousData.data.narration = `Being ${amountType} Deposited in ${previousData.modelInstance.AccountNumber}`;
+                let narration = previousData.data.narration.trim();
+                if (!narration)
+                    narration = `Being ${amountType} Deposited in ${previousData.modelInstance.AccountNumber}`;
+                console.log('narration', narration);
                 const transaction1 =
                     this.transactionService.createNewTransaction(
                         await this.transactionService.getTransactionTypeId(
                             previousData.data.transaction_type,
                         ),
                         accountBranch.id,
-                        previousData.data.narration,
+                        narration,
                         previousData.user.workingDate.toString(false),
                         previousData.user.id,
                         false,
@@ -323,7 +337,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                         previousData.data.transaction_type,
                     ),
                     currentBranch.id,
-                    previousData.data.narration
+                    previousData.data.narration.trim()
                         ? previousData.data.narration
                         : narration,
                     previousData.user.workingDate.toString(false),
