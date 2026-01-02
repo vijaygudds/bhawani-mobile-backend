@@ -54,6 +54,13 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         // throw new Error('vklsdjfl');
         // }
         /* DR in Model Instance Account  */
+        const bdrBalance = previousData.modelInstance.CurrentBalanceDr;
+        const bcrBalance = previousData.modelInstance.CurrentBalanceCr;
+        const bbalance = bdrBalance - bcrBalance;
+        console.log('before precloser Submit');
+        console.log('drBalance  ', bdrBalance);
+        console.log('crBalance  ', bcrBalance);
+        console.log('balance  ', bbalance);
         const transDr = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
                 TRA_PRECLOSER_INTEREST,
@@ -83,6 +90,13 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         console.log('Forclose charge uuid after', previousData.data.uuid);
         previousData.data.transaction_id = await transDr.execute();
         await previousData.modelInstance.reload({ transaction });
+        const drBalance = previousData.modelInstance.CurrentBalanceDr;
+        const crBalance = previousData.modelInstance.CurrentBalanceCr;
+        const balance = drBalance - crBalance;
+        console.log('after precloser Submit');
+        console.log('drBalance  ', drBalance);
+        console.log('crBalance  ', crBalance);
+        console.log('balance  ', balance);
         // /* CR in Model Instance Account  */
         // const transCr = this.transactionService.createNewTransaction(
         //     await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
@@ -109,7 +123,7 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         // previousData.data.transaction_uuid = transCr.uuid;
         // // previousData.data.transaction_id = await transCr.execute();
         // await previousData.modelInstance.reload({ transaction });
-        // throw new Error('Time Over');
+        // throw new Error('Discount');
         return previousData;
     }
 }

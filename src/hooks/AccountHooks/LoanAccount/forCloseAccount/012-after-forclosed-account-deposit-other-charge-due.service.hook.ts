@@ -32,6 +32,13 @@ export class AfterForClosedAccountSubmitRemainingOtherAmount extends BaseHook {
             'remaining Other Amount',
             previousData.data.remaining_other_amount,
         );
+        const drBalance = previousData.modelInstance.CurrentBalanceDr;
+        const crBalance = previousData.modelInstance.CurrentBalanceCr;
+        const balance = drBalance - crBalance;
+        console.log('after other amount Submit');
+        console.log('drBalance  ', drBalance);
+        console.log('crBalance  ', crBalance);
+        console.log('balance  ', balance);
         const remainingOtherAmount = previousData.data.remaining_other_amount;
         if (!remainingOtherAmount) return previousData;
         const narration = `OtherCharge Amount Received in ${previousData.modelInstance.AccountNumber}`;

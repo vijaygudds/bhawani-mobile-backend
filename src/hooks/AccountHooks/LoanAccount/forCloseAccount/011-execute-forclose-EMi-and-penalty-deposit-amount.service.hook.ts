@@ -48,6 +48,7 @@ export class ExecuteForCloseTransactionForEMIAndPenalty extends BaseHook {
             );
         }
         console.log('Forclose penalty uuid', previousData.data.uuid);
+
         // throw new Error('ForClosed');
         return previousData;
     }

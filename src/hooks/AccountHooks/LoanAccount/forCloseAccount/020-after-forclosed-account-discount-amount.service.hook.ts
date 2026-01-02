@@ -62,38 +62,58 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         console.log('Forclose Discount uuid before', previousData.data.uuid);
         // throw new Error('discount');
         // throw new Error('Discount');
-        if (!discount) return previousData;
+        // if (!discount) return previousData;
         const narration = `BEING DISCOUNT PAID TO ${previousData.modelInstance.AccountNumber}`;
-        const trans = this.transactionService.createNewTransaction(
-            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
-            previousData.user.branch_id,
-            narration,
-            previousData.user.workingDate.toString(false),
-            previousData.user.id,
-            false,
-            transaction,
-            previousData.modelInstance.id,
-            previousData.data.transaction_reference_type,
-            previousData.data.transaction_reference,
-            previousData.data.transaction_uuid,
-        );
-        // const debitAccount =
-        //     await this.accountService.getAccountByAccountNumber(
-        //         previousData.user.branch.Code + CASH_ACCOUNT,
-        //         transaction,
-        //     );
-        await trans.addDebitAccount(
-            previousData.data.debit_account.AccountNumber,
-            discount,
-        );
-        await trans.addCreditAccount(
-            previousData.modelInstance.AccountNumber,
-            discount,
-        );
-        previousData.data.transaction_uuid = trans.uuid;
-        console.log('Forclose Discount uuid after', previousData.data.uuid);
-        previousData.data.transaction_id = await trans.execute();
+        if (discount > 0) {
+            const trans = this.transactionService.createNewTransaction(
+                await this.transactionService.getTransactionTypeId(
+                    TRA_JV_ENTRY,
+                ),
+                previousData.user.branch_id,
+                narration,
+                previousData.user.workingDate.toString(false),
+                previousData.user.id,
+                false,
+                transaction,
+                previousData.modelInstance.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
+                previousData.data.transaction_uuid,
+            );
+            // const debitAccount =
+            //     await this.accountService.getAccountByAccountNumber(
+            //         previousData.user.branch.Code + CASH_ACCOUNT,
+            //         transaction,
+            //     );
+            await trans.addDebitAccount(
+                previousData.data.debit_account.AccountNumber,
+                discount,
+            );
+            await trans.addCreditAccount(
+                previousData.modelInstance.AccountNumber,
+                discount,
+            );
+            previousData.data.transaction_uuid = trans.uuid;
+            console.log('Forclose Discount uuid after', previousData.data.uuid);
+            previousData.data.transaction_id = await trans.execute();
+        }
         await previousData.modelInstance.reload({ transaction });
+
+        const drBalance = previousData.modelInstance.CurrentBalanceDr;
+        const crBalance = previousData.modelInstance.CurrentBalanceCr;
+        const balance = drBalance - crBalance;
+        console.log('drBalance  ', drBalance);
+        console.log('crBalance  ', crBalance);
+        console.log('balance  ', balance);
+        // throw new Error('Discountcsdfdf');
+        if (balance === 0) {
+            console.log(' in if balance');
+            previousData.modelInstance.ActiveStatus = false;
+            previousData.modelInstance.inactive_date =
+                previousData.user.workingDate.getDate();
+            previousData.modelInstance.MaturedStatus = true;
+            await previousData.modelInstance.save({ transaction });
+        }
         return previousData;
     }
 }

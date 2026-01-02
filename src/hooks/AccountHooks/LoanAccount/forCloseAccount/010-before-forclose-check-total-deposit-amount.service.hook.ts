@@ -269,7 +269,15 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         console.log('forcloseAccountAmount', settlementAmount);
         console.log('Discount', discount);
         previousData.data.gstEntry = 0;
-        // console.log('Discount', discount);
+
+        // console.log('Discount', discconst drBalance = previousData.modelInstance.CurrentBalanceDr;
+        const checkDrBalance = previousData.modelInstance.CurrentBalanceDr;
+        const checkCrBalance = previousData.modelInstance.CurrentBalanceCr;
+        const Checkbalance = checkDrBalance - crBalance;
+        console.log('after Emi Submit');
+        console.log('drBalance  ', checkDrBalance);
+        console.log('crBalance  ', checkCrBalance);
+        console.log('balance  ', Checkbalance);
         // console.log('previousData.data.discount', previousData.data.discount);
         // ---------------- OPTIONAL (Future Use) ----------------
         // previousData.data.extraAmount = balance;

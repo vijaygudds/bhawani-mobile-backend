@@ -111,7 +111,13 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
         previousData.data.transaction_uuid = transCr.uuid;
         previousData.data.transaction_id = await transCr.execute();
         await previousData.modelInstance.reload({ transaction });
-
+        const drBalance = previousData.modelInstance.CurrentBalanceDr;
+        const crBalance = previousData.modelInstance.CurrentBalanceCr;
+        const balance = drBalance - crBalance;
+        console.log('after time over Submit');
+        console.log('drBalance  ', drBalance);
+        console.log('crBalance  ', crBalance);
+        console.log('balance  ', balance);
         return previousData;
     }
 }
