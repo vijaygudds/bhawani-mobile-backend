@@ -32,6 +32,8 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         previousData: BeforeActionExecuteParams<LoanAccount>,
         transaction: Transaction,
     ): Promise<BeforeActionExecuteParams<LoanAccount>> {
+        // console.log(previousData.data);
+        // throw new Error('test');
         if (
             previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
             'Reducing'
@@ -71,7 +73,6 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
                 ],
             });
         }
-
         // console.log(
         //     'previousData.transaction_reference_type',
         //     previousData.data.transaction_reference_type,
@@ -109,6 +110,20 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         const totalDueEmi = Math.abs(forClose.totalEmiTillDate);
         const oneMonthInterest = Math.abs(forClose.oneMonthInterest);
         const actualEmiAmountCredit = Math.abs(forClose.actualEmiAmountCredit);
+
+        const isDealerForClose = previousData.data.isDealerForClose;
+
+        if (
+            !previousData.data.forecloseAmount ||
+            !previousData.data.debit_account ||
+            previousData.data.debit_account.length === 0
+        ) {
+            throw new ValidationException({
+                forCloseAmount: [
+                    'ForClose Amount AND Debit Account both are required',
+                ],
+            });
+        }
 
         // ---------------- CALCULATIONS ----------------
         // console.log(
@@ -215,16 +230,17 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
 
         // ---------------- Time Over Amount ADJUSTMENT ----------------
         previousData.data.time_over_interest = 0;
-
-        if (previousData.data.balance > 0 && timeOverAmount > 0) {
-            if (previousData.data.balance >= timeOverAmount) {
-                previousData.data.time_over_interest = timeOverAmount;
-                previousData.data.balance =
-                    previousData.data.balance - timeOverAmount;
-            } else {
-                previousData.data.time_over_interest =
-                    previousData.data.balance;
-                previousData.data.balance = 0;
+        if (!isDealerForClose) {
+            if (previousData.data.balance > 0 && timeOverAmount > 0) {
+                if (previousData.data.balance >= timeOverAmount) {
+                    previousData.data.time_over_interest = timeOverAmount;
+                    previousData.data.balance =
+                        previousData.data.balance - timeOverAmount;
+                } else {
+                    previousData.data.time_over_interest =
+                        previousData.data.balance;
+                    previousData.data.balance = 0;
+                }
             }
         }
 
@@ -251,7 +267,11 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         console.log('gstDueAmount:', gstDueAmount);
         console.log('gstDueAmount Applied:', previousData.data.gst_due);
         console.log('Balance After Gst Due Amount:', previousData.data.balance);
-        previousData.data.forCloseCharge = forcloseCharge;
+        previousData.data.forCloseCharge = 0;
+
+        if (!isDealerForClose) {
+            previousData.data.forCloseCharge = forcloseCharge;
+        }
 
         // console.log('Account Balance', AccountBalance);
         console.log(

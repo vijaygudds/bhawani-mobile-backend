@@ -37,6 +37,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             console.log('file 2 In');
             console.log('previousData-deposit => ', previousData.data);
             console.log('previousData-user => ', previousData.user);
+            console.log('model instance', previousData.modelInstance);
             // throw new Error('revert');
             if (!previousData.user.branch_id) {
                 previousData.user.branch_id =

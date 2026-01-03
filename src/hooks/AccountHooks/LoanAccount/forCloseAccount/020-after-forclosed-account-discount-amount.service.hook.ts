@@ -55,13 +55,17 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         if (AccountBalance > 0) {
             discount = AccountBalance;
         }
+
+        if (previousData.data.isDealerForClose) {
+            discount = 0;
+        }
         console.log('Balance', previousData.data.balance);
         console.log('Account Balance', AccountBalance);
         console.log('forcloseAccountAmount', forcloseAccountAmount);
         console.log('Discount', discount);
         console.log('Forclose Discount uuid before', previousData.data.uuid);
         // throw new Error('discount');
-        // throw new Error('Discount');
+        throw new Error('Discount');
         // if (!discount) return previousData;
         const narration = `BEING DISCOUNT PAID TO ${previousData.modelInstance.AccountNumber}`;
         if (discount > 0) {
@@ -105,7 +109,6 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         console.log('drBalance  ', drBalance);
         console.log('crBalance  ', crBalance);
         console.log('balance  ', balance);
-        // throw new Error('Discountcsdfdf');
         if (balance === 0) {
             console.log(' in if balance');
             previousData.modelInstance.ActiveStatus = false;
@@ -114,6 +117,7 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
             previousData.modelInstance.MaturedStatus = true;
             await previousData.modelInstance.save({ transaction });
         }
+        // throw new Error('Discountcsdfd');
         return previousData;
     }
 }
