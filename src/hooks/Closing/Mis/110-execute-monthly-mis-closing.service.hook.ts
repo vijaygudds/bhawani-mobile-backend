@@ -118,17 +118,30 @@ export class MonthlyMISClosingUpdatePaidOn extends BaseHook {
             -- Step 2: Calculate Interest Provision for MIS Accounts
             UPDATE TempMISAccountsMonthlyClosing
             SET 
+            -- interest_days = CASE
+            --     WHEN DATE(mis_old_currentInterestUpdatedAt) = DATE(mis_created_at) AND 
+            --     MONTH(mis_created_at) = MONTH('${onDate}') AND
+            --     YEAR(mis_created_at) = YEAR('${onDate}') AND
+            --     on_date = '${onDate}' THEN interest_days + 1
+            --     ELSE  -- Otherwise, follow the previous logic for interest_days calculation
+            --         CASE
+            --             WHEN interest_days >= 30 THEN 30  -- Cap interest_days to 30
+            --             WHEN current_month = 2 AND interest_days >= current_day THEN 30  -- If February and interest_days is greater than or equal to current_day, set to 30
+            --            -- WHEN interest_days = 0 THEN 1
+            --             ELSE interest_days  -- Increment interest_days by 1 for all other cases
+            --         END
+            -- END,
             interest_days = CASE
+                -- Sirf creation date wale din hi +1 hoga
                 WHEN DATE(mis_old_currentInterestUpdatedAt) = DATE(mis_created_at) AND 
-                MONTH(mis_created_at) = MONTH('${onDate}') AND
-                YEAR(mis_created_at) = YEAR('${onDate}') AND
-                on_date = '${onDate}' THEN interest_days + 1
-                ELSE  -- Otherwise, follow the previous logic for interest_days calculation
+                     DATE(mis_created_at) = DATE('${onDate}') AND  -- Exact date match
+                     on_date = '${onDate}' THEN interest_days + 1
+                
+                ELSE  
                     CASE
-                        WHEN interest_days >= 30 THEN 30  -- Cap interest_days to 30
-                        WHEN current_month = 2 AND interest_days >= current_day THEN 30  -- If February and interest_days is greater than or equal to current_day, set to 30
-                       -- WHEN interest_days = 0 THEN 1
-                        ELSE interest_days  -- Increment interest_days by 1 for all other cases
+                        WHEN interest_days >= 30 THEN 30
+                        WHEN current_month = 2 AND interest_days >= current_day THEN 30
+                        ELSE interest_days
                     END
             END,
             PostInterest = IFNULL(

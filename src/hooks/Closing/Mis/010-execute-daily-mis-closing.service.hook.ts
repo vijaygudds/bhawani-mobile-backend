@@ -120,7 +120,239 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
                    
             ;
             
+          -- Step 2.1: Calculate Interest Provision for MIS Accounts Monthly
+            UPDATE TempMISAccountsDailyClosing
+            SET 
+                interest_days = CASE
+                    WHEN is_maturing = 1 THEN interest_days + 1  -- Maturity day bhi count karo
+                    WHEN interest_days >= 30 THEN 30
+                    WHEN current_month = 2 AND interest_days >= current_day THEN 30
+                    ELSE interest_days + 1
+                END,
+                
+                currentCalculateInterest = IFNULL(ROUND(
+                    CASE
+                        -- Maturity par: agar interest_days + 1 = 30 ya zyada to monthly interest
+                        WHEN is_maturing = 1 AND (interest_days + 1) >= 30 THEN (Amount * Interest / 1200)
+                        -- Normal 30 days complete
+                        WHEN interest_days >= 30 AND is_maturing = 0 THEN (Amount * Interest / 1200)
+                        -- Maturity par partial days
+                        WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+                        -- Daily calculation
+                        ELSE (Amount * Interest * interest_days / 36500)
+                    END, 0), 0),
+                
+                CurrentInterest = IFNULL(ROUND(
+                    CurrentInterest + 
+                    CASE
+                        WHEN is_maturing = 1 AND (interest_days + 1) >= 30 THEN (Amount * Interest / 1200)
+                        WHEN interest_days >= 30 AND is_maturing = 0 THEN (Amount * Interest / 1200)
+                        WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+                        ELSE (Amount * Interest * interest_days / 36500)
+                    END, 0), 0),
+                
+                LastCurrentInterestUpdatedAt = @on_date
+            WHERE 
+                on_date = '${onDate}'
+                AND mis_interest_posting_mode = 'Monthly';
+
+            -- Step 2.2: Calculate Interest Provision for MIS Accounts Quarterly
             -- Step 2.1: Calculate Interest Provision for MIS Accounts Monthly
+UPDATE TempMISAccountsDailyClosing
+SET 
+    interest_days = CASE
+        -- Agar pehli baar hai (opening day) to 1 se start karo
+        WHEN interest_days = 0 THEN 1
+        -- Agar already 30 days ho gaye to reset (har month 30 din count hota hai)
+        WHEN interest_days >= 30 THEN 1
+        -- Maturity day bhi count karo
+        WHEN is_maturing = 1 THEN interest_days + 1
+        -- Normal increment
+        ELSE interest_days + 1
+    END,
+    
+    currentCalculateInterest = IFNULL(ROUND(
+        CASE
+            -- Maturity par: agar interest_days + 1 >= 30 to monthly interest
+            WHEN is_maturing = 1 AND (interest_days + 1) >= 30 THEN (Amount * Interest / 1200)
+            -- Normal 30 days complete (ab reset hoke 1 ho gaya)
+            WHEN interest_days = 1 THEN (Amount * Interest / 1200)
+            -- Maturity par partial days
+            WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+            -- Daily calculation
+            ELSE (Amount * Interest * interest_days / 36500)
+        END, 0), 0),
+    
+    CurrentInterest = IFNULL(ROUND(
+        CurrentInterest + 
+        CASE
+            WHEN is_maturing = 1 AND (interest_days + 1) >= 30 THEN (Amount * Interest / 1200)
+            WHEN interest_days = 1 THEN (Amount * Interest / 1200)
+            WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+            ELSE (Amount * Interest * interest_days / 36500)
+        END, 0), 0),
+    
+    LastCurrentInterestUpdatedAt = @on_date
+WHERE 
+    on_date = '${onDate}'
+    AND mis_interest_posting_mode = 'Monthly';
+
+-- Step 2.2: Calculate Interest Provision for MIS Accounts Quarterly
+UPDATE TempMISAccountsDailyClosing
+SET 
+    interest_days = CASE
+        -- Agar pehli baar hai (opening day) to 1 se start karo
+        WHEN interest_days = 0 THEN 1
+        -- Agar already 90 days ho gaye to reset (3 months × 30 = 90)
+        WHEN interest_days >= 90 THEN 1
+        -- Maturity day bhi count karo
+        WHEN is_maturing = 1 THEN interest_days + 1
+        -- Normal increment
+        ELSE interest_days + 1
+    END,
+    
+    currentCalculateInterest = IFNULL(ROUND(
+        CASE
+            -- Maturity par: agar interest_days + 1 >= 90 to quarterly interest (3 months)
+            WHEN is_maturing = 1 AND (interest_days + 1) >= 90 THEN 3 * (Amount * Interest / 1200)
+            -- Normal 90 days complete (ab reset hoke 1 ho gaya)
+            WHEN interest_days = 1 THEN 3 * (Amount * Interest / 1200)
+            -- Maturity par partial days
+            WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+            -- Daily calculation
+            ELSE (Amount * Interest * interest_days / 36500)
+        END, 0), 0),
+    
+    CurrentInterest = IFNULL(ROUND(
+        CurrentInterest + 
+        CASE
+            WHEN is_maturing = 1 AND (interest_days + 1) >= 90 THEN 3 * (Amount * Interest / 1200)
+            WHEN interest_days = 1 THEN 3 * (Amount * Interest / 1200)
+            WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+            ELSE (Amount * Interest * interest_days / 36500)
+        END, 0), 0),
+    
+    LastCurrentInterestUpdatedAt = @on_date
+WHERE 
+    on_date = '${onDate}'
+    AND mis_interest_posting_mode = 'Quarterly';
+
+-- Step 2.3: Calculate Interest Provision for MIS Accounts Half-Yearly
+UPDATE TempMISAccountsDailyClosing
+SET 
+    interest_days = CASE
+        -- Agar pehli baar hai (opening day) to 1 se start karo
+        WHEN interest_days = 0 THEN 1
+        -- Agar already 180 days ho gaye to reset (6 months × 30 = 180)
+        WHEN interest_days >= 180 THEN 1
+        -- Maturity day bhi count karo
+        WHEN is_maturing = 1 THEN interest_days + 1
+        -- Normal increment
+        ELSE interest_days + 1
+    END,
+    
+    currentCalculateInterest = IFNULL(ROUND(
+        CASE
+            -- Maturity par: agar interest_days + 1 >= 180 to half-yearly interest (6 months)
+            WHEN is_maturing = 1 AND (interest_days + 1) >= 180 THEN 6 * (Amount * Interest / 1200)
+            -- Normal 180 days complete (ab reset hoke 1 ho gaya)
+            WHEN interest_days = 1 THEN 6 * (Amount * Interest / 1200)
+            -- Maturity par partial days
+            WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+            -- Daily calculation
+            ELSE (Amount * Interest * interest_days / 36500)
+        END, 0), 0),
+    
+    CurrentInterest = IFNULL(ROUND(
+        CurrentInterest + 
+        CASE
+            WHEN is_maturing = 1 AND (interest_days + 1) >= 180 THEN 6 * (Amount * Interest / 1200)
+            WHEN interest_days = 1 THEN 6 * (Amount * Interest / 1200)
+            WHEN is_maturing = 1 THEN (Amount * Interest * (interest_days + 1) / 36500)
+            ELSE (Amount * Interest * interest_days / 36500)
+        END, 0), 0),
+    
+    LastCurrentInterestUpdatedAt = @on_date
+WHERE 
+    on_date = '${onDate}'
+    AND mis_interest_posting_mode = 'Half-Yearly';
+
+-- Step 3.1: First get the already posted interest
+UPDATE TempMISAccountsDailyClosing
+SET 
+    firstInterestPost = IFNULL(
+        (SELECT tr.amountCr 
+        FROM transaction_row tr 
+        WHERE tr.account_id = mis_account_id
+        AND on_date = '${onDate}' 
+        AND tr.transaction_type_id = ${transactionTypeId} 
+        ORDER BY tr.id ASC 
+        LIMIT 1),
+        0
+    )
+WHERE on_date = '${onDate}';
+
+-- Step 3.2: Calculate PostInterest
+UPDATE TempMISAccountsDailyClosing
+SET 
+    PostInterest = CASE
+        -- Agar maturity hai AUR account ki opening date month ki 1st tarikh hai
+        -- to matlab first period se hi account active tha, maturity par current post karo
+        WHEN is_maturing = 1 AND DAY(mis_created_at) = 1 
+        THEN currentCalculateInterest
+        
+        -- Normal case: current - already posted (mid-period openings)
+        ELSE (currentCalculateInterest - firstInterestPost)
+    END
+WHERE on_date = '${onDate}';
+            
+            UPDATE TempMISAccountsDailyClosing
+            SET 
+                int_posting_narration = CONCAT('MIS Monthly Interest Posting in ', mis_AccountNumber),
+                sb_deposit_narration = CONCAT('MIS Monthly Interest Deposited from ', mis_AccountNumber, ' to ', sb_cr_account_AccountNumber)
+            WHERE
+                on_date = '${onDate}';
+        `;
+
+        // TODO create procedure to revert provision for matured accounts
+        // TODO Mark accounts as matured
+
+        await this.sequelize.query(sql, { transaction });
+
+        const markAccountsMatured: string = `
+        UPDATE accounts a
+        JOIN TempMISAccountsDailyClosing tfadc ON a.id = tfadc.mis_account_id
+        SET a.MaturedStatus = 1
+        WHERE 
+            tfadc.is_maturing = 1
+        AND
+            tfadc.on_date = '${onDate}'
+        ;
+    `;
+
+        await this.sequelize.query(markAccountsMatured, {
+            transaction,
+        });
+
+        await this.sequelize.query(
+            `CALL ProcessMISAccountInterestPostingToAccountsTransactionsDaily('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessMISAccountTransferSavingDepositDaily('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        return previousData;
+    }
+}
+
+/* previous code for interest Days and calculate and post interest */
+
+/* -- Step 2.1: Calculate Interest Provision for MIS Accounts Monthly
             UPDATE TempMISAccountsDailyClosing
             
             SET interest_days = CASE
@@ -219,47 +451,7 @@ export class DailyMISCLosingCreateTempTables extends BaseHook {
                 ),
             PostInterest = (currentCalculateInterest - firstInterestPost)
             WHERE on_date = '${onDate}';  
-            
-            UPDATE TempMISAccountsDailyClosing
-            SET 
-                int_posting_narration = CONCAT('MIS Monthly Interest Posting in ', mis_AccountNumber),
-                sb_deposit_narration = CONCAT('MIS Monthly Interest Deposited from ', mis_AccountNumber, ' to ', sb_cr_account_AccountNumber)
-            WHERE
-                on_date = '${onDate}';
-        `;
 
-        // TODO create procedure to revert provision for matured accounts
-        // TODO Mark accounts as matured
 
-        await this.sequelize.query(sql, { transaction });
 
-        const markAccountsMatured: string = `
-        UPDATE accounts a
-        JOIN TempMISAccountsDailyClosing tfadc ON a.id = tfadc.mis_account_id
-        SET a.MaturedStatus = 1
-        WHERE 
-            tfadc.is_maturing = 1
-        AND
-            tfadc.on_date = '${onDate}'
-        ;
-    `;
-
-        await this.sequelize.query(markAccountsMatured, {
-            transaction,
-        });
-
-        await this.sequelize.query(
-            `CALL ProcessMISAccountInterestPostingToAccountsTransactionsDaily('${onDate}');`,
-            {
-                transaction,
-            },
-        );
-        await this.sequelize.query(
-            `CALL ProcessMISAccountTransferSavingDepositDaily('${onDate}');`,
-            {
-                transaction,
-            },
-        );
-        return previousData;
-    }
-}
+*/

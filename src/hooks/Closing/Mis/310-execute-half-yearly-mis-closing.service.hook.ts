@@ -124,9 +124,13 @@ export class HalfYearlyMISClosingUpdatePaidOn extends BaseHook {
             UPDATE TempMISAccountsMonthlyClosing
             SET 
             interest_days = CASE
+                -- WHEN DATE(mis_old_currentInterestUpdatedAt) = DATE(mis_created_at) AND 
+                -- MONTH(mis_created_at) = MONTH('${onDate}') AND
+                -- YEAR(mis_created_at) = YEAR('${onDate}') AND
+                -- on_date = '${onDate}' THEN interest_days + 1
+                -- Sirf creation date wale din hi +1 hoga
                 WHEN DATE(mis_old_currentInterestUpdatedAt) = DATE(mis_created_at) AND 
-                MONTH(mis_created_at) = MONTH('${onDate}') AND
-                YEAR(mis_created_at) = YEAR('${onDate}') AND
+                DATE(mis_created_at) = DATE('${onDate}') AND  -- Exact date match
                 on_date = '${onDate}' THEN interest_days + 1
                 ELSE
                     CASE

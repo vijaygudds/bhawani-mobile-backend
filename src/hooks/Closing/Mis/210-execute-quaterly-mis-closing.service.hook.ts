@@ -126,18 +126,32 @@ export class QuarterlyMISClosingUpdatePaidOn extends BaseHook {
             -- Step 2: Calculate Interest Provision for MIS Accounts
             UPDATE TempMISAccountsMonthlyClosing
             SET 
+            -- interest_days = CASE
+            --     WHEN DATE(mis_old_currentInterestUpdatedAt) = DATE(mis_created_at) AND 
+            --     MONTH(mis_created_at) = MONTH('${onDate}') AND
+            --     YEAR(mis_created_at) = YEAR('${onDate}') AND
+            --     on_date = '${onDate}' THEN interest_days + 1
+            --     
+            --     ELSE
+            --         CASE
+            --         WHEN interest_days >= 90 THEN 90
+            --         WHEN current_month = 2 AND interest_days >= current_day THEN 90
+            --         WHEN interest_days = 0 THEN 1
+            --         ELSE interest_days
+            --      END    
+            -- END,
             interest_days = CASE
+                -- Sirf creation date wale din hi +1 hoga
                 WHEN DATE(mis_old_currentInterestUpdatedAt) = DATE(mis_created_at) AND 
-                MONTH(mis_created_at) = MONTH('${onDate}') AND
-                YEAR(mis_created_at) = YEAR('${onDate}') AND
-                on_date = '${onDate}' THEN interest_days + 1
-                ELSE
+                     DATE(mis_created_at) = DATE('${onDate}') AND  -- Exact date match
+                     on_date = '${onDate}' THEN interest_days + 1
+                
+                ELSE  
                     CASE
-                    WHEN interest_days >= 90 THEN 90
-                    WHEN current_month = 2 AND interest_days >= current_day THEN 90
-                    WHEN interest_days = 0 THEN 1
-                    ELSE interest_days
-                 END    
+                        WHEN interest_days >= 90 THEN 90
+                        WHEN current_month = 2 AND interest_days >= current_day THEN 90
+                        ELSE interest_days
+                    END
             END,
             PostInterest = IFNULL (ROUND(
                 CASE
