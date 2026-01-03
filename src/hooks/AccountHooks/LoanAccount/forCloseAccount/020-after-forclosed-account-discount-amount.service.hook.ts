@@ -65,7 +65,6 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         console.log('Discount', discount);
         console.log('Forclose Discount uuid before', previousData.data.uuid);
         // throw new Error('discount');
-        throw new Error('Discount');
         // if (!discount) return previousData;
         const narration = `BEING DISCOUNT PAID TO ${previousData.modelInstance.AccountNumber}`;
         if (discount > 0) {
