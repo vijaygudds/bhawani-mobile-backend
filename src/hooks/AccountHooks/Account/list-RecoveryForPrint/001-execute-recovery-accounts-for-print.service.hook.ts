@@ -484,13 +484,21 @@ export class AccountForPrint extends BaseHook {
                 // accJson.preCloserDiscount +
                 accJson.time_over_interest +
                 accJson.forCloseCharge;
+            // accJson.DealerLoanAmountDebitedTotal =
+            //     accJson.Amount +
+            //     accJson.monthly_interest_amount +
+            //     accJson.totalPenalty +
+            //     accJson.unPostedPenalty +
+            //     accJson.other_charges +
+            //     accJson.gst_amount_dr;
             accJson.DealerLoanAmountDebitedTotal =
-                accJson.Amount +
-                accJson.monthly_interest_amount +
-                accJson.totalPenalty +
-                accJson.unPostedPenalty +
-                accJson.other_charges +
-                accJson.gst_amount_dr;
+                // accJson.Amount +
+                // accJson.monthly_interest_amount +
+                accJson.OverDuePremiumsAmount +
+                accJson.remainingPenalty +
+                // accJson.unPostedPenalty +
+                accJson.remaining_other_amount +
+                accJson.gst_due;
             /* ForClose Amount */
 
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
@@ -498,7 +506,8 @@ export class AccountForPrint extends BaseHook {
                     accJson.AmountDebitedTotal - accJson.AmountCreditedTotal;
                 accJson.DealerLoanForCloseAmount =
                     accJson.DealerLoanAmountDebitedTotal -
-                    accJson.AmountCreditedTotal;
+                    accJson.extraEmiAmount /* -
+                    accJson.AmountCreditedTotal */;
                 accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
 
                 accJson.forCloseAmountInWord =
