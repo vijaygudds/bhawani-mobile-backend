@@ -1194,7 +1194,7 @@ export class AccountService {
                 previousData.modelInstance.id,
                 previousData.data.transaction_reference_type,
                 previousData.data.transaction_reference,
-                previousData.data.uuid,
+                previousData.data.transaction_uuid,
             );
             await trans.addDebitAccount(
                 interestPosingAccount.AccountNumber,
@@ -1222,7 +1222,7 @@ export class AccountService {
                 previousData.modelInstance.id,
                 previousData.data.transaction_reference_type,
                 previousData.data.transaction_reference,
-                previousData.data.uuid,
+                previousData.data.transaction_uuid,
             );
             // const debitAccount =
             //     await this.accountService.getAccountByAccountNumber(
@@ -1237,7 +1237,7 @@ export class AccountService {
                 interestPosingAccount.AccountNumber,
                 excessAmount,
             );
-
+            previousData.data.transaction_uuid = trans.uuid;
             await trans.execute();
         }
         // die('account_to_credit ' . $account_to_credit);
@@ -1257,6 +1257,7 @@ export class AccountService {
                 previousData.modelInstance.id,
                 previousData.data.transaction_reference_type,
                 previousData.data.transaction_reference,
+                previousData.data.transaction_uuid,
             );
             // const debitAccount =
             //     await this.accountService.getAccountByAccountNumber(
