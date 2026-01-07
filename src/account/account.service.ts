@@ -1149,7 +1149,7 @@ export class AccountService {
     ): Promise<void | number> {
         console.log('premature difference', previousData.data);
         const difference = previousData.data.premature_interest;
-        const prematureAmount = previousData.data.premature_amount;
+        let prematureAmount = previousData.data.premature_amount;
         const creditAccount = previousData.data.credit_account;
         const chargesAccount = previousData.data.charges_account;
         const bonusAccount = previousData.data.bonus_account;
@@ -1176,6 +1176,9 @@ export class AccountService {
             transaction,
         );
         if (difference > 0) {
+            previousData.data.credit_amount =
+                previousData.data.credit_amount + difference;
+            prematureAmount = prematureAmount + difference;
             // amount to give is more and more payment need to be given now (Aur paisa dena hai)
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
@@ -1191,6 +1194,7 @@ export class AccountService {
                 previousData.modelInstance.id,
                 previousData.data.transaction_reference_type,
                 previousData.data.transaction_reference,
+                previousData.data.uuid,
             );
             await trans.addDebitAccount(
                 interestPosingAccount.AccountNumber,
@@ -1200,7 +1204,7 @@ export class AccountService {
                 preMatureAccount.AccountNumber,
                 difference,
             );
-
+            previousData.data.transaction_uuid = trans.uuid;
             await trans.execute();
         } else {
             // amount to give already given more and rverse calculation needed for payment adjustments (Pisa katna hai)
@@ -1218,6 +1222,7 @@ export class AccountService {
                 previousData.modelInstance.id,
                 previousData.data.transaction_reference_type,
                 previousData.data.transaction_reference,
+                previousData.data.uuid,
             );
             // const debitAccount =
             //     await this.accountService.getAccountByAccountNumber(

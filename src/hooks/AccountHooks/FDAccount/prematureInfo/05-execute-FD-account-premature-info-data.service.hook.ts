@@ -40,7 +40,7 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<any> {
-        console.log('premature info', previousData);
+        // console.log('premature info', previousData);
         const pre_info = await this.preMatureInfo(
             previousData.modelInstance,
             previousData,
@@ -177,10 +177,12 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
             applicableDays: daysTotal, // FIXED: Always based on current date - created_at
             isMatured: false,
             prematureInterest: 0,
-            principleAmount: account.Amount || 0,
-            prematureAmount: 0,
+            prematureAmount: account.Amount || 0,
+            principleAmount: 0,
         };
 
+        console.log('account.Amount:', account.Amount);
+        console.log('account.Current balance cr:', account.CurrentBalanceCr);
         console.log('FD info - Days completed:', daysTotal);
 
         // Determine interest rate based on maturity or premature
@@ -203,6 +205,7 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
             for (let i = 0; i < slabs.length; i++) {
                 if (daysTotal >= slabs[i].days) {
                     applicableSlab = slabs[i];
+                    console.log('applicableSlab', applicableSlab);
                 } else {
                     break;
                 }
@@ -246,7 +249,7 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
         const crSum = Math.round(crSumRaw * 1000) / 1000;
         // Calculate maturity amount with compound interest (yearly compounding)
         const maturityAmount = this.calculateCompoundInterest(
-            info.principleAmount,
+            info.prematureAmount,
             interestRate,
             daysTotal, // Using actual days completed
             true,
@@ -254,12 +257,22 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
 
         info.prematureInterest =
             Math.round((maturityAmount - crSum) * 100) / 100;
+        console.log('maturityAmount', maturityAmount);
         console.log('crSum', crSum);
+        console.log('info.prematureInterest', info.prematureInterest);
         // Calculate premature amount after deducting premature interest
-        info.prematureAmount =
-            Math.round((crSum - Math.abs(info.prematureInterest)) * 100) / 100;
+        if (info.prematureInterest > 0) {
+            info.prematureAmount =
+                Math.round(
+                    (maturityAmount - Math.abs(info.prematureInterest)) * 100,
+                ) / 100;
+        } else {
+            info.prematureAmount =
+                Math.round((crSum - Math.abs(info.prematureInterest)) * 100) /
+                100;
+        }
         console.log(
-            `Final Calculation - Principal: ${info.principleAmount}, ` +
+            `Final Calculation - Principal: ${info.prematureAmount}, ` +
                 `Rate: ${interestRate}%, Days: ${daysTotal}, ` +
                 `Maturity Amount: ${info.prematureInterest}`,
         );
@@ -272,12 +285,12 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
      * Based on PHP logic: compounds yearly, then calculates remaining days
      */
     private calculateCompoundInterest(
-        principalAmount: number,
+        prematureAmount: number,
         interestRate: number,
         totalDays: number,
         calculateRemainingDays: boolean = true,
     ): number {
-        let onAmount = principalAmount;
+        let onAmount = prematureAmount;
 
         // Calculate complete years and remaining days
         const yearsCompleted = Math.floor(totalDays / 365);
@@ -292,11 +305,14 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
             const interest = (onAmount * interestRate) / 100;
             onAmount += interest;
             console.log(`Year ${i + 1}: Amount = ${onAmount}`);
+            console.log(`loop Interest - ${interest}`);
         }
 
         // Calculate interest for remaining days (simple interest)
         if (remainingDays && calculateRemainingDays) {
             const interest = (onAmount * interestRate * remainingDays) / 36500;
+            console.log(`calculateRemainingDays onAmount - ${onAmount}`);
+            console.log(`calculateRemainingDays Interest - ${interest}`);
             onAmount += interest;
             console.log(
                 `Remaining ${remainingDays} days: Final Amount = ${onAmount}`,

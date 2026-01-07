@@ -408,7 +408,7 @@ export class AccountForPrint extends BaseHook {
                 typeof accJson.uncounted_panelty_days,
             );
 
-            accJson.loan_panelty_per_day = accJson.dealer.loan_panelty_per_day
+            accJson.loan_panelty_per_day = accJson.dealer?.loan_panelty_per_day
                 ? parseFloat(accJson.dealer.loan_panelty_per_day)
                 : 0;
             console.log(
