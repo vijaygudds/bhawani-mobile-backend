@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
-import { BeforeActionExecuteParams } from 'src/qnatk/src/dto/Hooks.dto';
+import {
+    BeforeActionExecuteParams,
+    BeforeActionExecuteWithFilesParams,
+} from 'src/qnatk/src/dto/Hooks.dto';
 import { Sequelize } from 'sequelize-typescript';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import { UserDTO } from '../../../../dto/user-token.dto';
@@ -33,7 +36,7 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
     }
 
     async execute(
-        previousData: BeforeActionExecuteParams<
+        previousData: BeforeActionExecuteWithFilesParams<
             LoanAccount,
             AccountDepositDataDTO,
             UserDTO

@@ -65,9 +65,12 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
                 }
             }
         }
+        // console.log('files', previousData.files);
+        // console.log('trModel', trModel);
+        // throw new Error('file save');
+
         if (!previousData.files || previousData.files.length == 0)
             return previousData;
-        console.log('previousData', previousData.files);
         console.log('previousData.data.Amount  ', previousData.data.Amount);
         console.log(
             'after 90 update images  ',

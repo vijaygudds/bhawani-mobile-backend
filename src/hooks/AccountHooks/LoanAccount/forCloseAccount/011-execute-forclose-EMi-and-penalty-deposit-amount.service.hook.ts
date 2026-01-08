@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
     ActionExecuteParams,
+    ActionExecuteWithFilesParams,
     AfterActionExecuteParams,
     BeforeActionExecuteParams,
 } from 'src/qnatk/src/dto/Hooks.dto';
@@ -28,9 +29,9 @@ export class ExecuteForCloseTransactionForEMIAndPenalty extends BaseHook {
     }
 
     async execute(
-        previousData: ActionExecuteParams<LoanAccount>,
+        previousData: ActionExecuteWithFilesParams<LoanAccount>,
         transaction: Transaction,
-    ): Promise<ActionExecuteParams<LoanAccount>> {
+    ): Promise<ActionExecuteWithFilesParams<LoanAccount>> {
         const amount = Number(previousData.data.Amount ?? 0);
         const penalty = Number(previousData.data.penalty ?? 0);
 
@@ -38,11 +39,12 @@ export class ExecuteForCloseTransactionForEMIAndPenalty extends BaseHook {
         console.log('previous data penalty', penalty);
 
         if (amount > 0 || penalty > 0) {
-            await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
+            await this.bhawaniQnatkControllerService.executeActionWithFile<UserDTO>(
                 'LoanAccount',
                 'deposit',
                 previousData.data,
                 previousData.user,
+                previousData.files,
                 false,
                 transaction,
             );

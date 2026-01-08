@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
     AfterActionExecuteParams,
     BeforeActionExecuteParams,
+    BeforeActionExecuteWithFilesParams,
 } from 'src/qnatk/src/dto/Hooks.dto';
 import { TransactionService } from '../../../../transaction/transaction.service';
 import { AccountService } from '../../../../account/account.service';
@@ -29,10 +30,26 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
     }
 
     async execute(
-        previousData: BeforeActionExecuteParams<LoanAccount>,
+        previousData: BeforeActionExecuteWithFilesParams<LoanAccount>,
         transaction: Transaction,
-    ): Promise<BeforeActionExecuteParams<LoanAccount>> {
-        // console.log(previousData.data);
+    ): Promise<BeforeActionExecuteWithFilesParams<LoanAccount>> {
+        if (typeof previousData.data.debit_account === 'string') {
+            previousData.data.debit_account = JSON.parse(
+                previousData.data.debit_account,
+            );
+        }
+        if (typeof previousData.data.forCloseAccount === 'string') {
+            previousData.data.forCloseAccount = JSON.parse(
+                previousData.data.forCloseAccount,
+            );
+        }
+        if (!previousData.user.branch_id) {
+            previousData.user.branch_id =
+                previousData.data.debit_account.branch_id;
+        }
+        // console.log(previousData.user);
+        // console.log('previousData', previousData.files);
+        // throw new Error('23213');
         // throw new Error('test');
         if (!previousData.data.isDealerForClose) {
             // throw new Error('recovery for close');

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { AfterActionExecuteParams } from 'src/qnatk/src/dto/Hooks.dto';
+import {
+    AfterActionExecuteParams,
+    AfterActionExecuteWithFilesParams,
+} from 'src/qnatk/src/dto/Hooks.dto';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
@@ -29,9 +32,9 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
     }
 
     async execute(
-        previousData: AfterActionExecuteParams<LoanAccount>,
+        previousData: AfterActionExecuteWithFilesParams<LoanAccount>,
         transaction: Transaction,
-    ): Promise<AfterActionExecuteParams<LoanAccount>> {
+    ): Promise<AfterActionExecuteWithFilesParams<LoanAccount>> {
         //         previousData-GSTdeposit =>  AccountDepositDataDTO {
         //   name: 0,
         //   Amount: 1180,
@@ -62,7 +65,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
 
         // 🔹 Step 1: GST Due Amount
         let gstDue = Number(previousData.data.gst_due ?? 0);
-
+        console.log('gst due', gstDue);
         if (gstDue <= 0) {
             return previousData;
         }
@@ -198,6 +201,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                 transaction_type: matchedConfig.label,
                 Amount: adj.adjustedAmount,
                 gstEntry: true,
+                // file: undefined,
             };
             // console.log('data', data);
             if (previousData.data.Amount) {
