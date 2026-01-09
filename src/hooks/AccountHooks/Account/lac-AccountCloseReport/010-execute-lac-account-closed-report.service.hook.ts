@@ -93,6 +93,8 @@ export class LACAccountClosedReportReport extends BaseHook {
                         (SELECT CurrentAddress FROM members WHERE members.id = ag.member_id)
                     ) AS agent,
                     (a.CurrentBalanceCr - a.CurrentBalanceDr) As balance,
+                    -- Memorandum Balance calculation (optimized with LEFT JOIN)
+                    COALESCE((COALESCE(mt.total_dr, 0) - COALESCE(mt.total_cr, 0)), 0) AS memorandumBalance,
                     -- Fetching latest court and advocate details
                     (SELECT lc.court FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS court_name,
                     (SELECT lc.advocate FROM account_legal_case lc WHERE lc.account_id = a.id ORDER BY lc.id DESC LIMIT 1) AS advocate,
@@ -104,6 +106,14 @@ export class LACAccountClosedReportReport extends BaseHook {
                 LEFT JOIN agents ag ON ag.id = a.agent_id
                 LEFT JOIN members m ON m.id = a.member_id
                 LEFT JOIN documents_submitted ds ON ds.accounts_id = a.id AND ds.documents_id = 9
+                LEFT JOIN (
+                    SELECT 
+                        account_id,
+                        SUM(amountCr) as total_cr,
+                        SUM(amountDr) as total_dr
+                    FROM memorandum_transactionsrow
+                    GROUP BY account_id
+                ) mt ON mt.account_id = a.id
                 WHERE
                     (
                         (a.inactive_date IS NOT NULL AND a.inactive_date BETWEEN '${from_date}' AND '${to_date}')
