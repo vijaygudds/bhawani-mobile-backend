@@ -1228,9 +1228,10 @@ export class AccountForPrint extends BaseHook {
         today: MyDate, // Assuming MyDate is a class representing dates
     ): Promise<number> {
         let timeOverCharge = 0;
-        const lastPremiumDate = new MyDate(
-            account.lastPremiumDueDate,
-        ).addMonths(1);
+        // const lastPremiumDate = new MyDate(
+        //     account.lastPremiumDueDate,
+        // ).addMonths(1);
+        const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
         let interest = 0;
         if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
             interest = 18;
