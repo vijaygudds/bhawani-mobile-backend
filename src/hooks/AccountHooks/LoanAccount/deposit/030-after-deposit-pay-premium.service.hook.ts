@@ -232,6 +232,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                     where: {
                         account_id: previousData.modelInstance.id,
                         Paid: false,
+                        // PremiumNo: NumberOfPremiums, // Directly last premium number check karo
                     },
                     order: [['id', 'DESC']],
                     transaction,
