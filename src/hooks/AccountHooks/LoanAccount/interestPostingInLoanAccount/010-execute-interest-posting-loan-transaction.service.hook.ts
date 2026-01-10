@@ -12,6 +12,8 @@ import { HelperService } from '../../../../helper/helper.service';
 import { SPACE, TRA_INTEREST_POSTING_IN_LOAN } from 'src/dto/constants';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
+import { InjectModel } from '@nestjs/sequelize';
+import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 
 @Injectable()
 export class CreateLoanAccountInterestPostingTransaction extends BaseHook {
@@ -21,6 +23,8 @@ export class CreateLoanAccountInterestPostingTransaction extends BaseHook {
         private transactionService: TransactionService,
         private accountService: AccountService,
         private helperService: HelperService,
+        @InjectModel(AccountTransactionRow)
+        private trModel: typeof AccountTransactionRow,
     ) {
         super();
     }
@@ -33,6 +37,39 @@ export class CreateLoanAccountInterestPostingTransaction extends BaseHook {
             'previousData.data=> Interest Posting =>',
             previousData.modelInstance,
         );
+        const emiCount = await this.accountService.getPremiumsCount(
+            previousData.modelInstance.id,
+            transaction,
+        );
+
+        const amount = Number(previousData.modelInstance.Amount) || 0;
+        const interest =
+            Number(previousData.modelInstance.scheme_json?.Interest) || 0;
+
+        const monthlyInterest = Math.round(
+            (((amount * (interest / 100)) / 12) * (emiCount + 1)) / emiCount,
+        );
+        const interestAmountDr = await this.trModel.sum('amountDr', {
+            where: {
+                transaction_type_id: 28,
+                account_id: previousData.modelInstance.id,
+            },
+            transaction,
+        });
+        const totalInterest = monthlyInterest * emiCount;
+        const AllowInterestAmount = totalInterest - interestAmountDr;
+        console.log('monthlyInterest', monthlyInterest * emiCount);
+        console.log('totalInterest', totalInterest);
+        console.log('interestAmountDr', interestAmountDr);
+        console.log('AllowInterestAmount', AllowInterestAmount);
+        if (previousData.data.Amount > AllowInterestAmount) {
+            throw new ValidationException({
+                Amount: [
+                    'Can`t deposit more than Remaining Interest Amount ' +
+                        AllowInterestAmount,
+                ],
+            });
+        }
         // UDR Interest Received On BCCS 30 MONTH 12%
         const schemeName = previousData.modelInstance.scheme_name;
         const branchCode = previousData.user.branch.Code;
