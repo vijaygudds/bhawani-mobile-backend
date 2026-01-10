@@ -237,7 +237,11 @@ export class AccountForPrint extends BaseHook {
             // .toStringFormatDate(true)
             // .toString();
             // console.log('legalProcessDate', legalProcessDate);
+            const penalty = accJson.extra_info?.penalty
+                ? accJson.extra_info?.penalty
+                : accJson.scheme_json.panelty;
             const legalDate = new Date(account.legal_process_given_date);
+            legalDate.setDate(legalDate.getDate() - penalty); // Subtract 7 days
             const fixedDate = new Date('2024-08-04');
 
             // 2. Dono mein se jo badi (baad ki) date hai, use chunein
@@ -248,11 +252,22 @@ export class AccountForPrint extends BaseHook {
             accJson.totalEmiCountBeforeToday = await this.premiumModel.count({
                 where: {
                     account_id: accJson.id,
+                    // PaidOn: null,
                     DueDate: {
                         [Op.gt]: comparisonDate,
-                        [Op.lte]: previousData.user.workingDate.toString(),
+                        [Op.lt]: previousData.user.workingDate.toString(),
                     },
+                    // PaidOn null hai YA PaidOn DueDate se bada hai (baad mein paid hua)
+                    [Op.or]: [
+                        { PaidOn: null },
+                        {
+                            PaidOn: {
+                                [Op.gt]: Sequelize.col('DueDate'),
+                            },
+                        },
+                    ],
                 },
+
                 // order: [['DueDate', 'ASC']],
                 transaction,
             });
@@ -279,6 +294,17 @@ export class AccountForPrint extends BaseHook {
             } else {
                 accountPenalty = accJson.scheme_json.panelty;
             }
+            console.log(
+                'accJson.extra_info?.penalty',
+                accJson.extra_info?.penalty,
+            );
+            console.log(
+                'accJson.scheme_json?.penalty',
+                accJson.scheme_json?.penalty,
+            );
+            console.log('legalDate', legalDate);
+            console.log('fixedDate', fixedDate);
+            console.log('comparisonDate', comparisonDate);
             console.log('penalty', accJson.scheme_json.panelty);
             console.log(
                 'totalEmiCountBeforeToday',
