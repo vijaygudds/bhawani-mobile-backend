@@ -211,6 +211,49 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                 });
             }
         }
+        // Check for last EMI with tolerance of 15 rupees
+        const remainingUnpaidPremiums = await this.premiumModel.count({
+            where: {
+                account_id: previousData.modelInstance.id,
+                Paid: false,
+            },
+            transaction,
+        });
+
+        // If only one unpaid premium remains (last EMI)
+        if (remainingUnpaidPremiums === 1) {
+            const remainingAmount =
+                amountForPremiums - premiumsSubmitted * emi.Amount;
+            const shortfall = emi.Amount - remainingAmount;
+
+            // If shortfall is within 15 rupees tolerance, mark last EMI as paid
+            if (remainingAmount > 0 && shortfall <= 15 && shortfall >= 0) {
+                const lastPremium = await this.premiumModel.findOne({
+                    where: {
+                        account_id: previousData.modelInstance.id,
+                        Paid: false,
+                    },
+                    order: [['id', 'DESC']],
+                    transaction,
+                });
+
+                if (lastPremium) {
+                    console.log('lastPremium', lastPremium);
+                    lastPremium.PaidOn = previousData.user.workingDate.toString(
+                        false,
+                    ) as unknown as any;
+                    lastPremium.Paid = 1;
+                    await lastPremium.save({
+                        transaction,
+                    });
+                    console.log(
+                        `Last EMI marked as paid with shortfall of ${shortfall} rupees`,
+                    );
+                }
+            }
+        }
+        console.log('premiumsSubmitted', premiumsSubmitted);
+        console.log('remainingUnpaidPremiums', remainingUnpaidPremiums);
         // throw new Error('vxcvjxclvjvlj');
         return previousData;
     }
