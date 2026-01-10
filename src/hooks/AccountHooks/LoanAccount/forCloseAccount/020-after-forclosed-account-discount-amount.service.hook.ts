@@ -10,7 +10,7 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import { AccountForCloseDataDTO } from '../../account-forclose.dto';
-import { TRA_JV_ENTRY } from 'src/dto/constants';
+import { TRA_DISCOUNT, TRA_JV_ENTRY } from 'src/dto/constants';
 
 @Injectable()
 export class AfterForClosedCheckDiscountAmount extends BaseHook {
@@ -74,7 +74,7 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         if (discount > 0) {
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
-                    TRA_JV_ENTRY,
+                    TRA_DISCOUNT,
                 ),
                 previousData.user.branch_id,
                 narration,

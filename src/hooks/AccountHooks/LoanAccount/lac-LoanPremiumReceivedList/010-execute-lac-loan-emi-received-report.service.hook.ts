@@ -35,8 +35,14 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
         const emiTransactiontype = 18;
         const penaltyTransactiontype = 52;
         const gstTransactiontype = [
-            66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,
+            66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87, 13,
+            92, 93, 94, 95,
         ];
+        const jv = 13;
+        const timeOver = 92;
+        const preCloser = 93;
+        const otherAmount = 94;
+        const discount = 95;
         let filedType = [];
         if (account_type === 'All') {
             filedType = loanAccountTypes.flatMap((config) => {
@@ -70,13 +76,23 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
             conditions.push(`tr.transaction_type_id = 18`);
         } else if (transaction_type === 'Penalty') {
             conditions.push(`tr.transaction_type_id = 52`);
+        } else if (transaction_type === 'TimeOver') {
+            conditions.push(`tr.transaction_type_id = 92`);
+        } else if (transaction_type === 'PreCloser') {
+            conditions.push(`tr.transaction_type_id = 93`);
+        } else if (transaction_type === 'OtherAmount') {
+            conditions.push(`tr.transaction_type_id = 94`);
+        } else if (transaction_type === 'Discount') {
+            conditions.push(`tr.transaction_type_id = 95`);
+        } else if (transaction_type === 'JV') {
+            conditions.push(`tr.transaction_type_id = 13`);
         } else if (transaction_type === 'GST') {
             conditions.push(
                 `tr.transaction_type_id IN (66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87)`,
             );
         } else {
             conditions.push(
-                `tr.transaction_type_id IN (18,52,66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87)`,
+                `tr.transaction_type_id IN (18,52,66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,13,92,93,94,95)`,
             );
         }
         if (from_date && to_date) {
@@ -116,6 +132,7 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
             LEFT JOIN dealers d ON a.dealer_id = d.id
             WHERE
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
+                AND tr.amountCr > 0  -- ✅ Yahan add karein
                 AND a.scheme_type = 'Loan'
                 
                 ${accountConditions}

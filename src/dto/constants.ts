@@ -95,6 +95,7 @@ export const TRA_FOR_CLOSE_ACCOUNT_AMOUNT_DEPOSIT =
 export const TRA_TIMEOVER_INTEREST = 'TIMEOVER INTEREST';
 export const TRA_PRECLOSER_INTEREST = 'PRECLOSER INTEREST';
 export const TRA_OTHER_AMOUNT = 'OTHER AMOUNT';
+export const TRA_DISCOUNT = 'DISCOUNT';
 
 export const TRA_CC_ACCOUNT_AMOUNT_DEPOSIT = 'CCAccountAmountDeposit';
 export const TRA_CC_ACCOUNT_AMOUNT_WITHDRAWAL = 'CCAccountAmountWithdrawal';
