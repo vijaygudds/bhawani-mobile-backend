@@ -33,16 +33,16 @@ export class CheckDealerLoanDepositTotalDepositAmountForLoanForCloseAccount exte
         transaction: Transaction,
     ): Promise<BeforeActionExecuteParams<LoanAccount>> {
         if (previousData.data.isDealerForClose) {
-            if (
-                previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
-                'Reducing'
-            ) {
-                throw new ValidationException({
-                    forCloseAmount: [
-                        `This Account Scheme is Reducing, Please Close this Account Manually`,
-                    ],
-                });
-            }
+            // if (
+            //     previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
+            //     'Reducing'
+            // ) {
+            //     throw new ValidationException({
+            //         forCloseAmount: [
+            //             `This Account Scheme is Reducing, Please Close this Account Manually`,
+            //         ],
+            //     });
+            // }
 
             const currentCr = Number(
                 previousData.modelInstance.CurrentBalanceCr ?? 0,
@@ -134,10 +134,7 @@ export class CheckDealerLoanDepositTotalDepositAmountForLoanForCloseAccount exte
 
             const totalPremium = totalEmiCount * emiAmount;
             const remainingEmi =
-                loanAmount +
-                totalMonthlyInterestAmount +
-                forcloseCharge -
-                actualEmiAmountCredit;
+                loanAmount + totalMonthlyInterestAmount - actualEmiAmountCredit;
 
             let balance = Number(settlementAmount);
 

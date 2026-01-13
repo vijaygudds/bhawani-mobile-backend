@@ -270,9 +270,14 @@ export class AccountForPrint extends BaseHook {
                 transaction,
                 previousData.user.workingDate.toString(),
             );
+            // accJson.remaining_other_amount = Number(
+            //     accJson.other_charges - accJson.OtherReceived,
+            // ).toFixed(2);
             accJson.remaining_other_amount =
-                accJson.other_charges - accJson.OtherReceived;
-
+                accJson.other_charges - accJson.OtherReceived; // number
+            accJson.remaining_other_amount = parseFloat(
+                accJson.remaining_other_amount,
+            ).toFixed(2);
             accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
                 where: { account_id: accJson.id },
                 transaction,
@@ -549,7 +554,7 @@ export class AccountForPrint extends BaseHook {
                     typeof accJson.charge,
                 );
                 const forClose = (
-                    forCloseAmountWithOutCharge + accJson.charge
+                    forCloseAmountWithOutCharge + accJson.forCloseCharge
                 ).toFixed(2);
                 accJson.statementBalance = accJson.statementBalance.toFixed(2);
                 accJson.forCloseCharge = accJson.forCloseCharge.toFixed(2);
@@ -642,6 +647,15 @@ export class AccountForPrint extends BaseHook {
                 accJson[propertyName] = doc?.Description; // Dynamically create properties with modified names
                 // accJson.docNames.push(propertyName); // Push modified document names into accJson.docNames array
             }
+
+            // const totalinterestSum = this.calculateLastNEMIsInterest(
+            //     accJson.Amount,
+            //     accJson.scheme_json.Interest,
+            //     accJson.totalEmiCount,
+            //     accJson.totalEmiCount,
+            // );
+            // console.log('totalinterestSum', totalinterestSum);
+            // console.log('last step');
             accountsJson.push(accJson);
         }
 
@@ -727,12 +741,24 @@ export class AccountForPrint extends BaseHook {
                 'forCloseAmountWithOutCharge',
                 forCloseAmountWithOutCharge,
             );
-            forCloseCharges = forCloseAmountWithOutCharge * 0.05;
-            console.log(
-                'forCloseAmountWithOutCharge',
-                forCloseAmountWithOutCharge * 0.05,
-            );
+            // forCloseCharges = forCloseAmountWithOutCharge * 0.05;
+            // console.log(
+            //     'forCloseAmountWithOutCharge',
+            //     forCloseAmountWithOutCharge * 0.05,
+            // );
         }
+        const interestSum = this.calculateLastNEMIsInterest(
+            account.Amount,
+            account.scheme_json.Interest,
+            account.totalEmiCount,
+            account.dueEmiCount,
+        );
+        forCloseCharges = Math.round((interestSum * 40) / 100.0);
+        console.log(
+            'account.dueEmiCount - account.overdue_premium_count',
+            account.dueEmiCount - account.overdue_premium_count,
+        );
+        console.log('forCloseCharges Interest SUM', interestSum);
         console.log('forCloseCharges', forCloseCharges, typeof forCloseCharges);
         // }
         return forCloseCharges;
@@ -786,24 +812,24 @@ export class AccountForPrint extends BaseHook {
             // );
             console.log('preCloser ', forCloseCharge);
         } else {
-            if (
-                account.scheme_json.ReducingPreClosureInterestCal ===
-                'Remaining Interest'
-            ) {
-                const interestSum = this.calculateLastNEMIsInterest(
-                    account.Amount,
-                    account.scheme_json.Interest,
-                    account.totalEmiCount,
-                    account.dueEmiCount - account.overdue_premium_count,
-                );
-                console.log('Precloser reducing interest Sum  ', interestSum);
-                // forCloseCharge = Math.round((interestSum * 60) / 100.0);
-                forCloseCharge = 0;
-                console.log(
-                    'precloser  ForClose charge recuding',
-                    forCloseCharge,
-                );
-            }
+            // if (
+            //     account.scheme_json.ReducingPreClosureInterestCal ===
+            //     'Remaining Interest'
+            // ) {
+            const interestSum = this.calculateLastNEMIsInterest(
+                account.Amount,
+                account.scheme_json.Interest,
+                account.totalEmiCount,
+                account.dueEmiCount,
+            );
+            const roundedInterest = Math.round(interestSum);
+            console.log('Precloser reducing interest Sum  ', interestSum);
+            // forCloseCharge = Math.round((interestSum * 60) / 100.0);
+            forCloseCharge = forCloseCharge = Math.round(
+                (roundedInterest * 60) / 100.0,
+            );
+            console.log('precloser  ForClose charge recuding', forCloseCharge);
+            // }
         }
 
         return -forCloseCharge;
@@ -915,42 +941,6 @@ export class AccountForPrint extends BaseHook {
             ((balance * (interest / 100)) / 365) * daysDiff,
         );
         console.log('after Loop time over ', timeOverCharge);
-        // } else {
-        //     let interest = 0;
-        //     // console.log('time Over balance', amount);
-        //     // const reducingBalance = balance + account.gst_due;
-        //     // console.log('time Over reducingBalance', balance);
-        //     if (parseFloat(account.scheme_json.Interest) < 18) {
-        //         interest = parseFloat(account.scheme_json.Interest);
-        //         console.log('IF time Over Interest', interest);
-        //     } else {
-        //         interest = parseFloat(account.scheme_json.Interest) + 2;
-        //         console.log('else time Over Interest', interest);
-        //         console.log('else time Over gst', account.gst_due);
-        //     }
-        //     const lastReducingPremiumDate = new MyDate(
-        //         account.lastPremiumDueDate,
-        //     );
-        //     const daysDiff = today.daysDifference(
-        //         lastReducingPremiumDate.getDate(),
-        //     );
-        //     // console.log('time over Reducing daysDiff', daysDiff);
-        //     // Calculate 20% annual interest
-        //     const annualInterestRate = interest; // For example, if you want 20% annual interest
-        //     // const days = 108;
-        //     // Convert the annual interest rate to a daily rate
-        //     const dailyInterestRate = annualInterestRate / 365;
-        //     // console.log('daily interest rate', dailyInterestRate);
-        //     // Calculate the interest for the given number of days
-        //     // const totalInterestRate = (dailyInterestRate * daysDiff) / 100;
-        //     // console.log('totalInterestRate', totalInterestRate);
-        //     // Calculate the time over charge
-        //     // timeOverCharge = Math.round(balance * totalInterestRate);
-        //     // console.log('time Over charges', timeOverCharge);
-        //     if (lastReducingPremiumDate > today) {
-        //         timeOverCharge = 0;
-        //     }
-        // }
 
         return timeOverCharge ? timeOverCharge : 0;
     }
@@ -960,10 +950,10 @@ export class AccountForPrint extends BaseHook {
         totalEMIs,
         lastNEMIs,
     ) {
-        // Convert annual interest rate to per-EMI rate
+        // Monthly interest rate
         const ratePerEMI = annualInterestRate / 12 / 100;
 
-        // Calculate EMI amount
+        // EMI calculation
         const emi =
             (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
             (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
@@ -971,26 +961,88 @@ export class AccountForPrint extends BaseHook {
         let remainingBalance = principal;
         let totalInterest = 0;
 
-        // Calculate balance at the start of the period we're interested in
+        // ---------- Skip first EMIs (only reduce balance) ----------
         for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
             const interestForThisEMI = remainingBalance * ratePerEMI;
             const principalForThisEMI = emi - interestForThisEMI;
             remainingBalance -= principalForThisEMI;
-            console.log('interestForThisEMI', interestForThisEMI.toFixed(), i);
         }
 
-        // Calculate interest for the last N EMIs
+        // ---------- Calculate interest for last N EMIs ----------
         for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
             const interestForThisEMI = remainingBalance * ratePerEMI;
-            totalInterest += interestForThisEMI;
+
+            // Apply rounding rule here
+            const roundedInterest = Math.max(0, Math.round(interestForThisEMI));
+
+            totalInterest += roundedInterest;
+
             const principalForThisEMI = emi - interestForThisEMI;
             remainingBalance -= principalForThisEMI;
+
+            console.log(
+                'EMI',
+                i,
+                'Interest:',
+                interestForThisEMI,
+                'Rounded:',
+                roundedInterest,
+            );
         }
-        console.log('totalInterest', totalInterest);
-        const int = Math.round((totalInterest * 40) / 100.0);
-        console.log('int', int);
+
+        console.log('Total Rounded Interest (Last N EMIs):', totalInterest);
+
+        // 40% calculation (pre-closure logic)
+        const fortyPercentInterest = Math.round((totalInterest * 40) / 100);
+
+        console.log('40% Interest:', fortyPercentInterest);
+
+        // Return what is actually useful
         return totalInterest;
+
+        // return {
+        //     totalInterest,
+        //     fortyPercentInterest,
+        // };
     }
+
+    // public calculateLastNEMIsInterest(
+    //     principal,
+    //     annualInterestRate,
+    //     totalEMIs,
+    //     lastNEMIs,
+    // ) {
+    //     // Convert annual interest rate to per-EMI rate
+    //     const ratePerEMI = annualInterestRate / 12 / 100;
+
+    //     // Calculate EMI amount
+    //     const emi =
+    //         (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+    //         (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+
+    //     let remainingBalance = principal;
+    //     let totalInterest = 0;
+
+    //     // Calculate balance at the start of the period we're interested in
+    //     for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
+    //         const interestForThisEMI = remainingBalance * ratePerEMI;
+    //         const principalForThisEMI = emi - interestForThisEMI;
+    //         remainingBalance -= principalForThisEMI;
+    //         console.log('interestForThisEMI', interestForThisEMI, i);
+    //     }
+
+    //     // Calculate interest for the last N EMIs
+    //     for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
+    //         const interestForThisEMI = remainingBalance * ratePerEMI;
+    //         totalInterest += interestForThisEMI;
+    //         const principalForThisEMI = emi - interestForThisEMI;
+    //         remainingBalance -= principalForThisEMI;
+    //     }
+    //     console.log('totalInterest', totalInterest);
+    //     const int = Math.round((totalInterest * 40) / 100.0);
+    //     console.log('int', int);
+    //     return totalInterest;
+    // }
 
     public async getOtherCharges(
         accountId: number,

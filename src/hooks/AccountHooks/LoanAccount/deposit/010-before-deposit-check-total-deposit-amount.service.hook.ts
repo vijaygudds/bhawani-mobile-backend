@@ -45,22 +45,23 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
     > {
         console.log('file 1');
         if (!previousData.data.gstEntry) {
+            const totalDepositAmount = previousData.data.Amount;
+            const loanAmount = Number(previousData.modelInstance.Amount);
+            const actualEmiAmountCredit = await this.rowModel.sum('amountCr', {
+                where: {
+                    transaction_type_id: 18,
+                    account_id: previousData.modelInstance.id,
+                },
+                transaction,
+            });
+            const NumberOfPremiums = previousData.modelInstance.scheme_json[
+                'NumberOfPremiums'
+            ] as number;
             if (
                 previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
                     'Flat' &&
                 previousData.data.Amount
             ) {
-                const loanAmount = Number(previousData.modelInstance.Amount);
-                const actualEmiAmountCredit = await this.rowModel.sum(
-                    'amountCr',
-                    {
-                        where: {
-                            transaction_type_id: 18,
-                            account_id: previousData.modelInstance.id,
-                        },
-                        transaction,
-                    },
-                );
                 const oneMonthInterestData = await this.rowModel.findOne({
                     attributes: ['amountDr'],
                     where: {
@@ -80,11 +81,7 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                         transaction,
                     },
                 );
-                const NumberOfPremiums = previousData.modelInstance.scheme_json[
-                    'NumberOfPremiums'
-                ] as number;
 
-                const totalDepositAmount = previousData.data.Amount;
                 const totalPremiumInerestAmount =
                     NumberOfPremiums * oneMonthInterest;
                 const totalAllowedAmount =
@@ -102,6 +99,37 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                     previousData.data.Amount,
                 );
                 console.log('totalAllowedAmount', totalAllowedAmount);
+                if (totalDepositAmount > totalAllowedAmount) {
+                    throw new ValidationException({
+                        Amount: [
+                            "Can't deposit more than EMI Amount " +
+                                totalAllowedAmount,
+                        ],
+                    });
+                }
+            } else {
+                const totalPremiumInerestAmount =
+                    this.calculateLastNEMIsInterest(
+                        previousData.modelInstance.Amount,
+                        previousData.modelInstance.scheme_json.Interest,
+                        NumberOfPremiums,
+                        NumberOfPremiums,
+                    );
+                const totalAllowedAmount =
+                    loanAmount +
+                    totalPremiumInerestAmount -
+                    actualEmiAmountCredit;
+                console.log(
+                    'totalPremiumInerestAmount',
+                    totalPremiumInerestAmount,
+                );
+                console.log('actual EMI Cr Balance', actualEmiAmountCredit);
+                console.log(
+                    'previousData.data.Amount',
+                    previousData.data.Amount,
+                );
+                console.log('totalAllowedAmount', totalAllowedAmount);
+
                 if (totalDepositAmount > totalAllowedAmount) {
                     throw new ValidationException({
                         Amount: [
@@ -139,7 +167,68 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 });
             }
         }
-
+        // throw new Error('deposit check reducting interest');
         return previousData;
+    }
+    private calculateLastNEMIsInterest(
+        principal,
+        annualInterestRate,
+        totalEMIs,
+        lastNEMIs,
+    ) {
+        // Monthly interest rate
+        const ratePerEMI = annualInterestRate / 12 / 100;
+
+        // EMI calculation
+        const emi =
+            (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+            (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+
+        let remainingBalance = principal;
+        let totalInterest = 0;
+
+        // ---------- Skip first EMIs (only reduce balance) ----------
+        for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+            const principalForThisEMI = emi - interestForThisEMI;
+            remainingBalance -= principalForThisEMI;
+        }
+
+        // ---------- Calculate interest for last N EMIs ----------
+        for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+
+            // Apply rounding rule here
+            const roundedInterest = Math.max(0, Math.round(interestForThisEMI));
+
+            totalInterest += roundedInterest;
+
+            const principalForThisEMI = emi - interestForThisEMI;
+            remainingBalance -= principalForThisEMI;
+
+            console.log(
+                'EMI',
+                i,
+                'Interest:',
+                interestForThisEMI,
+                'Rounded:',
+                roundedInterest,
+            );
+        }
+
+        console.log('Total Rounded Interest (Last N EMIs):', totalInterest);
+
+        // 40% calculation (pre-closure logic)
+        const fortyPercentInterest = Math.round((totalInterest * 40) / 100);
+
+        console.log('40% Interest:', fortyPercentInterest);
+
+        // Return what is actually useful
+        return totalInterest;
+
+        // return {
+        //     totalInterest,
+        //     fortyPercentInterest,
+        // };
     }
 }

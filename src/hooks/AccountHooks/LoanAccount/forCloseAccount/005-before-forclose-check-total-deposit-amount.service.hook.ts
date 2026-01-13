@@ -53,16 +53,16 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
         // throw new Error('test');
         if (!previousData.data.isDealerForClose) {
             // throw new Error('recovery for close');
-            if (
-                previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
-                'Reducing'
-            ) {
-                throw new ValidationException({
-                    forCloseAmount: [
-                        `This Account Scheme is Reducing, Please Close this Account Manually`,
-                    ],
-                });
-            }
+            // if (
+            //     previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
+            //     'Reducing'
+            // ) {
+            //     throw new ValidationException({
+            //         forCloseAmount: [
+            //             `This Account Scheme is Reducing, Please Close this Account Manually`,
+            //         ],
+            //     });
+            // }
             const currentCr = Number(
                 previousData.modelInstance.CurrentBalanceCr ?? 0,
             );
@@ -165,10 +165,7 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
 
             const totalPremium = totalEmiCount * emiAmount;
             const remainingEmi =
-                loanAmount +
-                totalMonthlyInterestAmount +
-                forcloseCharge -
-                actualEmiAmountCredit;
+                loanAmount + totalMonthlyInterestAmount - actualEmiAmountCredit;
 
             let balance = Number(settlementAmount);
 
@@ -251,6 +248,30 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
                 'Balance After remaining other amount:',
                 previousData.data.balance,
             );
+            previousData.data.forCloseCharge = 0;
+
+            if (previousData.data.balance > 0 && forcloseCharge > 0) {
+                if (previousData.data.balance >= forcloseCharge) {
+                    previousData.data.remaining_other_amount = forcloseCharge;
+                    previousData.data.balance =
+                        previousData.data.balance - forcloseCharge;
+                } else {
+                    previousData.data.remaining_other_amount =
+                        previousData.data.balance;
+                    previousData.data.balance = 0;
+                }
+            }
+
+            console.log('forcloseCharge:', forcloseCharge);
+            console.log(
+                'previousData.data.forCloseCharge Applied:',
+                previousData.data.forCloseCharge,
+            );
+
+            console.log(
+                'Balance After forCloseCharge:',
+                previousData.data.balance,
+            );
 
             // ---------------- Time Over Amount ADJUSTMENT ----------------
             previousData.data.time_over_interest = 0;
@@ -300,7 +321,7 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             // previousData.data.forCloseCharge = 0;
 
             // if (!isDealerForClose) {
-            previousData.data.forCloseCharge = forcloseCharge;
+
             // }
 
             // console.log('Account Balance', AccountBalance);
@@ -332,7 +353,6 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             // ---------------- OPTIONAL (Future Use) ----------------
             // previousData.data.extraAmount = balance;
             // console.log('debit', previousData.modelInstance);
-            // throw new Error('kjsdflkfjlk');
         }
         return previousData;
     }
