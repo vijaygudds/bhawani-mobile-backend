@@ -814,7 +814,26 @@ export class AccountForPrint extends BaseHook {
         today: MyDate, // Assuming MyDate is a class representing dates
     ): Promise<number> {
         let timeOverCharge = 0;
-        const lastPremiumDate = new MyDate(account.lastPremiumDueDate);
+        const penaltyGrace = account.scheme_json.panelty_grace;
+        const graceDays =
+            penaltyGrace === null ||
+            penaltyGrace === undefined ||
+            penaltyGrace === ''
+                ? 0
+                : Number(penaltyGrace);
+
+        const lastPremiumDate = new MyDate(account.lastPremiumDueDate).addDays(
+            graceDays,
+        );
+        console.log(
+            'lastPremiumDate without grace',
+            new MyDate(account.lastPremiumDueDate),
+        );
+        console.log(
+            'account.scheme_json.panelty_grace',
+            account.scheme_json.panelty_grace,
+        );
+        console.log('lastPremiumDate with grace', lastPremiumDate);
         // const lastPremiumDate = new MyDate(
         //     account.lastPremiumDueDate,
         // ).addMonths(1);
