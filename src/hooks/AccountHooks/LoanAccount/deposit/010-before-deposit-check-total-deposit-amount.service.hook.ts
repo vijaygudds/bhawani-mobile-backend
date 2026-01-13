@@ -107,7 +107,11 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                         ],
                     });
                 }
-            } else {
+            } else if (
+                previousData.modelInstance.scheme_json.ReducingOrFlatRate ===
+                    'Reducing' &&
+                previousData.data.Amount
+            ) {
                 const totalPremiumInerestAmount =
                     this.calculateLastNEMIsInterest(
                         previousData.modelInstance.Amount,
@@ -133,7 +137,7 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 if (totalDepositAmount > totalAllowedAmount) {
                     throw new ValidationException({
                         Amount: [
-                            "Can't deposit more than EMI Amount " +
+                            "Can't deposit more than EMI Amount Reducing" +
                                 totalAllowedAmount,
                         ],
                     });

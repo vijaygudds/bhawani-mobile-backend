@@ -745,21 +745,25 @@ export class AccountForPrint extends BaseHook {
             // console.log(
             //     'forCloseAmountWithOutCharge',
             //     forCloseAmountWithOutCharge * 0.05,
+            const interestSum = this.calculateLastNEMIsInterest(
+                account.Amount,
+                account.scheme_json.Interest,
+                account.totalEmiCount,
+                account.dueEmiCount,
+            );
+            forCloseCharges = Math.round((interestSum * 40) / 100.0);
+            console.log(
+                'account.dueEmiCount - account.overdue_premium_count',
+                account.dueEmiCount - account.overdue_premium_count,
+            );
+            console.log('forCloseCharges Interest SUM', interestSum);
+            console.log(
+                'forCloseCharges',
+                forCloseCharges,
+                typeof forCloseCharges,
+            );
             // );
         }
-        const interestSum = this.calculateLastNEMIsInterest(
-            account.Amount,
-            account.scheme_json.Interest,
-            account.totalEmiCount,
-            account.dueEmiCount,
-        );
-        forCloseCharges = Math.round((interestSum * 40) / 100.0);
-        console.log(
-            'account.dueEmiCount - account.overdue_premium_count',
-            account.dueEmiCount - account.overdue_premium_count,
-        );
-        console.log('forCloseCharges Interest SUM', interestSum);
-        console.log('forCloseCharges', forCloseCharges, typeof forCloseCharges);
         // }
         return forCloseCharges;
     }
