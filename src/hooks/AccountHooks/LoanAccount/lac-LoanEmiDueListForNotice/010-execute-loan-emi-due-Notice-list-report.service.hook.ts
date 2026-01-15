@@ -109,7 +109,7 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                 case 'Society Notice':
                     conditions.push(`
                        -- (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') = 2
-                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DATE_ADD(DueDate, INTERVAL 10 DAY) < '${to_date}') = 2
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DATE_ADD(DueDate, INTERVAL 15 DAY) < '${to_date}') = 2
                         AND (a.society_notice_sent_on IS NULL OR a.society_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
                         AND (a.legal_notice_sent_on IS NULL OR a.legal_notice_sent_on < DATE_SUB('${to_date}', INTERVAL 6 MONTH))
                         AND NOT EXISTS (
@@ -124,7 +124,7 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                 case 'Legal Notice':
                     conditions.push(`
                        -- (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DueDate < '${to_date}') >= 4
-                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DATE_ADD(DueDate, INTERVAL 10 DAY) < '${to_date}') >= 4
+                        (SELECT COUNT(*) FROM premiums WHERE account_id = a.id AND PaidOn IS NULL AND DATE_ADD(DueDate, INTERVAL 15 DAY) < '${to_date}') >= 4
                         AND NOT EXISTS (
                             SELECT 1 FROM transaction_row tr
                             WHERE tr.account_id = a.id
