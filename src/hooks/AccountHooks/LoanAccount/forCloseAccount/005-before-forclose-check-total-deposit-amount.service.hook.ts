@@ -252,11 +252,11 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
 
             if (previousData.data.balance > 0 && forcloseCharge > 0) {
                 if (previousData.data.balance >= forcloseCharge) {
-                    previousData.data.remaining_other_amount = forcloseCharge;
+                    previousData.data.forCloseCharge = forcloseCharge;
                     previousData.data.balance =
                         previousData.data.balance - forcloseCharge;
                 } else {
-                    previousData.data.remaining_other_amount =
+                    previousData.data.forCloseCharge =
                         previousData.data.balance;
                     previousData.data.balance = 0;
                 }
@@ -353,6 +353,7 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             // ---------------- OPTIONAL (Future Use) ----------------
             // previousData.data.extraAmount = balance;
             // console.log('debit', previousData.modelInstance);
+            throw new Error('forclose');
         }
         return previousData;
     }
