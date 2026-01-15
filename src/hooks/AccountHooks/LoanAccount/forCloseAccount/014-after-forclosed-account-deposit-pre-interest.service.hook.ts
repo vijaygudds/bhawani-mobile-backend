@@ -98,31 +98,31 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         console.log('crBalance  ', crBalance);
         console.log('balance  ', balance);
         // /* CR in Model Instance Account  */
-        // const transCr = this.transactionService.createNewTransaction(
-        //     await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
-        //     previousData.user.branch_id,
-        //     narration,
-        //     previousData.user.workingDate.toString(false),
-        //     previousData.user.id,
-        //     false,
-        //     transaction,
-        //     previousData.modelInstance.id,
-        //     previousData.data.transaction_reference_type,
-        //     previousData.data.transaction_reference,
-        //     previousData.data.transaction_uuid,
-        // );
+        const transCr = this.transactionService.createNewTransaction(
+            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
+            previousData.user.branch_id,
+            narration,
+            previousData.user.workingDate.toString(false),
+            previousData.user.id,
+            false,
+            transaction,
+            previousData.modelInstance.id,
+            previousData.data.transaction_reference_type,
+            previousData.data.transaction_reference,
+            previousData.data.transaction_uuid,
+        );
 
-        // await transCr.addDebitAccount(
-        //     previousData.modelInstance.AccountNumber,
-        //     timeOverAmount,
-        // );
-        // await transCr.addCreditAccount(
-        //     debitAccount.AccountNumber,
-        //     timeOverAmount,
-        // );
-        // previousData.data.transaction_uuid = transCr.uuid;
-        // // previousData.data.transaction_id = await transCr.execute();
-        // await previousData.modelInstance.reload({ transaction });
+        await transCr.addDebitAccount(
+            debitAccount.AccountNumber,
+            forCloseCharge,
+        );
+        await transCr.addCreditAccount(
+            previousData.modelInstance.AccountNumber,
+            forCloseCharge,
+        );
+        previousData.data.transaction_uuid = transCr.uuid;
+        // previousData.data.transaction_id = await transCr.execute();
+        await previousData.modelInstance.reload({ transaction });
         // throw new Error('Discount');
         return previousData;
     }
