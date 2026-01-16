@@ -69,6 +69,14 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         //     'previousData.modelInstance.AccountNumber',
         //     previousData.data.debit_account,
         // );
+        let branchCode = previousData.user.branch?.Code;
+        if (!branchCode)
+            branchCode = (await previousData.modelInstance.$get('branch')).Code;
+        const discountAccount =
+            await this.accountService.getAccountByAccountNumber(
+                branchCode + ' DISCOUNT PAID',
+                transaction,
+            );
         // throw new Error('discount');
         const narration = `BEING DISCOUNT PAID TO ${previousData.modelInstance.AccountNumber}`;
         if (discount > 0) {
@@ -93,7 +101,7 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
             //         transaction,
             //     );
             await trans.addDebitAccount(
-                previousData.data.debit_account.AccountNumber,
+                discountAccount.AccountNumber,
                 discount,
             );
             await trans.addCreditAccount(

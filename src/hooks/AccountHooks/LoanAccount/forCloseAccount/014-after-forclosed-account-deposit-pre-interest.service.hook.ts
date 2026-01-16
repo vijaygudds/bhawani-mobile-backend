@@ -42,10 +42,13 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         //         previousData.modelInstance.scheme_name,
         //     transaction,
         // );
+        let branchCode = previousData.user.branch?.Code;
+        if (!branchCode)
+            branchCode = (await previousData.modelInstance.$get('branch')).Code;
         // } else {
         narration = `PreCloser Interest Received in ${previousData.modelInstance.AccountNumber}`;
         debitAccount = await this.accountService.getAccountByAccountNumber(
-            previousData.user.branch.Code +
+            branchCode +
                 ' Interest Received On ' +
                 previousData.modelInstance.scheme_name,
             transaction,
@@ -113,7 +116,7 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         );
 
         await transCr.addDebitAccount(
-            debitAccount.AccountNumber,
+            previousData.data.debit_account.AccountNumber,
             forCloseCharge,
         );
         await transCr.addCreditAccount(
@@ -121,7 +124,7 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
             forCloseCharge,
         );
         previousData.data.transaction_uuid = transCr.uuid;
-        // previousData.data.transaction_id = await transCr.execute();
+        previousData.data.transaction_id = await transCr.execute();
         await previousData.modelInstance.reload({ transaction });
         // throw new Error('Discount');
         return previousData;
