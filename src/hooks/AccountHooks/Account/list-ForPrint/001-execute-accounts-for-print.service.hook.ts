@@ -659,6 +659,11 @@ export class AccountForPrint extends BaseHook {
             );
             console.log('other_charges', accJson.other_charges);
             console.log('gst_amount_dr', accJson.gst_amount_dr);
+            accJson.statementBalance =
+                accJson.CurrentBalanceDr +
+                accJson.OpeningBalanceDr -
+                (accJson.CurrentBalanceCr + accJson.OpeningBalanceCr);
+            accJson.statementBalance = accJson.statementBalance.toFixed(2);
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
                 console.log(
                     'flat accJson.forCloseCharge',
@@ -677,14 +682,7 @@ export class AccountForPrint extends BaseHook {
                     this.accountService.numberToWords(
                         accJson.forCloseDoubleAmount,
                     );
-                accJson.forCloseAmountForSellNotice =
-                    accJson.forCloseAmount +
-                    Math.abs(accJson.preCloserDiscount);
             } else {
-                accJson.statementBalance =
-                    accJson.CurrentBalanceDr +
-                    accJson.OpeningBalanceDr -
-                    (accJson.CurrentBalanceCr + accJson.OpeningBalanceCr);
                 const forCloseAmountWithOutCharge = accJson.AmountBalance;
                 accJson.forCloseDoubleAmountWithOutCharge =
                     forCloseAmountWithOutCharge;
@@ -704,6 +702,7 @@ export class AccountForPrint extends BaseHook {
                     accJson.forCloseCharge =
                         Number(forCloseAmountWithOutCharge) * 0.05;
                 }
+
                 console.log(
                     'accJson.charge',
                     accJson.forCloseCharge,
@@ -724,7 +723,7 @@ export class AccountForPrint extends BaseHook {
                     accJson.time_over_interest +
                     Number(accJson.forCloseCharge);
                 console.log('forClose', forClose, typeof forClose);
-                accJson.statementBalance = accJson.statementBalance.toFixed(2);
+
                 accJson.forCloseCharge = accJson.forCloseCharge.toFixed(2);
                 // accJson.charge = accJson.forCloseCharge.toFixed(2);
                 accJson.forCloseAmount = Number(forClose);
@@ -742,6 +741,16 @@ export class AccountForPrint extends BaseHook {
                         accJson.forCloseDoubleAmount,
                     );
             }
+            // accJson.accountBalance =
+            //     accJson.CurrentBalanceDr +
+            //     accJson.OpeningBalanceDr -
+            //     accJson.CurrentBalanceCr +
+            //     accJson.OpeningBalanceCr;
+            // console.log('accountBalance', accJson.accountBalance);
+            accJson.forCloseAmountForSellNotice =
+                Number(accJson.statementBalance) +
+                Number(accJson.gst_due) +
+                Number(accJson.time_over_interest);
             // const duePremiumsCount = accJson.dueEmiCount;
             // const overduePremiumCount = accJson.overdue_premium_count;
             // const premiumCount = duePremiumsCount - overduePremiumCount;

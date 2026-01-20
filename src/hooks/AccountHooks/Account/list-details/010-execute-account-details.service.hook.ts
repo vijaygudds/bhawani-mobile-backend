@@ -10,6 +10,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransactionRow } from '../../../../models/AccountTransactionRow';
 import { Op } from 'sequelize';
 import Ro from 'src/models/Ro';
+import TeleCaller from 'src/models/TeleCaller';
 
 @Injectable()
 export class ExecuteAccountDetailsHook extends BaseHook {
@@ -21,6 +22,8 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         private accountTransactionRow: typeof AccountTransactionRow,
         @InjectModel(Ro)
         private roModel: typeof Ro,
+        @InjectModel(TeleCaller)
+        private callerModel: typeof TeleCaller,
     ) {
         super();
     }
@@ -45,9 +48,17 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         // Convert account to a plain object
         const plainAccount = account.toJSON();
         const ro = await this.roModel.findOne({ where: { id: account.mo_id } });
+        const caller = await this.callerModel.findOne({
+            where: { id: account.telecaller_id },
+        });
         plainAccount.currentRo = null;
+        plainAccount.currentCaller = null;
         if (ro) {
             plainAccount.currentRo = ro.name;
+            //     // throw new Error('test');
+        }
+        if (caller) {
+            plainAccount.currentCaller = caller.name;
             //     // throw new Error('test');
         }
 
