@@ -96,24 +96,67 @@ export const EmployeeActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    // blacklist: {
+    //     name: 'blacklist',
+    //     label: 'Blacklist',
+    //     icon: 'block',
+    //     iconColor: 'red',
+    //     description:
+    //         'Deactivate a Employee, and stop his all current accounts in freeze to be operated.',
+    //     mode: 'SingleRecord',
+    //     ui: {
+    //         mode: 'confirmation',
+    //         title: 'Blacklist Employee?',
+    //         message: 'Are you sure you want to blacklist this Employee?',
+    //         okLabel: 'Blacklist',
+    //         cancelLabel: 'Cancel',
+    //     },
+    //     loadBy: 'id',
+
+    //     condition: {},
+    //     returnModel: false,
+    // },
     blacklist: {
         name: 'blacklist',
-        label: 'Blacklist',
-        icon: 'block',
-        iconColor: 'red',
-        description:
-            'Deactivate a Employee, and stop his all current accounts in freeze to be operated.',
+        label: {
+            BlackList: {
+                employee_status: 'REGULAR',
+            },
+            REGULAR: {
+                employee_status: 'BlackList',
+            },
+        },
+        icon: {
+            block: {
+                employee_status: 'REGULAR',
+            },
+            check_circle: {
+                employee_status: 'BlackList',
+            },
+        },
+        iconColor: {
+            red: {
+                employee_status: 'REGULAR',
+            },
+            green: {
+                employee_status: 'BlackList',
+            },
+        },
+        description: 'Activate & Deactivate Action Perform on Employee',
         mode: 'SingleRecord',
+        loadBy: 'id',
         ui: {
             mode: 'confirmation',
-            title: 'Blacklist Employee?',
-            message: 'Are you sure you want to blacklist this Employee?',
-            okLabel: 'Blacklist',
+            title: 'Blacklist Employee??',
+            message: 'Are you sure you want to Perform this Action Employee?',
+            okLabel: 'Deactivate',
             cancelLabel: 'Cancel',
         },
-        loadBy: 'id',
 
-        condition: {},
+        condition: {
+            // is_active: true,
+        },
+        abstract: true,
         returnModel: false,
     },
     leaveDetails: {
