@@ -141,7 +141,8 @@ export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook
                 ],
             });
         }
-        // if (balance < previousData.data.Amount) {
+
+        // if (previousData.data.credit_account.scheme_name === 'Cash Account' && amount > 30000 ) {
         //     throw new ValidationException({
         //         withdraw_from_account: [
         //             'Insufficient Balance in' +
@@ -153,6 +154,7 @@ export class CheckMinimumBalanceOfWithdrawalInSavingAccountData extends BaseHook
         //         ],
         //     });
         // }
+        // console.log('credit_account', previousData.data.credit_account);
         // throw new Error('test');
         return previousData;
         // transactions: accountTransactions,

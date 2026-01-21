@@ -90,6 +90,10 @@ export class AccountWithdrawlDataDTO {
     @IsString()
     @IsOptional()
     transaction_reference_type: 'cash' | 'online' | 'cheque' | 'transfer';
+    transaction_id?: number;
+    transaction_uuid?: string;
+    deactivatedSavingAccount?: boolean;
+    postInterest?: boolean;
 
     @ValidateNested({ each: true })
     credit_account: CreditAccount;

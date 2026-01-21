@@ -6,7 +6,11 @@ import { UserDTO } from '../../../../dto/user-token.dto';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import { InjectModel } from '@nestjs/sequelize';
 import { HelperService } from 'src/helper/helper.service';
-import { SPACE, TRA_INTEREST_POSTING_IN_SAVINGS } from 'src/dto/constants';
+import {
+    INTEREST_PAID_ON,
+    SPACE,
+    TRA_INTEREST_POSTING_IN_SAVINGS,
+} from 'src/dto/constants';
 import { Op, QueryTypes, Transaction } from 'sequelize';
 import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 import Account from 'src/models/Account';
@@ -14,6 +18,7 @@ import SavingAccount from 'src/models/Accounts/Saving/SavingAccount';
 import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.service';
 import { TransactionService } from 'src/transaction/transaction.service';
 import Closing from 'src/models/Closing';
+import { AccountService } from 'src/account/account.service';
 
 @Injectable()
 export class CheckAccountCloseRequestOnSavingAccount extends BaseHook {
@@ -26,6 +31,7 @@ export class CheckAccountCloseRequestOnSavingAccount extends BaseHook {
         private accountTransactionRow: typeof AccountTransactionRow,
         @InjectModel(Account)
         private accountModel: typeof Account,
+        private accountService: AccountService,
         @InjectModel(Closing)
         private closingModel: typeof Closing,
         private qnatkControllerService: BhawaniQnatkControllerService,
@@ -38,31 +44,79 @@ export class CheckAccountCloseRequestOnSavingAccount extends BaseHook {
         previousData: BeforeActionExecuteParams<SavingAccount, any, UserDTO>,
         transaction: Transaction,
     ) {
-        return previousData;
-        const onDate = previousData.user.workingDate.addDays(-1).toString();
-        const branch_id = previousData.user.branch_id;
-        const account_id = previousData.modelInstance.id;
+        // return previousData;
+        if (
+            previousData.data.deactivatedSavingAccount &&
+            previousData.data.postInterest
+        ) {
+            // amount = previousData.data.Amount;
+            const onDate = previousData.user.workingDate.addDays(-1).toString();
+            const branch_id = previousData.user.branch_id;
+            const account_id = previousData.modelInstance.id;
 
-        // Get last half yearly closing date
-        const closing = await this.closingModel.findOne({
-            attributes: ['halfyearly'],
-            where: { branch_id: branch_id },
-            transaction,
-        });
+            // Get last half yearly closing date
+            const closing = await this.closingModel.findOne({
+                attributes: ['halfyearly'],
+                where: { branch_id: branch_id },
+                transaction,
+            });
 
-        const lastHalfYearlyClosingDate =
-            closing.halfyearly.toLocaleString().split(' ')[0] + ' 23:59:59';
+            const lastHalfYearlyClosingDate =
+                closing.halfyearly.toLocaleString().split(' ')[0] + ' 23:59:59';
 
-        // Calculate pending interest for this account
-        const pendingInterest = await this.calculatePendingInterest(
-            account_id,
-            lastHalfYearlyClosingDate,
-            onDate,
-            transaction,
-        );
+            // Calculate pending interest for this account
+            const pendingInterest = await this.calculatePendingInterest(
+                account_id,
+                lastHalfYearlyClosingDate,
+                onDate,
+                transaction,
+            );
+            // throw new Error('Saving Close request');
 
-        console.log('Pending Interest:', pendingInterest);
-        // throw new Error('Saving Close request');
+            console.log('Pending Interest:', pendingInterest);
+
+            const narration =
+                ' Interest posting in Saving Account' +
+                SPACE +
+                previousData.modelInstance.AccountNumber;
+            const trans = this.transactionService.createNewTransaction(
+                await this.transactionService.getTransactionTypeId(
+                    TRA_INTEREST_POSTING_IN_SAVINGS,
+                ),
+                previousData.user.branch_id,
+                narration,
+                previousData.user.workingDate.toString(false),
+                previousData.user.id,
+                false,
+                transaction,
+                previousData.modelInstance.id,
+                previousData.data.transaction_reference_type,
+                previousData.data.transaction_reference,
+            );
+            const debitAccount =
+                await this.accountService.getAccountByAccountNumber(
+                    previousData.user.branch.Code +
+                        SPACE +
+                        INTEREST_PAID_ON +
+                        SPACE +
+                        previousData.modelInstance.scheme_name,
+                    transaction,
+                );
+            console.log(debitAccount.AccountNumber);
+            // throw new Error('debit');
+            await trans.addDebitAccount(
+                debitAccount.AccountNumber,
+                pendingInterest,
+            );
+            await trans.addCreditAccount(
+                previousData.modelInstance.AccountNumber,
+                pendingInterest,
+            );
+
+            previousData.data.transaction_uuid = trans.uuid;
+            previousData.data.transaction_id = await trans.execute();
+            await previousData.modelInstance.reload({ transaction });
+        }
         return previousData;
     }
 
