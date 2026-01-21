@@ -118,6 +118,18 @@ export class CheckMinimumBalanceOfwithdrawalInMISAccountData extends BaseHook {
                 ],
             });
         }
+        if (
+            previousData.data.credit_account.scheme_name === 'Cash Account' &&
+            previousData.data.Amount > 30000
+        ) {
+            throw new ValidationException({
+                credit_account: [
+                    'Cash Account transactions cannot exceed ₹30,000. Current amount: ₹' +
+                        previousData.data.Amount +
+                        '. Please select a different account for this transfer.',
+                ],
+            });
+        }
         return previousData;
         // transactions: accountTransactions,
     }
