@@ -284,14 +284,14 @@ export class LACLoanAccountReportTypeDetailsFYWiseData extends BaseHook {
                     WHEN DATE(a.created_at) >= '${fyStartDate}' AND DATE(a.created_at) <= '${fyEndDate}'
                     THEN 1 ELSE 0 
                 END) AS "${fy}"
-                ,
-                GROUP_CONCAT(
-                    CASE 
-                        WHEN DATE(a.created_at) >= '${fyStartDate}' AND DATE(a.created_at) <= '${fyEndDate}'
-                        THEN a.AccountNumber 
-                    END
-                    SEPARATOR ', '
-                ) AS InAccount
+                -- ,
+                -- GROUP_CONCAT(
+                --     CASE 
+                --         WHEN DATE(a.created_at) >= '${fyStartDate}' AND DATE(a.created_at) <= '${fyEndDate}'
+                --         THEN a.AccountNumber 
+                --     END
+                --     SEPARATOR ', '
+                -- ) AS InAccount
             FROM 
                 accounts AS a
             WHERE 
