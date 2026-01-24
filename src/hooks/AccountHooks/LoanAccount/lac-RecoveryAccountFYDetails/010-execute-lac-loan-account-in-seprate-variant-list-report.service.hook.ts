@@ -27,6 +27,8 @@ export class LACLoanAccountReportTypeDetailsFYWiseData extends BaseHook {
                 previousData.user.workingDate.toString() + ' 23:59:59';
             const status = previousData.fetchOptions['ActiveStatus'];
             const account_type = previousData.fetchOptions['account_type'];
+            const bikeSurrendered =
+                previousData.fetchOptions['bike_surrendered'];
 
             // Get Financial Year from from_date
             const myFromDate = new MyDate(from_date);
@@ -68,6 +70,9 @@ export class LACLoanAccountReportTypeDetailsFYWiseData extends BaseHook {
                 .join(',');
             if (status !== 'All') {
                 conditions.push(`a.ActiveStatus = :status`);
+            }
+            if (bikeSurrendered !== 'All') {
+                conditions.push(`a.bike_surrendered = :bikeSurrendered`);
             }
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
@@ -307,7 +312,13 @@ export class LACLoanAccountReportTypeDetailsFYWiseData extends BaseHook {
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
-                replacements: { from_date, to_date, status, account_type },
+                replacements: {
+                    from_date,
+                    to_date,
+                    status,
+                    account_type,
+                    bikeSurrendered,
+                },
             });
 
             return {
