@@ -277,9 +277,9 @@ export class AccountForPrint extends BaseHook {
                 {
                     where: {
                         account_id: account.id,
-                        DueDate: {
-                            [Op.lte]: comparisonDate, // 'lte' ka matlab 'less than or equal'
-                        },
+                        // DueDate: {
+                        //     [Op.lte]: comparisonDate, // 'lte' ka matlab 'less than or equal'
+                        // },
                     },
                     transaction,
                 },
@@ -482,10 +482,12 @@ export class AccountForPrint extends BaseHook {
                 'totalEmiCountBeforeToday',
                 accJson.totalEmiCountBeforeToday,
             );
-            accJson.totalPenalty =
-                // accJson.PenaltyCharged +
-                accJson.ManuallyChargeTotalPenalty +
-                accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
+            accJson.totalPenalty = accJson.PenaltyCharged;
+            // days * accJson.loan_panelty_per_day;
+            // accJson.totalPenalty =
+            //     // accJson.PenaltyCharged +
+            //     accJson.ManuallyChargeTotalPenalty +
+            //     accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
             console.log('accJson.totalPenalty', accJson.totalPenalty);
             accJson.remainingPenalty =
                 accJson.totalPenalty - accJson.AmountCreditedPenalty;
@@ -748,9 +750,15 @@ export class AccountForPrint extends BaseHook {
             //     accJson.OpeningBalanceCr;
             // console.log('accountBalance', accJson.accountBalance);
             accJson.forCloseAmountForSellNotice =
-                Number(accJson.statementBalance) +
+                Number(accJson.OverDuePremiumsAmount) +
+                Number(accJson.remainingPenalty) +
+                Number(accJson.remaining_other_amount) +
                 Number(accJson.gst_due) +
                 Number(accJson.time_over_interest);
+            // accJson.forCloseAmountForSellNotice =
+            //     Number(accJson.statementBalance) +
+            //     Number(accJson.gst_due) +
+            //     Number(accJson.time_over_interest);
             // const duePremiumsCount = accJson.dueEmiCount;
             // const overduePremiumCount = accJson.overdue_premium_count;
             // const premiumCount = duePremiumsCount - overduePremiumCount;
