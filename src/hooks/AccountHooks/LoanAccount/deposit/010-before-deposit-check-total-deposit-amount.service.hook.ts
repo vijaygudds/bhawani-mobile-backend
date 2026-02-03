@@ -162,7 +162,12 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
             console.log('penaltyAmountDr', penaltyAmountDr);
             const remainingPenaltyAmount = penaltyAmountDr - penaltyAmountCr;
             const depositPenalty = previousData.data.penalty;
-            if (depositPenalty > remainingPenaltyAmount) {
+            console.log('previousData.data.penalty', previousData.data.penalty);
+            console.log('remainingPenaltyAmount', remainingPenaltyAmount);
+            if (
+                previousData.data.penalty > 0 &&
+                depositPenalty > remainingPenaltyAmount
+            ) {
                 throw new ValidationException({
                     penalty: [
                         "Can't deposit more than Penalty Amount " +
