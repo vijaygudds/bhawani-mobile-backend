@@ -44,24 +44,32 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
     > {
         // throw new Error('vljflsdffl');
         if (previousData.data.gstEntry > 0) {
-            console.log(
-                'previousData-General-OutWord => ',
-                previousData.modelInstance,
-            );
+            // console.log(
+            //     'previousData-General-OutWord => ',
+            //     previousData.modelInstance,
+            // );
             const trans_model = await this.traModel.findOne({
                 where: {
                     id: previousData.data.transaction_id,
+                    is_sale_invoice: true,
                 },
                 transaction,
             });
             const rowModel = await this.gstRowModel.findOne({
                 where: {
-                    transaction_id: previousData.data.transaction_id,
+                    transaction_id: trans_model.id,
                     account_id: previousData.modelInstance.id,
                 },
                 transaction,
             });
-            console.log('rowMOdel =>>>', rowModel);
+            // const uuidModel = await this.traModel.findOne({
+            //     where: { uuid: trans_model.uuid },
+            //     transaction,
+            // });
+            console.log('previousData.data.transaction_id', previousData.data);
+            console.log('transaction model', trans_model);
+            // console.log('uuidModel', uuidModel);
+            // console.log('rowMOdel =>>>', rowModel);
             const taxPercent = 18;
             let totalTaxAmount = 0;
             let totalsgstAmount = 0;
@@ -117,8 +125,9 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
                 'previousData.data.gstEntry 456666 ===  ',
                 previousData.data.gstEntry,
             );
+            console.log('previousData.data.transaction_id', previousData.data);
+            // throw new Error('this out word files entry Loan');
         }
-        // throw new Error('this out word files entry Loan');
         return previousData;
     }
 }

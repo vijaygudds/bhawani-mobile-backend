@@ -271,7 +271,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.data.Amount,
                 );
                 previousData.data.transaction_uuid = tranDivision.uuid;
-                previousData.data.transaction_id = await tranDivision.execute();
+                await tranDivision.execute();
                 // For the second transaction from account branch
                 let narration = previousData.data.narration.trim();
                 if (!narration)
@@ -317,7 +317,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     previousData.data.Amount,
                 );
                 previousData.data.transaction_uuid = transaction1.uuid;
-                previousData.data.transaction_id = await transaction1.execute();
+                await transaction1.execute();
             } else {
                 console.log(
                     'same branch',
@@ -378,7 +378,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 );
                 previousData.data.transaction_uuid = trans.uuid;
 
-                previousData.data.transaction_id = await trans.execute();
+                await trans.execute();
                 // throw new Error('gst');
                 // this.accountModel.create({
                 //     previousData.modelInstance[`is_${previousData.data.transaction_type}`] = true;

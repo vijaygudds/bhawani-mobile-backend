@@ -124,7 +124,7 @@ export class UpdateInvoicesNoOnSaleRelatedTransaction extends BaseHook {
 
             // Update transaction invoice number
             await transactionRecord.update(
-                { invoice_no: invoiceNo },
+                { invoice_no: invoiceNo, SaleInvoiceNo: invoiceNo },
                 { transaction },
             );
 
