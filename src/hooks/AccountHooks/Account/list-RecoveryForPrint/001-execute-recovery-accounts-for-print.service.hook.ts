@@ -497,14 +497,10 @@ export class AccountForPrint extends BaseHook {
             //     accJson.other_charges +
             //     accJson.gst_amount_dr;
             accJson.DealerLoanAmountDebitedTotal =
-                // accJson.Amount +
-                // accJson.monthly_interest_amount +
-                accJson.OverDuePremiumsAmount +
-                accJson.remainingPenalty +
-                // accJson.unPostedPenalty +
-                accJson.remaining_other_amount +
-                accJson.gst_due;
-            /* ForClose Amount */
+                Number(accJson.OverDuePremiumsAmount) +
+                Number(accJson.remainingPenalty) +
+                Number(accJson.gst_due) +
+                Number(accJson.remaining_other_amount);
 
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
                 accJson.forCloseAmount =
@@ -654,8 +650,31 @@ export class AccountForPrint extends BaseHook {
             //     accJson.totalEmiCount,
             //     accJson.totalEmiCount,
             // );
-            // console.log('totalinterestSum', totalinterestSum);
-            // console.log('last step');
+            // accJson.DealerLoanAmountDebitedTotal =
+            //     // accJson.Amount +
+            //     // accJson.monthly_interest_amount +
+            //     accJson.OverDuePremiumsAmount +
+            //     accJson.remainingPenalty +
+            //     // accJson.unPostedPenalty +
+            //     accJson.remaining_other_amount +
+            //     accJson.gst_due;
+
+            console.log(
+                'accJson.OverDuePremiumsAmount',
+                accJson.OverDuePremiumsAmount,
+            );
+            console.log('accJson.remainingPenalty', accJson.remainingPenalty);
+            console.log(
+                'remaining_other_amount',
+                accJson.remaining_other_amount,
+            );
+            console.log('accJson.gst_due', accJson.gst_due);
+            console.log(
+                'accJson.DealerLoanForCloseAmount',
+                accJson.DealerLoanForCloseAmount,
+            );
+            console.log('extraEmiAmount', accJson.extraEmiAmount);
+            console.log('last step');
             accountsJson.push(accJson);
         }
 
