@@ -109,74 +109,157 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                 PRIMARY KEY (id)
             )${engine};`;
 
-        const createdRecursiveCalcProcedure = `
+        // const createdRecursiveCalcProcedure = `
 
-            DROP PROCEDURE IF EXISTS CalculateReducingInterest;
+        //     DROP PROCEDURE IF EXISTS CalculateReducingInterest;
 
-            CREATE PROCEDURE CalculateReducingInterest(
-                IN onDate VARCHAR(20)
-            )
-            BEGIN
-                DECLARE done INT DEFAULT FALSE;
-                DECLARE v_a_id INT;
-                DECLARE emi DECIMAL(10,2);
-                DECLARE a_rate DECIMAL(10,4);  -- Monthly interest rate (converted from annual rate)
-                DECLARE a_premiums INT;
-                DECLARE bb DECIMAL(10,2);
-                DECLARE v_previous_premiums INT;
-                DECLARE int_dd DECIMAL(10,2);
-                DECLARE pre_dd DECIMAL(10,2);
-                DECLARE end_dd DECIMAL(10,2);
-                DECLARE v_test VARCHAR(255);
-                DECLARE counter INT;
-                DECLARE cur CURSOR FOR 
-                    SELECT ln_account_id,
-                        Interest,
-                        (LoanAmount * (Interest / 1200) / 
-                        (1 - POW(1 + (Interest / 1200), -NumberOfPremiums))) AS emi,  -- PMT calculation using the actual interest rate field
-                        LoanAmount, 
-                        (Interest / 1200) AS monthly_rate  -- Convert annual percentage rate to monthly decimal rate
-                    FROM TempLoanAccountsInterestPanelties
-                    WHERE ReducingOrFlatRate = 'Reducing' AND on_date = onDate;
-                DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+        //     CREATE PROCEDURE CalculateReducingInterest(
+        //         IN onDate VARCHAR(20)
+        //     )
+        //     BEGIN
+        //         DECLARE done INT DEFAULT FALSE;
+        //         DECLARE v_a_id INT;
+        //         DECLARE emi DECIMAL(10,2);
+        //         DECLARE a_rate DECIMAL(10,4);  -- Monthly interest rate (converted from annual rate)
+        //         DECLARE a_premiums INT;
+        //         DECLARE bb DECIMAL(10,2);
+        //         DECLARE v_previous_premiums INT;
+        //         DECLARE int_dd DECIMAL(10,2);
+        //         DECLARE pre_dd DECIMAL(10,2);
+        //         DECLARE end_dd DECIMAL(10,2);
+        //         DECLARE v_test VARCHAR(255);
+        //         DECLARE counter INT;
+        //         DECLARE cur CURSOR FOR
+        //             SELECT ln_account_id,
+        //                 Interest,
+        //                 (LoanAmount * (Interest / 1200) /
+        //                 (1 - POW(1 + (Interest / 1200), -NumberOfPremiums))) AS emi,  -- PMT calculation using the actual interest rate field
+        //                 LoanAmount,
+        //                 (Interest / 1200) AS monthly_rate  -- Convert annual percentage rate to monthly decimal rate
+        //             FROM TempLoanAccountsInterestPanelties
+        //             WHERE ReducingOrFlatRate = 'Reducing' AND on_date = onDate;
+        //         DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
 
-                OPEN cur;
+        //         OPEN cur;
 
-                read_loop: LOOP
-                    FETCH cur INTO v_a_id, v_test, emi, bb, a_rate;
-                    IF done THEN
-                        LEAVE read_loop;
-                    END IF;
+        //         read_loop: LOOP
+        //             FETCH cur INTO v_a_id, v_test, emi, bb, a_rate;
+        //             IF done THEN
+        //                 LEAVE read_loop;
+        //             END IF;
 
-                    SET counter = 1;
+        //             SET counter = 1;
 
-                    -- debug in TEMP_LOG with (on_date, msg) msg is concatenated string of debug values whats going on in here
-                    INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('v_a_id: ', v_a_id, 'v_test: ', v_test));
+        //             -- debug in TEMP_LOG with (on_date, msg) msg is concatenated string of debug values whats going on in here
+        //             INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('v_a_id: ', v_a_id, 'v_test: ', v_test));
 
-                    -- Calculate interest for previously paid premiums
-                    SELECT COUNT(*) INTO v_previous_premiums
-                    FROM premiums
-                    WHERE account_id = v_a_id AND DueDate <= onDate
-                    ORDER BY id ASC;
+        //             -- Calculate interest for previously paid premiums
+        //             SELECT COUNT(*) INTO v_previous_premiums
+        //             FROM premiums
+        //             WHERE account_id = v_a_id AND DueDate <= onDate
+        //             ORDER BY id ASC;
 
-                    WHILE counter <= v_previous_premiums DO
-                        SET int_dd = bb * a_rate;  -- Calculate interest based on the current balance
-                        SET pre_dd = emi - int_dd;  -- Update the balance by deducting the principal part of the EMI
-                        SET end_dd = bb - pre_dd;  -- Accumulate interest
-                        SET bb = bb - pre_dd;  -- Accumulate interest
-                        SET counter = counter + 1;
-                    END WHILE;
+        //             WHILE counter <= v_previous_premiums DO
+        //                 SET int_dd = bb * a_rate;  -- Calculate interest based on the current balance
+        //                 SET pre_dd = emi - int_dd;  -- Update the balance by deducting the principal part of the EMI
+        //                 SET end_dd = bb - pre_dd;  -- Accumulate interest
+        //                 SET bb = bb - pre_dd;  -- Accumulate interest
+        //                 SET counter = counter + 1;
+        //             END WHILE;
 
-                    UPDATE TempLoanAccountsInterestPanelties
-                    SET calculated_interest = int_dd  -- Update with the accumulated interest
-                    WHERE ln_account_id = v_a_id
-                    and on_date = onDate;
+        //             UPDATE TempLoanAccountsInterestPanelties
+        //             SET calculated_interest = int_dd  -- Update with the accumulated interest
+        //             WHERE ln_account_id = v_a_id
+        //             and on_date = onDate;
 
-                END LOOP;
+        //         END LOOP;
 
-                CLOSE cur;
-            END;
-        `;
+        //         CLOSE cur;
+        //     END;
+        // `;
+
+        const createdRecursiveCalcProcedure = ` DROP PROCEDURE IF EXISTS CalculateReducingInterest;
+
+CREATE PROCEDURE CalculateReducingInterest(
+    IN onDate VARCHAR(20)
+)
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE v_a_id INT;
+    DECLARE v_interest DECIMAL(10,4);
+    DECLARE emi DECIMAL(15,4);  -- ← Increased precision
+    DECLARE a_rate DECIMAL(15,10);  -- ← Increased precision for rate
+    DECLARE bb DECIMAL(15,4);  -- ← Increased precision
+    DECLARE v_premium_count INT;
+    DECLARE int_dd DECIMAL(15,4);  -- ← Increased precision
+    DECLARE pre_dd DECIMAL(15,4);  -- ← Increased precision
+    DECLARE counter INT;
+    
+    DECLARE cur CURSOR FOR 
+        SELECT ln_account_id,
+            Interest,
+            (LoanAmount * (Interest / 1200) / 
+            (1 - POW(1 + (Interest / 1200), -NumberOfPremiums))) AS emi,
+            LoanAmount, 
+            (Interest / 1200) AS monthly_rate
+        FROM TempLoanAccountsInterestPanelties
+        WHERE ReducingOrFlatRate = 'Reducing' AND on_date = onDate;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO v_a_id, v_interest, emi, bb, a_rate;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        SET counter = 1;
+
+        -- Find which premium is due on onDate
+        SELECT COUNT(*) INTO v_premium_count
+        FROM premiums
+        WHERE account_id = v_a_id AND DueDate <= onDate;
+
+        -- Debug
+        INSERT INTO TEMP_LOG (on_date, msg) 
+        VALUES (onDate, CONCAT(
+            'Account:', v_a_id,
+            ' Premium#:', v_premium_count,
+            ' EMI:', ROUND(emi, 2),
+            ' Rate:', a_rate,
+            ' LoanAmt:', bb
+        ));
+
+        -- Calculate interest for the premium due on onDate
+        WHILE counter <= v_premium_count DO
+            SET int_dd = bb * a_rate;
+            SET pre_dd = emi - int_dd;
+            SET bb = bb - pre_dd;
+            
+            -- Debug each iteration
+            IF counter = v_premium_count THEN
+                INSERT INTO TEMP_LOG (on_date, msg) 
+                VALUES (onDate, CONCAT(
+                    'Final: Interest=', ROUND(int_dd, 2),
+                    ' Principal=', ROUND(pre_dd, 2),
+                    ' Balance=', ROUND(bb, 2)
+                ));
+            END IF;
+            
+            SET counter = counter + 1;
+        END WHILE;
+
+        -- Store the interest with proper rounding
+        UPDATE TempLoanAccountsInterestPanelties
+        SET calculated_interest = ROUND(int_dd, 0)
+        WHERE ln_account_id = v_a_id
+        AND on_date = onDate;
+
+    END LOOP;
+
+    CLOSE cur;
+END`;
 
         const createdProcedure: string = createTransactionProcedure(
             'ProcessLoanAccountsPanelty',
