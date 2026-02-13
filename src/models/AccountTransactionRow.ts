@@ -77,7 +77,8 @@ export class AccountTransactionRow extends Model {
     @ForeignKey(() => Staff)
     @Column
     staff_id: number;
-
+    @BelongsTo(() => Staff, 'staff_id')
+    staff: Staff;
     @ForeignKey(() => Account)
     @Column
     reference_account_id: number;
