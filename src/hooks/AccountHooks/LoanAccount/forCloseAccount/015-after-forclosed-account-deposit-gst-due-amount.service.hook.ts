@@ -204,7 +204,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                 // file: undefined,
             };
             // console.log('data', data);
-            if (previousData.data.Amount) {
+            if (previousData.data.gst_due > 0) {
                 await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
                     'LoanAccount',
                     'deposit',
