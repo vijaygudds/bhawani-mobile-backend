@@ -1176,9 +1176,9 @@ export class AccountService {
             transaction,
         );
         if (difference > 0) {
-            previousData.data.credit_amount =
-                previousData.data.credit_amount + difference;
-            prematureAmount = prematureAmount + difference;
+            // previousData.data.credit_amount =
+            //     previousData.data.credit_amount + difference;
+            // prematureAmount = prematureAmount + difference;
             // amount to give is more and more payment need to be given now (Aur paisa dena hai)
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
@@ -1209,6 +1209,9 @@ export class AccountService {
         } else {
             // amount to give already given more and rverse calculation needed for payment adjustments (Pisa katna hai)
             const excessAmount = Math.abs(difference);
+            prematureAmount = prematureAmount - excessAmount;
+            previousData.data.credit_amount =
+                previousData.data.credit_amount - excessAmount;
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
                     InterestRevertTransactionType,
@@ -1239,6 +1242,13 @@ export class AccountService {
             );
             previousData.data.transaction_uuid = trans.uuid;
             await trans.execute();
+
+            console.log('excessAmount', excessAmount);
+            console.log('difference', difference);
+            console.log('revert', Math.abs(difference));
+            console.log('creditamount', previousData.data.credit_amount);
+            console.log('bonus_amount', previousData.data.bonus_amount);
+            console.log('charges_amount', previousData.data.charges_amount);
         }
         // die('account_to_credit ' . $account_to_credit);
 
@@ -1289,6 +1299,13 @@ export class AccountService {
 
             await trans.execute();
         }
+        console.log('prematureAmount', prematureAmount);
+        console.log('difference', difference);
+        console.log('revert', Math.abs(difference));
+        console.log('creditamount', previousData.data.credit_amount);
+        console.log('bonus_amount', previousData.data.bonus_amount);
+        console.log('charges_amount', previousData.data.charges_amount);
+        // throw new Error('prematureAmount');
     }
     public async getPremiumsCount(
         accountId: number,
