@@ -6,6 +6,7 @@ import {
     isBoolean,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { IsDecimal } from 'sequelize-typescript';
 
 // class debitAccountDTO {
 //     @IsNumber()
@@ -78,14 +79,14 @@ export class DefaultAccountSalaryAllowanceDataDTO {
     // @IsNotEmpty()
     AccountNumber: string;
 
-    @IsNumber()
+    @IsNumber({ maxDecimalPlaces: 2 })
     @Type(() => Number)
     @Transform(({ value }) =>
         value && !isNaN(Number(value)) ? Number(value) : value,
     )
     net_salary: number;
 
-    @IsNumber()
+    @IsNumber({ maxDecimalPlaces: 2 })
     @Type(() => Number)
     @Transform(({ value }) =>
         value && !isNaN(Number(value)) ? Number(value) : value,
