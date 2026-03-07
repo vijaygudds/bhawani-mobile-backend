@@ -147,6 +147,93 @@ export class AppService {
             );
         });
     }
+    @Cron('06 09 * * *', {
+        name: 'member-deposit-emi-due-sms',
+        timeZone: 'Asia/Kolkata',
+    })
+    async handleDepositEmiDueSmsCron(@Query('dry') isDry: boolean) {
+        // Wrap the entire cron job execution in cls.run()
+        await this.cls.run(async () => {
+            // const autoClosing = this.configService.get<string>('AUTO_CLOSING');
+            // console.log('autoClosing=> ', autoClosing);
+            // if (!autoClosing) return;
+
+            const cronUser: Partial<UserDTO> = {
+                id: 523,
+                username: 'cron',
+                branch_id: 1,
+                workingDate: this.helperService.dateSystem(),
+            };
+            this.cls.set('user', cronUser);
+            // isDry = true;
+            console.log('isDry', isDry);
+            const premiums =
+                (await this.memberService.getDepositEmiDueList()) as any;
+
+            if (isDry) {
+                console.log('premiums', premiums);
+                return premiums;
+                // throw new Error('re');
+            } else {
+                for (const p of premiums) {
+                    // const tempId = '1007330999452649033';
+                    const tempId = '1007188369066897618';
+                    const dueDate = new MyDate(p.DueDate).toStringFormatDate(
+                        true,
+                    );
+                    const apiRequest = 'Unicode';
+                    const phoneNumber = p.PhoneNos.split(',')[0].split('/')[0];
+                    const msg = `प्रिय सदस्य, आपका ${p.Amount} रुपये की क़िस्त ${dueDate} दिनांक को ${p.AccountNumber} खाते के लिए देय है, कृपया समय पर भुगतान करें। प्रेषक:- भवानी क्रेडिट को-ऑपरेटिव सोसाइटी लिमिटेड +91 9509619500`;
+                    // const msg = `प्रिय सदस्य, आपका ${p.Amount} रुपये की क़िस्त ${dueDate} दिनांक को ${p.AccountNumber} खाते के लिए देय है, कृपया पेनल्टी से बचने के लिए समय पर भुगतान करें। प्रेषक:- भवानी क्रेडिट को-ऑपरेटिव सोसाइटी लिमिटेड +91 9509619500`;
+                    const sendSMS = await this.smsService.sendMessage(
+                        phoneNumber,
+                        msg,
+                        tempId,
+                        apiRequest,
+                    );
+                    console.log('sendSMS => ', sendSMS);
+                }
+            }
+            // if (isDry) {
+            //     console.log('premiums', premiums);
+            //     return premiums;
+            //     throw new Error('test');
+            // } else {
+            //     let count = 0; // Initialize counter
+            //     for (const p of premiums) {
+            //         if (count >= 1) break; // Stop the loop after 2 iterations
+            //         console.log('premium', p);
+            //         // const tempId = '1007330999452649033';
+            //         const tempId = '1007743343554025488';
+            //         const dueDate = new MyDate(p.DueDate).toStringFormatDate(
+            //             true,
+            //         );
+            //         const apiRequest = 'Unicode';
+            //         const phoneNumber = p.PhoneNos.split(',')[0].split('/')[0];
+            //         // const msg = `Dear Member, Your premium of INR ${p.Amount} is due on dated ${dueDate} for account ${p.AccountNumber}, Please pay on time to avoid penalties. From:- Bhawani Credit Co-Operative Society Ltd. +91 9509619500`;
+            //         const msg = `प्रिय सदस्य, आपका ${p.Amount} रुपये की क़िस्त ${dueDate} दिनांक को ${p.AccountNumber} खाते के लिए देय है, कृपया पेनल्टी से बचने के लिए समय पर भुगतान करें। प्रेषक:- भवानी क्रेडिट को-ऑपरेटिव सोसाइटी लिमिटेड +91 9509619500`;
+            //         const sendSMS = await this.smsService.sendMessage(
+            //             phoneNumber,
+            //             msg,
+            //             tempId,
+            //             apiRequest,
+            //         );
+            //         console.log('sendSMS => ', sendSMS);
+
+            //         count++; // Increment the counter after each iteration
+            //     }
+            // }
+            console.log('cronUser=> ', cronUser);
+            console.log(
+                'current datetime',
+                cronUser.workingDate.toString(false),
+            );
+            console.log(
+                'current data time=> ',
+                new Date().toLocaleTimeString(),
+            );
+        });
+    }
     @Cron('50 17 1 * *', {
         name: 'member-overdue-emi-sms',
         timeZone: 'Asia/Kolkata',

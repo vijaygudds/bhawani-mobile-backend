@@ -101,6 +101,59 @@ export class MemberService {
             FROM premiums p
             JOIN accounts a ON p.account_id = a.id
             WHERE a.ActiveStatus = true
+            AND a.SchemeGroup = 'Loan'
+            AND a.is_given_for_legal_process = false
+            AND (p.DueDate = :oneDayLaterFormatted OR p.DueDate = :threeDaysLaterFormatted)
+            AND p.PaidOn IS NULL
+            `,
+                {
+                    replacements: {
+                        oneDayLaterFormatted,
+                        threeDaysLaterFormatted,
+                    },
+                    type: QueryTypes.SELECT,
+                },
+            );
+            return duePremiums;
+            // throw new Error('tgesrt');
+        } catch (err) {
+            throw new ValidationException({
+                general: [err.message],
+            });
+        }
+    }
+    async getDepositEmiDueList() {
+        try {
+            const today = new Date();
+            const oneDayLater = new Date(today);
+            const threeDaysLater = new Date(today);
+
+            oneDayLater.setDate(today.getDate() + 1);
+            threeDaysLater.setDate(today.getDate() + 3);
+
+            // Format the dates to 'YYYY-MM-DD'
+            const oneDayLaterFormatted = oneDayLater
+                .toISOString()
+                .split('T')[0];
+            const threeDaysLaterFormatted = threeDaysLater
+                .toISOString()
+                .split('T')[0];
+
+            console.log('oneDayLaterFormatted', oneDayLaterFormatted);
+            console.log('threeDaysLaterFormatted', threeDaysLaterFormatted);
+
+            const duePremiums = await this.sequelize.query(
+                `
+            SELECT
+                p.account_id,
+                p.Amount,
+                p.DueDate,
+                a.AccountNumber,
+                (SELECT PhoneNos from members where members.id = a.member_id) as PhoneNos
+            FROM premiums p
+            JOIN accounts a ON p.account_id = a.id
+            WHERE a.ActiveStatus = true
+            AND a.SchemeGroup != 'Loan'
             AND a.is_given_for_legal_process = false
             AND (p.DueDate = :oneDayLaterFormatted OR p.DueDate = :threeDaysLaterFormatted)
             AND p.PaidOn IS NULL
