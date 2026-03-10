@@ -79,7 +79,8 @@ export class LACDealerMonthlyCollectionReport extends BaseHook {
         const emiTransactiontype = [18, 55];
         const penaltyTransactiontype = 52;
         const gstTransactiontype = [
-            66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,
+            66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87, 94,
+            92,
         ];
 
         const accountConditions =
