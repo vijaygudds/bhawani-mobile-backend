@@ -162,6 +162,11 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             console.log('crBalance:', crBalance);
             console.log('penaltyAmount:', penaltyAmount);
             console.log('emiExtraAmount:', emiExtraAmount);
+            console.log('loanAmount:', loanAmount);
+            console.log(
+                'totalMonthlyInterestAmount:',
+                totalMonthlyInterestAmount,
+            );
 
             const totalPremium = totalEmiCount * emiAmount;
             const remainingEmi =
@@ -224,7 +229,14 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             // ---------------- Remaining Other Amount ADJUSTMENT ----------------
 
             previousData.data.remaining_other_amount = 0;
-
+            if (remainingOtherAmount < 0) {
+                throw new ValidationException({
+                    forCloseAmount: [
+                        'Please Adust first Other Remaining Amount  Value is in Minus' +
+                            remainingOtherAmount,
+                    ],
+                });
+            }
             if (previousData.data.balance > 0 && remainingOtherAmount > 0) {
                 if (previousData.data.balance >= remainingOtherAmount) {
                     previousData.data.remaining_other_amount =
