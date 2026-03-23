@@ -595,6 +595,16 @@ export class AccountForPrint extends BaseHook {
                 /* +
                 accJson.forCloseCharge */
             );
+            accJson.monthly_interest_amount = await this.rowModel.sum(
+                'amountDr',
+                {
+                    where: { transaction_type_id: 28, account_id: accJson.id },
+                    transaction,
+                },
+            );
+            accJson.unPostedPenalty =
+                accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
+
             accJson.AmountBalance =
                 accJson.AmountDebitedTotal -
                 accJson.AmountCreditedTotal.toFixed();
@@ -678,11 +688,46 @@ export class AccountForPrint extends BaseHook {
                     accJson.forCloseCharge;
                 accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
 
+                accJson.AmountDebitedTotalForBIkeSell =
+                    accJson.Amount +
+                    accJson.monthly_interest_amount +
+                    accJson.totalPenalty +
+                    accJson.unPostedPenalty +
+                    accJson.other_charges +
+                    accJson.gst_amount_dr;
+                console.log('accJson.Amount', accJson.Amount);
+                console.log(
+                    'accJson.monthly_interest_amount',
+                    accJson.monthly_interest_amount,
+                );
+                console.log('accJson.totalPenalty', accJson.totalPenalty);
+                console.log(accJson.unPostedPenalty);
+                console.log(accJson.other_charges);
+                console.log(accJson.gst_amount_dr);
+                console.log(accJson.time_over_interest);
+                console.log(accJson.forCloseCharge);
+                accJson.forCloseAmountForBikeSell =
+                    accJson.AmountDebitedTotalForBIkeSell -
+                    accJson.AmountCreditedTotal +
+                    accJson.time_over_interest +
+                    accJson.forCloseCharge +
+                    Math.abs(accJson.preCloserDiscount);
+                accJson.forCloseDoubleAmountForBikeSell =
+                    accJson.forCloseAmountForBikeSell * 2;
+
+                accJson.forCloseAmountBikeSellInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseAmountForBikeSell,
+                    );
                 accJson.forCloseAmountInWord =
                     this.accountService.numberToWords(accJson.forCloseAmount);
                 accJson.forCloseDoubleAmountInWord =
                     this.accountService.numberToWords(
                         accJson.forCloseDoubleAmount,
+                    );
+                accJson.forCloseDoubleAmountForBikeSellInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseDoubleAmountForBikeSell,
                     );
             } else {
                 const forCloseAmountWithOutCharge = accJson.AmountBalance;
