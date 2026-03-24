@@ -58,6 +58,26 @@ export const MemberActions: ActionListDTO = {
         },
         returnModel: false,
     },
+    customEdit: {
+        name: 'customEdit',
+        label: 'Custom Edit',
+        icon: 'edit',
+        description: 'Custom Edit Member',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Custom Edit Member',
+            message: 'Custom Edit Member ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'Save',
+        },
+
+        condition: {
+            is_active: true,
+        },
+        returnModel: false,
+    },
     delete: {
         name: 'delete',
         label: 'Delete',
