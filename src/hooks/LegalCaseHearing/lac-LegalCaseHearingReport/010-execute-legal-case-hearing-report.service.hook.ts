@@ -117,7 +117,15 @@ export class LACLegalCaseHearingReport extends BaseHook {
                 LEFT JOIN members AS m ON m.id = a.member_id
                 LEFT JOIN dealers AS d ON d.id = a.dealer_id
                 LEFT JOIN account_legal_info AS info ON info.account_id = a.id
-                LEFT JOIN account_guarantors AS guarantor ON guarantor.account_id = a.id
+               -- LEFT JOIN account_guarantors AS guarantor ON guarantor.account_id = a.id
+               -- LEFT JOIN members AS guarantor_member ON guarantor_member.id = guarantor.member_id
+                
+               LEFT JOIN account_guarantors AS guarantor ON guarantor.id = (
+                    SELECT id FROM account_guarantors 
+                    WHERE account_id = a.id 
+                    ORDER BY id ASC 
+                    LIMIT 1
+                )
                 LEFT JOIN members AS guarantor_member ON guarantor_member.id = guarantor.member_id
 
                 ${whereClause}
