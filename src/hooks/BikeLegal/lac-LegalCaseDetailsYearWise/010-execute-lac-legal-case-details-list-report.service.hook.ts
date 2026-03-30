@@ -374,9 +374,36 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 },
             });
 
+            const sumSql = `
+                    SELECT 
+                        SUM(COALESCE(CAST(current_balance AS DECIMAL(15,2)), 0)) AS total_current_balance,
+                        SUM(COALESCE(CAST(legal_case_amount AS DECIMAL(15,2)), 0)) AS total_legal_case_amount
+                    FROM (
+                        ${sql}
+                    ) AS subquery;
+                `;
+
+            const totals = await this.sequelize.query(sumSql, {
+                type: QueryTypes.SELECT,
+                replacements: {
+                    dealer_id,
+                    from_date,
+                    to_date,
+                    legal_status,
+                    ActiveStatus,
+                    account_type,
+                    account_id,
+                    is_bike_auctioned,
+                    is_legal_case_finalised,
+                    // lastHearingStage,
+                    court_name: `%${court_name}%`, // Add wildcards for partial matching
+                },
+            });
+
             return {
                 count: data.length,
                 rows: data,
+                totals: totals[0],
             };
         } catch (error) {
             console.error('Error executing report:', error.message);
