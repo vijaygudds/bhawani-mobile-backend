@@ -59,7 +59,7 @@ export class ExecuteNOCSendHook extends BaseHook {
             const financialYearDates =
                 currentWorkingDate.getFinancialYear('both');
             const fyStartDate = financialYearDates.startDate;
-            const fyEndDate = financialYearDates.endDate;
+            const fyEndDate = financialYearDates.endDate + ' 23:59:59';
 
             // Find the last dispatch number in the current financial year
             const lastNocInFY = await this.nocModel.findOne({
@@ -74,12 +74,14 @@ export class ExecuteNOCSendHook extends BaseHook {
                 order: [['dispatchNumber', 'DESC']],
                 transaction,
             });
-
             // Calculate new dispatch number
             const newDispatchNumber = lastNocInFY
                 ? lastNocInFY.dispatchNumber + 1
                 : 1;
 
+            console.log('lastNocInFY', lastNocInFY);
+            console.log('newDispatchNumber', newDispatchNumber);
+            // throw new Error('etst');
             // Set the new dispatch number
             previousData.modelInstance.dispatchNumber = newDispatchNumber;
         }

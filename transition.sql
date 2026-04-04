@@ -1593,6 +1593,21 @@ CREATE TABLE transaction_gst_inward (
 -- SET t.voucher_no = 2480 + CTE.row_num - 1,
 --     tr.voucher_no = 2480 + CTE.row_num - 1
 -- WHERE t.branch_id = 28;
+-- WITH CTE AS (
+--     SELECT
+--         t.id,
+--         ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS row_num
+--     FROM transactions t
+--     WHERE t.branch_id = 26
+--       AND t.created_at >= '2026-04-01 00:00:00'
+-- )
+-- UPDATE transactions t
+-- JOIN CTE ON t.id = CTE.id
+-- JOIN transaction_row tr ON tr.transaction_id = t.id
+-- SET t.voucher_no = CTE.row_num,
+--     tr.voucher_no = CTE.row_num
+-- WHERE t.branch_id = 26
+--   AND t.created_at >= '2026-04-01 00:00:00';
 
 ALTER TABLE `accounts`
 CHANGE `MinorNomineeParentName` `MinorNomineeParentName` VARCHAR(255) CHARACTER SET latin1 COLLATE latin1_swedish_ci NULL DEFAULT NULL;
