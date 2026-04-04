@@ -1209,9 +1209,9 @@ export class AccountService {
         } else {
             // amount to give already given more and rverse calculation needed for payment adjustments (Pisa katna hai)
             const excessAmount = Math.abs(difference);
-            prematureAmount = prematureAmount - excessAmount;
-            previousData.data.credit_amount =
-                previousData.data.credit_amount - excessAmount;
+            // prematureAmount = prematureAmount - excessAmount;
+            // previousData.data.credit_amount =
+            //     previousData.data.credit_amount - excessAmount;
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
                     InterestRevertTransactionType,
@@ -1251,7 +1251,6 @@ export class AccountService {
             console.log('charges_amount', previousData.data.charges_amount);
         }
         // die('account_to_credit ' . $account_to_credit);
-
         if (creditAccount) {
             // only for premature.. but not in maturity case if this same function is reused
             const trans = this.transactionService.createNewTransaction(
