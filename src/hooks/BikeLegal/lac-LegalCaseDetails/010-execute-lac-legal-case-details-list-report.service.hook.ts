@@ -295,6 +295,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     lc.remarks AS legal_case_remark,
                     legal_info.amount AS legal_case_amount,
                     lc.amount AS legal_case_hearing_amount,
+                    a.legal_filing_date,
                     a.legal_process_given_date
                     
                     ${documentFields}
