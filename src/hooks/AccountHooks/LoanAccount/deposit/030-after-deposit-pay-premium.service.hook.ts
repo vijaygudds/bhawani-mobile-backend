@@ -168,6 +168,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
             tranPenaltyAndOtherAmtReceived.dataValues.crSum -
             premiumAmountAdjusted;
         amountForPremiums -= trGSTCharges.dataValues.crSum;
+        amountForPremiums = Math.round(Number(amountForPremiums));
         console.log('amountForPremiums ===> ', amountForPremiums);
         const premiumsSubmitted = Math.floor(amountForPremiums / emi.Amount);
         console.log('premiumsSubmitted ===> ', premiumsSubmitted);
