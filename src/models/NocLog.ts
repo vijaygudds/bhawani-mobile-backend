@@ -1,6 +1,7 @@
 import {
     BelongsTo,
     Column,
+    CreatedAt,
     ForeignKey,
     HasMany,
     Model,
@@ -246,4 +247,6 @@ export default class NocLog extends Model {
     created_narration: string;
     @Column
     dispatchNumber: number;
+    @CreatedAt
+    created_at: Date;
 }

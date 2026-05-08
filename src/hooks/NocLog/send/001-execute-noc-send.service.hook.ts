@@ -49,22 +49,29 @@ export class ExecuteNOCSendHook extends BaseHook {
         // Only assign dispatch number if it doesn't already exist
         if (!previousData.modelInstance.dispatchNumber) {
             // Get current financial year
-            const currentWorkingDate = new MyDate(
-                previousData.user.workingDate,
-            );
-            const currentFinancialYear =
-                currentWorkingDate.getFinancialYearString(); // e.g., "2023-2024"
+            // const currentWorkingDate = new MyDate(
+            //     previousData.user.workingDate,
+            // );
+            // const currentFinancialYear =
+            //     currentWorkingDate.getFinancialYearString(); // e.g., "2023-2024"
 
-            // Get the financial year dates
-            const financialYearDates =
-                currentWorkingDate.getFinancialYear('both');
+            // // Get the financial year dates
+            // const financialYearDates =
+            //     currentWorkingDate.getFinancialYear('both');
+            // const fyStartDate = financialYearDates.startDate;
+            // const fyEndDate = financialYearDates.endDate + ' 23:59:59';
+            // ✅ Fix: NOC ki created_at (27-03-2026) → correct FY se lookup
+            const nocCreatedDate = new MyDate(
+                previousData.modelInstance.created_at,
+            );
+            console.log('nocCreatedDate', nocCreatedDate);
+            const financialYearDates = nocCreatedDate.getFinancialYear('both');
             const fyStartDate = financialYearDates.startDate;
             const fyEndDate = financialYearDates.endDate + ' 23:59:59';
-
             // Find the last dispatch number in the current financial year
             const lastNocInFY = await this.nocModel.findOne({
                 where: {
-                    send_at: {
+                    created_at: {
                         [Op.between]: [fyStartDate, fyEndDate],
                     },
                     dispatchNumber: {
@@ -81,7 +88,7 @@ export class ExecuteNOCSendHook extends BaseHook {
 
             console.log('lastNocInFY', lastNocInFY);
             console.log('newDispatchNumber', newDispatchNumber);
-            // throw new Error('etst');
+            throw new Error('etst');
             // Set the new dispatch number
             previousData.modelInstance.dispatchNumber = newDispatchNumber;
         }
