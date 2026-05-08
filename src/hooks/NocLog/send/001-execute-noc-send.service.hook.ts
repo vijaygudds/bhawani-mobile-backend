@@ -88,7 +88,7 @@ export class ExecuteNOCSendHook extends BaseHook {
 
             console.log('lastNocInFY', lastNocInFY);
             console.log('newDispatchNumber', newDispatchNumber);
-            throw new Error('etst');
+            // throw new Error('etst');
             // Set the new dispatch number
             previousData.modelInstance.dispatchNumber = newDispatchNumber;
         }
