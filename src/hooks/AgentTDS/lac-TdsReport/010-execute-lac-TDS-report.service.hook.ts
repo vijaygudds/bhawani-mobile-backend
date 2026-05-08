@@ -31,7 +31,9 @@ export class LACTDSEntryReport extends BaseHook {
             let groupBy = '';
             let additionalWhere = '';
             let havingClause = '';
-
+            console.log('agent_criteria', agent_criteria);
+            console.log('data', previousData.fetchOptions);
+            // throw new Error('tds');
             switch (report_type) {
                 case 'Agent':
                     groupBy = 'at.agent_id';
