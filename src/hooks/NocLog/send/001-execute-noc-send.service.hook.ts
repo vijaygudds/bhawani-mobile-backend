@@ -64,7 +64,7 @@ export class ExecuteNOCSendHook extends BaseHook {
             // Find the last dispatch number in the current financial year
             const lastNocInFY = await this.nocModel.findOne({
                 where: {
-                    created_at: {
+                    send_at: {
                         [Op.between]: [fyStartDate, fyEndDate],
                     },
                     dispatchNumber: {

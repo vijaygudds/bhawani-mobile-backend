@@ -38,7 +38,7 @@ export class LACTDSEntryReport extends BaseHook {
                     additionalWhere = `at.created_at BETWEEN '${financialYearStartDate}' AND '${to_date}' AND at.agent_id IS NOT NULL`;
                     // Apply agent_criteria only for 'Agent' report type
                     if (agent_criteria !== 'All') {
-                        if (agent_criteria === 'Above 15000') {
+                        if (agent_criteria === 'Above 20000') {
                             havingClause = `HAVING agent_case_total_commission >= ${TDS_ON_COMMISSION}`;
                         } else {
                             havingClause = `HAVING agent_case_total_commission <= ${TDS_ON_COMMISSION}`;
