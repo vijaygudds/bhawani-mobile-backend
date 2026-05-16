@@ -199,7 +199,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
             //     previousData.modelInstance.created_at,
             // );
 
-            throw new Error('just stop'); // save file.. main save nahi kar pa raha
+            // throw new Error('just stop'); // save file.. main save nahi kar pa raha
             for (const premium of premiumsToUpdate) {
                 premium.PaidOn = previousData.user.workingDate.toString(
                     false,
