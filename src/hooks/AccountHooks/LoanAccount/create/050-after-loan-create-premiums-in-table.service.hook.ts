@@ -158,11 +158,16 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
             today = previousData.user.workingDate;
         }
         console.log('Today (working date):', today.toString());
+        // Get premium mode and other required details
+        const premiumMode = previousData.modelInstance.scheme_json
+            .PremiumMode as string;
+        const monthsToAdd = premiumMode === 'HF' ? 6 : 1;
 
         // First create the next month's date (without specifying day)
+
         const nextMonth = new Date(
             today.getFullYear(),
-            today.getMonth() + 1,
+            today.getMonth() + monthsToAdd,
             1,
         );
         console.log('Next month (first day):', nextMonth);
@@ -203,9 +208,7 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
         console.log('correctDay', correctDay);
         console.log('today', today);
         console.log('emiStartDate', emiStartDate);
-        // Get premium mode and other required details
-        const premiumMode = previousData.modelInstance.scheme_json
-            .PremiumMode as string;
+
         const rates = previousData.modelInstance.scheme_json.Interest as number;
         const NumberOfPremiums = previousData.modelInstance.scheme_json
             .NumberOfPremiums as number;
@@ -224,8 +227,6 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
             'model instancne =>',
             previousData.modelInstance.account_type,
         );
-        // throw new Error('loan sl case check ');
-        // console.log('emiStartDate =>', emiStartDate);
         console.log('DUEDATE =>', emiStartDate.toString());
         // Create premiums based on the premium mode
         for (let i = 0; i < NumberOfPremiums; i++) {
@@ -238,6 +239,9 @@ export class DoEntryInPremiumsInTableOnLoanAccountCreate extends BaseHook {
                     applicableDateDay,
                 );
             }
+            console.log('emiStartDate =>', emiStartDate);
+            console.log('premiumMode', premiumMode, typeof premiumMode);
+            // throw new Error('loan sl case check ');
             await this.premiumModel.create(
                 {
                     account_id: previousData.modelInstance.id,
