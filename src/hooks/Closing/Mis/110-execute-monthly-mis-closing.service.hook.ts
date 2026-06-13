@@ -82,7 +82,30 @@ export class MonthlyMISClosingUpdatePaidOn extends BaseHook {
                 sb_cr.scheme_type as sb_cr_scheme_type,
                 sb_cr.scheme_sub_type as sb_cr_scheme_sub_type,
                 sb_cr.scheme_json->>'$.balance_sheet_id' as sb_cr_balance_sheet_id,
-                
+                sb_cr.branch_id AS sb_cr_branch_id,
+                sb_branch.Code AS sb_branch_code,
+
+                (sb_cr.branch_id != a.branch_id) AS is_branchAndDivision,  -- ← added here
+                -- MIS BND
+                mis_bnd.id AS mis_bnd_account_id,
+                mis_bnd.AccountNumber AS mis_bnd_AccountNumber,
+                mis_bnd.scheme_id AS mis_bnd_scheme_id,
+                mis_bnd.scheme_name AS mis_bnd_scheme_name,
+                mis_bnd.scheme_type AS mis_bnd_scheme_type,
+                mis_bnd.scheme_sub_type AS mis_bnd_scheme_sub_type,
+                mis_bnd.scheme_json->>'$.balance_sheet_id' AS mis_bnd_balance_sheet_id,
+                mis_bnd.branch_id AS mis_bnd_branch_id,
+
+                -- SB BND
+                sb_bnd.id AS sb_bnd_account_id,
+                sb_bnd.AccountNumber AS sb_bnd_AccountNumber,
+                sb_bnd.scheme_id AS sb_bnd_scheme_id,
+                sb_bnd.scheme_name AS sb_bnd_scheme_name,
+                sb_bnd.scheme_type AS sb_bnd_scheme_type,
+                sb_bnd.scheme_sub_type AS sb_bnd_scheme_sub_type,
+                sb_bnd.scheme_json->>'$.balance_sheet_id' AS sb_bnd_balance_sheet_id,
+                sb_bnd.branch_id AS sb_bnd_branch_id,
+
                 a.CurrentInterest,
                 0 AS PostInterest,
                 a.LastCurrentInterestUpdatedAt,
@@ -105,6 +128,11 @@ export class MonthlyMISClosingUpdatePaidOn extends BaseHook {
             JOIN branches b ON a.branch_id = b.id
             LEFT JOIN accounts int_dr ON int_dr.AccountNumber = CONCAT(b.Code, ' ${INTEREST_PAID_ON} ',a.scheme_name) AND int_dr.branch_id = a.branch_id
             LEFT JOIN accounts sb_cr ON sb_cr.id = a.intrest_to_account_id
+            LEFT JOIN branches sb_branch ON sb_branch.id = sb_cr.branch_id   -- ✅ sb_cr already joined
+            
+            LEFT JOIN accounts mis_bnd ON mis_bnd.AccountNumber = CONCAT(sb_branch.Code, ' Branch & Divisions for ',b.Code) AND mis_bnd.branch_id = a.branch_id
+            LEFT JOIN accounts sb_bnd ON sb_bnd.AccountNumber = CONCAT(b.Code, ' Branch & Divisions for ',sb_branch.Code) AND sb_bnd.branch_id = sb_cr.branch_id
+
             WHERE a.account_type = 'MIS' 
             AND a.scheme_json->'$.mis_interest_posting' = 'Monthly'
               AND a.MaturedStatus = FALSE
@@ -188,6 +216,18 @@ export class MonthlyMISClosingUpdatePaidOn extends BaseHook {
         );
         await this.sequelize.query(
             `CALL ProcessMISAccountTransferSavingDepositMonthly('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessMISAccountTransferToBranchAndDivisionDepositMonthly('${onDate}');`,
+            {
+                transaction,
+            },
+        );
+        await this.sequelize.query(
+            `CALL ProcessBranchAndDivisionToTransferToSavingDepositMonthly('${onDate}');`,
             {
                 transaction,
             },

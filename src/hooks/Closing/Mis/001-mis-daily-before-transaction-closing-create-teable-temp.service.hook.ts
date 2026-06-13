@@ -59,7 +59,30 @@ export class MISDailyCLosingCreateTempTable extends BaseHook {
                 sb_cr_scheme_type VARCHAR(255),
                 sb_cr_scheme_sub_type VARCHAR(255),
                 sb_cr_balance_sheet_id INT,
+                sb_cr_branch_id INT,
+                sb_branch_code VARCHAR(255),
                 
+                is_branchAndDivision TINYINT,
+                -- MIS BND fields
+                mis_bnd_account_id INT,
+                mis_bnd_AccountNumber VARCHAR(255),
+                mis_bnd_scheme_id INT,
+                mis_bnd_scheme_name VARCHAR(255),
+                mis_bnd_scheme_type VARCHAR(255),
+                mis_bnd_scheme_sub_type VARCHAR(255),
+                mis_bnd_balance_sheet_id INT,
+                mis_bnd_branch_id INT,
+
+                -- SB BND fields  
+                sb_bnd_account_id INT,
+                sb_bnd_AccountNumber VARCHAR(255),
+                sb_bnd_scheme_id INT,
+                sb_bnd_scheme_name VARCHAR(255),
+                sb_bnd_scheme_type VARCHAR(255),
+                sb_bnd_scheme_sub_type VARCHAR(255),
+                sb_bnd_balance_sheet_id INT,
+                sb_bnd_branch_id INT,
+
                 CurrentInterest DECIMAL(20,3),
                 firstInterestPost DECIMAL(20,3),
                 currentCalculateInterest DECIMAL(20,3),
