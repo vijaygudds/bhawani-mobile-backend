@@ -11,6 +11,7 @@ import { AccountTransactionRow } from '../../../../models/AccountTransactionRow'
 import { Op } from 'sequelize';
 import Ro from 'src/models/Ro';
 import TeleCaller from 'src/models/TeleCaller';
+import AccountDocuments from 'src/models/AccountDocuments';
 
 @Injectable()
 export class ExecuteAccountDetailsHook extends BaseHook {
@@ -24,6 +25,8 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         private roModel: typeof Ro,
         @InjectModel(TeleCaller)
         private callerModel: typeof TeleCaller,
+        @InjectModel(AccountDocuments)
+        private accountDocuments: typeof AccountDocuments,
     ) {
         super();
     }
@@ -51,8 +54,14 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         const caller = await this.callerModel.findOne({
             where: { id: account.telecaller_id },
         });
+        const memberDocuments = await this.accountDocuments.findOne({
+            where: { member_id: account.member_id, documents_id: 15 },
+        });
+        console.log('memberDocuments', memberDocuments);
         plainAccount.currentRo = null;
         plainAccount.currentCaller = null;
+        plainAccount.defaultDocDate = memberDocuments.submitted_on;
+        plainAccount.defaultDocDescription = memberDocuments.Description;
         if (ro) {
             plainAccount.currentRo = ro.name;
             //     // throw new Error('test');
