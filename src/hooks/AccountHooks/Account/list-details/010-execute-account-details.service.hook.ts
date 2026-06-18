@@ -60,8 +60,8 @@ export class ExecuteAccountDetailsHook extends BaseHook {
         console.log('memberDocuments', memberDocuments);
         plainAccount.currentRo = null;
         plainAccount.currentCaller = null;
-        plainAccount.defaultDocDate = memberDocuments.submitted_on;
-        plainAccount.defaultDocDescription = memberDocuments.Description;
+        plainAccount.defaultDocDate = memberDocuments?.submitted_on;
+        plainAccount.defaultDocDescription = memberDocuments?.Description;
         if (ro) {
             plainAccount.currentRo = ro.name;
             //     // throw new Error('test');
