@@ -229,7 +229,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
             const shortfall = emi.Amount - remainingAmount;
 
             // If shortfall is within 15 rupees tolerance, mark last EMI as paid
-            if (remainingAmount > 0 && shortfall <= 15 && shortfall >= 0) {
+            if (remainingAmount > 0 && shortfall <= 20 && shortfall >= 0) {
                 const lastPremium = await this.premiumModel.findOne({
                     where: {
                         account_id: previousData.modelInstance.id,

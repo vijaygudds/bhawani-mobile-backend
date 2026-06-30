@@ -66,6 +66,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
             a.AccountNumber,
             p.Amount,
             p.Paid,
+            p.Paid as original_paid,  -- ← new column
             p.Skipped,
             p.created_at,
             p.updated_at,
@@ -194,6 +195,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
                 AND mp.on_date = '${onDate}'
             ) AS MaxPaid,
             a.scheme_json->>'$.Interest' as applicable_percentage,
+            0 as applicable_tier_months,
             0 as RDAccountAmountDeposit,
             TIMESTAMPDIFF(MONTH, a.created_at, '${onDate}') + 1
                 + IF(DAY('${onDate}') >= DAY(a.created_at), 1, 0) as months_to_check,
@@ -278,7 +280,25 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
         
         UPDATE TempRDDailyClosing trc
         INNER JOIN accounts a ON trc.cr_account_id = a.id
-        SET applicable_percentage = a.scheme_json->>'$.mature_interests_for_uncomplete_product'
+        -- SET applicable_percentage = a.scheme_json->>'$.mature_interests_for_uncomplete_product'
+        -- SET applicable_percentage = GetRDApplicableRate(
+        --     a.scheme_json->>'$.pre_mature_interests',
+        --     TIMESTAMPDIFF(MONTH, a.created_at, '${onDate}'),
+        --     trc.MaxPaid
+        -- )
+        SET 
+            applicable_percentage = GetRDApplicableRate(
+                a.scheme_json->>'$.pre_mature_interests',
+                a.id,
+                a.created_at,
+                '${onDate}'
+            ),
+            applicable_tier_months = GetRDApplicableTierMonths(
+                a.scheme_json->>'$.pre_mature_interests',
+                a.id,
+                a.created_at,
+                '${onDate}'
+            )
         WHERE
             DATEDIFF(DATE(a.maturity_date), DATE_ADD('${onDate}', INTERVAL 1 DAY)) = 0
         AND 
@@ -297,7 +317,15 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
         WHERE on_date = '${onDate}';
         
         UPDATE TempRDDailyClosing
-        SET xLoop = years_completed + CASE WHEN uncompleted_months > 0 THEN 1 ELSE 0 END
+        SET 
+        -- xLoop = years_completed + CASE WHEN uncompleted_months > 0 THEN 1 ELSE 0 END
+        xLoop = CASE
+            WHEN applicable_tier_months > 0 THEN
+                FLOOR(applicable_tier_months / int_duration)
+                + CASE WHEN (applicable_tier_months MOD int_duration) > 0 THEN 1 ELSE 0 END
+            ELSE
+                years_completed + CASE WHEN uncompleted_months > 0 THEN 1 ELSE 0 END
+            END
         WHERE on_date = '${onDate}';
         `;
 

@@ -70,7 +70,7 @@ export class AccountForPrint extends BaseHook {
     ): Promise<any> {
         const AccountNumbers = (previousData.fetchOptions.where as any)
             .AccountNumbers;
-
+        // throw new Error('Legal Foreclosed');
         const accounts = await this.accountModel.findAll({
             // attributes: [
             //     'id',
@@ -284,6 +284,19 @@ export class AccountForPrint extends BaseHook {
                     transaction,
                 },
             );
+            // accJson.afterGivenInLegalMonthCount = await this.premiumModel.count(
+            //     {
+            //         where: {
+            //             account_id: account.id,
+            //             PaneltyCharged: 0,
+            //             // PaidOn: null,
+            //             DueDate: {
+            //                 [Op.gte]: comparisonDate,
+            //                 [Op.lt]: previousData.user.workingDate.toString(),
+            //             },
+            //         },
+            //     },
+            // );
 
             let accountPenalty = 0;
             if (
@@ -415,11 +428,7 @@ export class AccountForPrint extends BaseHook {
             // accJson.AmountCreditedEMI = accJson.totalDueAmount =
             //     accJson.emi_amount *
             //     ;
-            accJson.total_overdue_amount =
-                accJson.OverDuePremiumsAmount +
-                accJson.due_panelty +
-                accJson.gst_due +
-                accJson.remaining_other_amount;
+
             accJson.dealer = await this.dealerModel.findOne({
                 attributes: ['id', 'name', 'loan_panelty_per_day'],
                 where: { id: accJson.dealer_id },
@@ -482,7 +491,8 @@ export class AccountForPrint extends BaseHook {
                 'totalEmiCountBeforeToday',
                 accJson.totalEmiCountBeforeToday,
             );
-            accJson.totalPenalty = accJson.PenaltyCharged;
+            // accJson.totalPenalty = accJson.PenaltyCharged;
+            accJson.totalPenalty = accJson.ManuallyChargeTotalPenalty;
             // days * accJson.loan_panelty_per_day;
             // accJson.totalPenalty =
             //     // accJson.PenaltyCharged +
@@ -505,12 +515,22 @@ export class AccountForPrint extends BaseHook {
             //     accJson.OverDuePremiumsAmount +
             //     accJson.due_panelty +
             //     accJson.other_charges;
-
+            accJson.total_overdue_amount =
+                accJson.OverDuePremiumsAmount +
+                // accJson.due_panelty +
+                accJson.remainingPenalty +
+                accJson.gst_due +
+                accJson.remaining_other_amount;
             console.log(
                 'accJson.monthly_interest_amount',
                 accJson.monthly_interest_amount,
             );
             console.log('accJson.totalPenalty', accJson.totalPenalty);
+            console.log('accJson.remainingPenalty', accJson.remainingPenalty);
+            console.log(
+                'accJson.remaining_other_amount',
+                accJson.remaining_other_amount,
+            );
             console.log('accJson.other_charges', accJson.other_charges);
             console.log('accJson.gst_amount_dr', accJson.gst_amount_dr);
             console.log('accJson.preCloserDiscount', accJson.preCloserDiscount);
@@ -589,8 +609,8 @@ export class AccountForPrint extends BaseHook {
                     accJson.ManuallyChargeTotalPenalty +
                     // accJson.totalPenalty +
                     accJson.other_charges +
-                    accJson.gst_amount_dr /* +
-                    accJson.preCloserDiscount */ /* +
+                    accJson.gst_amount_dr +
+                    Math.abs(accJson.preCloserDiscount) /* +
                     accJson.time_over_interest */,
                 /* +
                 accJson.forCloseCharge */

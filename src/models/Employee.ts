@@ -139,6 +139,14 @@ export default class Employee extends Model {
     ctc_salary?: number;
     @Column
     pf_salary?: number;
+    // @Column
+    // is_givenNOC?: boolean;
+    // @Column
+    // is_givenSecurityAmount?: boolean;
+    // @Column
+    // nocGivenDate?: Date;
+    // @Column
+    // SecurityAmountGivenDate?: Date;
 
     @HasMany(() => EmployeeLeaveRequest)
     leaveRequest: EmployeeLeaveRequest[];

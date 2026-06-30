@@ -73,7 +73,7 @@ export class AccountForPrint extends BaseHook {
     ): Promise<any> {
         const AccountNumbers = (previousData.fetchOptions.where as any)
             .AccountNumbers;
-
+        // throw new Error('Recovery Foreclosed');
         const accounts = await this.accountModel.findAll({
             // attributes: [
             //     'id',
@@ -365,7 +365,8 @@ export class AccountForPrint extends BaseHook {
             //     ;
             accJson.total_overdue_amount =
                 accJson.OverDuePremiumsAmount +
-                accJson.due_panelty +
+                // accJson.due_panelty +
+                accJson.remainingPenalty +
                 accJson.gst_due +
                 accJson.remaining_other_amount;
             accJson.dealer = await this.dealerModel.findOne({

@@ -2153,3 +2153,9 @@ VALUES (
         NULL,
         ''
     );
+
+ALTER TABLE xbank_employees
+ADD COLUMN is_givenNOC TINYINT NOT NULL DEFAULT 0,
+ADD COLUMN nocGivenDate DATE DEFAULT NULL,
+ADD COLUMN is_givenSecurityAmount TINYINT NOT NULL DEFAULT 0,
+ADD COLUMN SecurityAmountGivenDate DATE DEFAULT NULL;

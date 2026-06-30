@@ -35,6 +35,7 @@ export class RDDailyCLosingSetup extends BaseHook {
                     AccountNumber VARCHAR(255) NULL,
                     Amount VARCHAR(45) NULL,
                     Paid INT NULL,
+                    original_paid INT NULL,
                     Skipped TINYINT NULL,
                     created_at DATETIME NULL,
                     updated_at DATETIME NULL,
@@ -98,6 +99,7 @@ export class RDDailyCLosingSetup extends BaseHook {
                 total_premiums_count INT,
                 MaxPaid INT,
                 applicable_percentage DECIMAL(10,2),
+                applicable_tier_months INT DEFAULT 0,
                 RDAccountAmountDeposit DECIMAL(20,3),
                 months_to_check INT,
                 years_completed INT,
@@ -534,102 +536,498 @@ export class RDDailyCLosingSetup extends BaseHook {
 
         await this.sequelize.query(tempLogsTableSql);
 
+        // const revertAccessProcedureSql: string = `
+        // DROP PROCEDURE IF EXISTS CalculateRevertRDAmount;
+
+        // CREATE PROCEDURE CalculateRevertRDAmount(IN onDate VARCHAR(20))
+        // BEGIN
+        // -- Declare variables at the beginning
+        // DECLARE v_finished INT DEFAULT 0;
+        // DECLARE v_cr_account_id INT;
+        // DECLARE v_premium_mode VARCHAR(10);
+        // DECLARE v_applicable_percentage DECIMAL(10,2);
+        // DECLARE v_int_duration INT;
+        // DECLARE v_i INT;
+        // DECLARE v_loop INT;
+        // DECLARE v_product DECIMAL(10,2);
+        // DECLARE v_product_inc DECIMAL(10,2);
+        // DECLARE v_interest DECIMAL(10,2);
+        // DECLARE v_cr_sum DECIMAL(10,2);
+        // DECLARE v_difference DECIMAL(10,2);
+        // DECLARE v_revert_amount DECIMAL(10,2);
+        // DECLARE v_limit INT;
+        // DECLARE v_limit2 INT;
+        // DECLARE v_total_premiums_count INT;
+        // DECLARE v_MaxPaid INT;
+        // DECLARE v_count INT;
+
+        // -- Declare the cursor
+        // DECLARE crCursor CURSOR FOR
+        // -- EXP:: Loop through table, years+1 times (if have more months above)
+        // SELECT cr_account_id, premium_mode, applicable_percentage, int_duration, i, xLoop, RDAccountAmountDeposit, interest, product, total_premiums_count, MaxPaid
+        // FROM TempRDDailyClosing
+        // WHERE i <= xLoop AND on_date = onDate;
+
+        // -- Handler for no more rows
+        // DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_finished = 1;
+
+        // -- Outer loop to check if processing is needed
+        // REPEAT
+        // OPEN crCursor;
+
+        // fetch_loop: LOOP
+        // FETCH crCursor INTO v_cr_account_id, v_premium_mode, v_applicable_percentage, v_int_duration, v_i, v_loop, v_cr_sum, v_interest, v_product, v_total_premiums_count, v_MaxPaid;
+
+        // IF v_finished THEN
+        // LEAVE fetch_loop;
+        // END IF;
+
+        // -- debug current account picked up
+        // -- INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Account ID: ', v_cr_account_id, ' Total Premiums Count: ', v_total_premiums_count, ' i: ', v_i, ' xLoop: ', v_loop, ' on_date: ', onDate));
+        // -- Reset or calculate variables as needed for the current row
+        // -- EXP:: limit picks up the next set of records to process, whole year and then the remaining months in each loop
+        // SET v_limit = v_int_duration * (v_i - 1);
+        // SET v_limit2 = v_int_duration;
+
+        // -- EXP:: Calculate the product increment for the current account (Product increment is the sum of all premiums paid in the current year, whole year or remaining months)
+
+        // SELECT IFNULL(SUM((Paid * Amount) + v_interest), 0) INTO v_product_inc
+        // FROM (
+        //     SELECT Paid, Amount
+        //     FROM TEMP_PREMIUMS
+        //     WHERE account_id = v_cr_account_id AND Paid >= 1 AND on_date = onDate
+        //     ORDER BY id ASC
+        //     LIMIT v_limit, v_limit2
+        // ) AS sub_premiums;
+
+        // INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Account ID : ', v_cr_account_id, ' v_product: ', v_product,' v_interest: ', v_interest, ' v_product_inc: ', v_product_inc, ' v_applicable_percentage: ', v_applicable_percentage, ' on_date: ', onDate, 'v_limit: ', v_limit, 'v_limit2: ', v_limit2));
+
+        // -- debug
+        // -- INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Product Increment: ', v_product_inc));
+        // -- INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Product Duration: ', v_int_duration));
+
+        // -- EXP:: Calculate the product for the current account (Product is the sum of all premiums paid till now)
+        // SET v_interest = (v_product + v_product_inc) * v_applicable_percentage / (v_int_duration * 100);
+
+        // UPDATE TempRDDailyClosing
+        // SET i = v_i + 1, product = product + v_product_inc, interest = v_interest
+        // WHERE cr_account_id = v_cr_account_id AND on_date = onDate;
+
+        // END LOOP fetch_loop;
+
+        // CLOSE crCursor;
+
+        // -- After processing all records once, check if another pass is necessary
+        // SELECT COUNT(*) INTO v_count
+        // FROM TempRDDailyClosing
+        // WHERE  i <= xLoop AND on_date = onDate;
+
+        // IF v_count > 0 THEN
+        // SET v_finished = 0;
+        // ELSE
+        // SET v_finished = 1;
+        // END IF;
+
+        // UNTIL v_finished END REPEAT;
+        // END;
+        // `;
         const revertAccessProcedureSql: string = `
-            DROP PROCEDURE IF EXISTS CalculateRevertRDAmount;
+        
+DROP PROCEDURE IF EXISTS CalculateRevertRDAmount;
 
-            CREATE PROCEDURE CalculateRevertRDAmount(IN onDate VARCHAR(20))
-            BEGIN
-                -- Declare variables at the beginning
-                DECLARE v_finished INT DEFAULT 0;
-                DECLARE v_cr_account_id INT;
-                DECLARE v_premium_mode VARCHAR(10);
-                DECLARE v_applicable_percentage DECIMAL(10,2);
-                DECLARE v_int_duration INT;
-                DECLARE v_i INT;
-                DECLARE v_loop INT;
-                DECLARE v_product DECIMAL(10,2);
-                DECLARE v_product_inc DECIMAL(10,2);
-                DECLARE v_interest DECIMAL(10,2);
-                DECLARE v_cr_sum DECIMAL(10,2);
-                DECLARE v_difference DECIMAL(10,2);
-                DECLARE v_revert_amount DECIMAL(10,2);
-                DECLARE v_limit INT;
-                DECLARE v_limit2 INT;
-                DECLARE v_total_premiums_count INT;
-                DECLARE v_MaxPaid INT;
-                DECLARE v_count INT;
-            
-                -- Declare the cursor
-                DECLARE crCursor CURSOR FOR
-                    -- EXP:: Loop through table, years+1 times (if have more months above)
-                    SELECT cr_account_id, premium_mode, applicable_percentage, int_duration, i, xLoop, RDAccountAmountDeposit, interest, product, total_premiums_count, MaxPaid
-                    FROM TempRDDailyClosing
-                    WHERE i <= xLoop AND on_date = onDate;
-                
-                -- Handler for no more rows
-                DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_finished = 1;
-            
-                -- Outer loop to check if processing is needed
-                REPEAT
-                    OPEN crCursor;
-            
-                    fetch_loop: LOOP
-                        FETCH crCursor INTO v_cr_account_id, v_premium_mode, v_applicable_percentage, v_int_duration, v_i, v_loop, v_cr_sum, v_interest, v_product, v_total_premiums_count, v_MaxPaid;
-                        
-                        IF v_finished THEN
-                            LEAVE fetch_loop;
-                        END IF;
-                        
-                        -- debug current account picked up
-                        -- INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Account ID: ', v_cr_account_id, ' Total Premiums Count: ', v_total_premiums_count, ' i: ', v_i, ' xLoop: ', v_loop, ' on_date: ', onDate));
-                        -- Reset or calculate variables as needed for the current row
-                        -- EXP:: limit picks up the next set of records to process, whole year and then the remaining months in each loop
-                        SET v_limit = v_int_duration * (v_i - 1);
-                        SET v_limit2 = v_int_duration;
-                        
-                        -- EXP:: Calculate the product increment for the current account (Product increment is the sum of all premiums paid in the current year, whole year or remaining months)
+CREATE PROCEDURE CalculateRevertRDAmount(IN onDate VARCHAR(20))
+BEGIN
+    DECLARE v_finished INT DEFAULT 0;
+    DECLARE v_cr_account_id INT;
+    DECLARE v_premium_mode VARCHAR(10);
+    DECLARE v_applicable_percentage DECIMAL(10,2);
+    DECLARE v_int_duration INT;
+    DECLARE v_i INT;
+    DECLARE v_loop INT;
+    DECLARE v_product DECIMAL(20,3);
+    DECLARE v_product_inc DECIMAL(20,3);
+    DECLARE v_interest DECIMAL(20,3);
+    DECLARE v_cr_sum DECIMAL(20,3);
+    DECLARE v_difference DECIMAL(20,3);
+    DECLARE v_revert_amount DECIMAL(20,3);
+    DECLARE v_limit INT;
+    DECLARE v_limit2 INT;
+    DECLARE v_total_premiums_count INT;
+    DECLARE v_MaxPaid INT;
+    DECLARE v_count INT;
+    DECLARE v_applicable_tier_months INT;
+    DECLARE v_premium_sum DECIMAL(20,3);
+    DECLARE v_inner_i INT;
+    DECLARE v_inner_count INT;
 
-                       SELECT IFNULL(SUM((Paid * Amount) + v_interest), 0) INTO v_product_inc
-                        FROM (
-                            SELECT Paid, Amount
-                            FROM TEMP_PREMIUMS  
-                            WHERE account_id = v_cr_account_id AND Paid >= 1 AND on_date = onDate
-                            ORDER BY id ASC
-                            LIMIT v_limit, v_limit2
-                        ) AS sub_premiums;
-                        
-                        INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Account ID : ', v_cr_account_id, ' v_product: ', v_product,' v_interest: ', v_interest, ' v_product_inc: ', v_product_inc, ' v_applicable_percentage: ', v_applicable_percentage, ' on_date: ', onDate, 'v_limit: ', v_limit, 'v_limit2: ', v_limit2));
-                        
-                        -- debug
-                        -- INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Product Increment: ', v_product_inc));
-                        -- INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT('Product Duration: ', v_int_duration));
-                        
-                        -- EXP:: Calculate the product for the current account (Product is the sum of all premiums paid till now)
-                        SET v_interest = (v_product + v_product_inc) * v_applicable_percentage / (v_int_duration * 100);
-                        
-                        UPDATE TempRDDailyClosing
-                        SET i = v_i + 1, product = product + v_product_inc, interest = v_interest
-                        WHERE cr_account_id = v_cr_account_id AND on_date = onDate;
-            
-                    END LOOP fetch_loop;
-                    
-                    CLOSE crCursor;
-                    
-                    -- After processing all records once, check if another pass is necessary
-                    SELECT COUNT(*) INTO v_count
-                    FROM TempRDDailyClosing
-                    WHERE  i <= xLoop AND on_date = onDate;
-                    
-                    IF v_count > 0 THEN
-                        SET v_finished = 0;
-                    ELSE
-                        SET v_finished = 1;
-                    END IF;
-            
-                UNTIL v_finished END REPEAT;
-            END;
+    DECLARE crCursor CURSOR FOR
+        SELECT cr_account_id, premium_mode, applicable_percentage, int_duration, i, xLoop,
+               RDAccountAmountDeposit, interest, product, total_premiums_count, MaxPaid,
+               applicable_tier_months
+        FROM TempRDDailyClosing
+        WHERE i <= xLoop AND on_date = onDate;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_finished = 1;
+
+    REPEAT
+        OPEN crCursor;
+
+        fetch_loop: LOOP
+            FETCH crCursor INTO v_cr_account_id, v_premium_mode, v_applicable_percentage,
+                v_int_duration, v_i, v_loop, v_cr_sum, v_interest, v_product,
+                v_total_premiums_count, v_MaxPaid, v_applicable_tier_months;
+
+            IF v_finished THEN
+                LEAVE fetch_loop;
+            END IF;
+
+            SET v_limit = v_int_duration * (v_i - 1);
+            SET v_limit2 = v_int_duration;
+
+            IF v_applicable_tier_months > 0 THEN
+                IF v_limit >= v_applicable_tier_months THEN
+                    SET v_limit2 = 0;
+                ELSEIF (v_limit + v_limit2) > v_applicable_tier_months THEN
+                    SET v_limit2 = v_applicable_tier_months - v_limit;
+                END IF;
+            END IF;
+
+            SET v_premium_sum = 0;
+            SET v_inner_i = 0;
+
+            SELECT COUNT(*) INTO v_inner_count
+            FROM (
+                SELECT id
+                FROM TEMP_PREMIUMS
+                WHERE account_id = v_cr_account_id
+                  AND original_paid >= 1
+                  AND on_date = onDate
+                ORDER BY id ASC
+                LIMIT v_limit, v_limit2
+            ) AS cnt;
+
+            WHILE v_inner_i < v_inner_count DO
+                SET @inner_offset = v_limit + v_inner_i;
+                SET @inner_sql = CONCAT(
+                    'SELECT original_paid, Amount INTO @v_row_paid, @v_row_amount ',
+                    'FROM TEMP_PREMIUMS ',
+                    'WHERE account_id = ', v_cr_account_id,
+                    ' AND original_paid >= 1 ',
+                    ' AND on_date = ''', onDate, ''' ',
+                    'ORDER BY id ASC ',
+                    'LIMIT ', @inner_offset, ', 1'
+                );
+                PREPARE inner_stmt FROM @inner_sql;
+                EXECUTE inner_stmt;
+                DEALLOCATE PREPARE inner_stmt;
+
+                SET v_premium_sum = v_premium_sum + (@v_row_paid * @v_row_amount) + v_interest;
+                SET v_inner_i = v_inner_i + 1;
+            END WHILE;
+
+            SET v_product_inc = v_premium_sum;
+
+            INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT(
+                'Account ID: ', v_cr_account_id,
+                ' tier_months: ', v_applicable_tier_months,
+                ' v_limit: ', v_limit,
+                ' v_limit2: ', v_limit2,
+                ' v_inner_count: ', v_inner_count,
+                ' v_product_inc: ', v_product_inc,
+                ' v_interest: ', v_interest,
+                ' v_applicable_percentage: ', v_applicable_percentage
+            ));
+
+            SET v_interest = (v_product + v_product_inc) * v_applicable_percentage / (v_int_duration * 100);
+            SET v_product = v_product + v_product_inc;
+
+            UPDATE TempRDDailyClosing
+            SET i = v_i + 1, product = v_product, interest = v_interest
+            WHERE cr_account_id = v_cr_account_id AND on_date = onDate;
+
+        END LOOP fetch_loop;
+
+        CLOSE crCursor;
+
+        SELECT COUNT(*) INTO v_count
+        FROM TempRDDailyClosing
+        WHERE i <= xLoop AND on_date = onDate;
+
+        IF v_count > 0 THEN
+            SET v_finished = 0;
+        ELSE
+            SET v_finished = 1;
+        END IF;
+
+    UNTIL v_finished END REPEAT;
+END;
+`;
+
+        /* this function  is working on number of paid premium interest calculation */
+        const getApplicableRateFunctionSql: string = `
+        DROP FUNCTION IF EXISTS GetRDApplicableRate;
+        DROP FUNCTION IF EXISTS GetRDApplicableTierMonths;
+
+
+        CREATE FUNCTION GetRDApplicableRate(
+    pre_mature_interests_str VARCHAR(500),
+    p_account_id INT,
+    p_created_at DATETIME,
+    onDate VARCHAR(20)
+) RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+    DECLARE result DECIMAL(10,2) DEFAULT 0;
+    DECLARE i INT DEFAULT 1;
+    DECLARE tier_str VARCHAR(50);
+    DECLARE tier_months INT;
+    DECLARE tier_rate DECIMAL(10,2);
+    DECLARE total_tiers INT;
+    DECLARE tier_cutoff_date DATE;
+    DECLARE premiums_within_cutoff INT;
+
+    IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
+        RETURN 0;
+    END IF;
+
+    SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
+                        - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
+
+    WHILE i <= total_tiers DO
+        SET tier_str = TRIM(
+            SUBSTRING_INDEX(SUBSTRING_INDEX(pre_mature_interests_str, ',', i), ',', -1)
+        );
+        SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
+        SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
+
+        SET tier_cutoff_date = DATE_ADD(DATE(p_created_at), INTERVAL tier_months MONTH);
+        SET premiums_within_cutoff = 0;
+
+        SELECT COUNT(*) INTO premiums_within_cutoff
+        FROM (
+            SELECT PaidOn
+            FROM TEMP_PREMIUMS
+            WHERE account_id = p_account_id
+              AND original_paid >= 1
+              AND on_date = onDate
+              AND DATE(PaidOn) <= tier_cutoff_date
+            ORDER BY id ASC
+            LIMIT tier_months
+        ) AS sub;
+
+        IF premiums_within_cutoff >= tier_months THEN
+            SET result = tier_rate;
+        END IF;
+
+        SET i = i + 1;
+    END WHILE;
+
+    RETURN result;
+END;
+
+CREATE FUNCTION GetRDApplicableTierMonths(
+    pre_mature_interests_str VARCHAR(500),
+    p_account_id INT,
+    p_created_at DATETIME,
+    onDate VARCHAR(20)
+) RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE result_months INT DEFAULT 0;
+    DECLARE i INT DEFAULT 1;
+    DECLARE tier_str VARCHAR(50);
+    DECLARE tier_months INT;
+    DECLARE tier_rate DECIMAL(10,2);
+    DECLARE total_tiers INT;
+    DECLARE tier_cutoff_date DATE;
+    DECLARE premiums_within_cutoff INT;
+
+    IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
+        RETURN 0;
+    END IF;
+
+    SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
+                        - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
+
+    WHILE i <= total_tiers DO
+        SET tier_str = TRIM(
+            SUBSTRING_INDEX(SUBSTRING_INDEX(pre_mature_interests_str, ',', i), ',', -1)
+        );
+        SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
+        SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
+
+        SET tier_cutoff_date = DATE_ADD(DATE(p_created_at), INTERVAL tier_months MONTH);
+
+        SET premiums_within_cutoff = 0;  -- ← reset
+
+        SELECT COUNT(*) INTO premiums_within_cutoff
+        FROM (
+            SELECT PaidOn
+            FROM TEMP_PREMIUMS
+            WHERE account_id = p_account_id
+              AND original_paid >= 1
+              AND on_date = onDate
+              AND DATE(PaidOn) <= tier_cutoff_date
+            ORDER BY id ASC
+            LIMIT tier_months
+        ) AS sub;
+
+        IF premiums_within_cutoff >= tier_months THEN
+            SET result_months = tier_months;
+        END IF;
+
+        SET i = i + 1;
+    END WHILE;
+
+    RETURN result_months;
+END;
         `;
 
+        //         const getApplicableRateFunctionSql: string = `
+        //         DROP FUNCTION IF EXISTS GetRDApplicableRate;
+
+        //         CREATE FUNCTION GetRDApplicableRate(
+        //             pre_mature_interests_str VARCHAR(500),
+        //             p_account_id INT,
+        //             p_created_at DATETIME,
+        //             onDate VARCHAR(20)
+        //         ) RETURNS DECIMAL(10,2)
+        //         READS SQL DATA
+        //         BEGIN
+        //         DECLARE result DECIMAL(10,2) DEFAULT 0;
+        //         DECLARE i INT DEFAULT 1;
+        //     DECLARE tier_str VARCHAR(50);
+        //     DECLARE tier_months INT;
+        //     DECLARE tier_rate DECIMAL(10,2);
+        //     DECLARE total_tiers INT;
+        //     DECLARE tier_due_date DATE;
+        //     DECLARE premiums_within_cutoff INT;
+        //     DECLARE v_offset INT;
+
+        //     IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
+        //         RETURN 0;
+        //     END IF;
+
+        //     SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
+        //                         - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
+
+        //     WHILE i <= total_tiers DO
+        //         SET tier_str = TRIM(
+        //             SUBSTRING_INDEX(SUBSTRING_INDEX(pre_mature_interests_str, ',', i), ',', -1)
+        //         );
+        //         SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
+        //         SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
+
+        //         -- Nth premium ki actual DueDate lo TEMP_PREMIUMS se
+        //         SET v_offset = tier_months - 1;
+        //         SET tier_due_date = NULL;
+
+        //         SELECT DATE(DueDate) INTO tier_due_date
+        //         FROM TEMP_PREMIUMS
+        //         WHERE account_id = p_account_id
+        //           AND on_date = onDate
+        //         ORDER BY id ASC
+        //         LIMIT v_offset, 1;
+
+        //         -- Count karo kitni premiums PaidOn <= tier_due_date ke andar hain
+        //         SET premiums_within_cutoff = 0;
+
+        //         SELECT COUNT(*) INTO premiums_within_cutoff
+        //         FROM (
+        //             SELECT PaidOn
+        //             FROM TEMP_PREMIUMS
+        //             WHERE account_id = p_account_id
+        //               AND Paid >= 1
+        //               AND on_date = onDate
+        //               AND PaidOn <= tier_due_date  -- DueDate tak aani chahiye
+        //             ORDER BY id ASC
+        //             LIMIT tier_months
+        //         ) AS sub;
+
+        //         IF tier_due_date IS NOT NULL
+        //            AND premiums_within_cutoff >= tier_months THEN
+        //             SET result = tier_rate;
+        //         END IF;
+
+        //         SET i = i + 1;
+        //     END WHILE;
+
+        //     RETURN result;
+        // END;`;
+        //         const getApplicableRateFunctionSql: string = `
+        //         DROP FUNCTION IF EXISTS GetRDApplicableRate;
+
+        // CREATE FUNCTION GetRDApplicableRate(
+        //     pre_mature_interests_str VARCHAR(500),
+        //     p_account_id INT,
+        //     p_created_at DATETIME,
+        //     onDate VARCHAR(20)
+        // ) RETURNS DECIMAL(10,2)
+        // READS SQL DATA
+        // BEGIN
+        //     DECLARE result DECIMAL(10,2) DEFAULT 0;
+        //     DECLARE i INT DEFAULT 1;
+        //     DECLARE tier_str VARCHAR(50);
+        //     DECLARE tier_months INT;
+        //     DECLARE tier_rate DECIMAL(10,2);
+        //     DECLARE total_tiers INT;
+        //     DECLARE tier_due_date DATE;
+        //     DECLARE premiums_within_cutoff INT;
+        //     DECLARE v_offset INT;
+
+        //     IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
+        //         RETURN 0;
+        //     END IF;
+
+        //     SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
+        //                         - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
+
+        //     WHILE i <= total_tiers DO
+        //         SET tier_str = TRIM(
+        //             SUBSTRING_INDEX(SUBSTRING_INDEX(pre_mature_interests_str, ',', i), ',', -1)
+        //         );
+        //         SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
+        //         SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
+
+        //         -- Nth premium ki actual DueDate lo
+        //         SET v_offset = tier_months - 1;
+        //         SET tier_due_date = NULL;
+
+        //         SELECT DATE(DueDate) INTO tier_due_date
+        //         FROM TEMP_PREMIUMS
+        //         WHERE account_id = p_account_id
+        //           AND on_date = onDate
+        //         ORDER BY id ASC
+        //         LIMIT v_offset, 1;
+
+        //         SET premiums_within_cutoff = 0;
+
+        //         SELECT COUNT(*) INTO premiums_within_cutoff
+        //         FROM (
+        //             SELECT PaidOn, DueDate
+        //             FROM TEMP_PREMIUMS
+        //             WHERE account_id = p_account_id
+        //               AND Paid >= 1
+        //               AND on_date = onDate
+        //               -- Same month-year mein aayi = valid
+        //               AND DATE_FORMAT(PaidOn, '%Y-%m') <= DATE_FORMAT(tier_due_date, '%Y-%m')
+        //             ORDER BY id ASC
+        //             LIMIT tier_months
+        //         ) AS sub;
+
+        //         IF tier_due_date IS NOT NULL
+        //            AND premiums_within_cutoff >= tier_months THEN
+        //             SET result = tier_rate;
+        //         END IF;
+
+        //         SET i = i + 1;
+        //     END WHILE;
+
+        //     RETURN result;
+        // END;`;
+
+        // await this.sequelize.query(revertAccessProcedureSql);
+        await this.sequelize.query(getApplicableRateFunctionSql); // <-- yahan add karo
         await this.sequelize.query(revertAccessProcedureSql);
 
         return previousData;
