@@ -901,11 +901,13 @@ export class AccountService {
         if (applicableTier) {
             const [tierMonths, tierRate] = applicableTier;
             info.canPremature = true;
-            info.applicablePercentage = tierRate;
+            info.applicablePercentage = tierRate - 3;
             info.applicableMonths = tierMonths;
 
             console.log(
-                `Paid Premiums: ${paidPremiumCount}, Tier: ${tierMonths} months, Rate: ${tierRate}%`,
+                `Paid Premiums: ${paidPremiumCount}, Tier: ${tierMonths} months, Rate: ${
+                    tierRate - 3
+                }%`,
             );
         } else {
             info.applicablePercentage = 0;
@@ -914,7 +916,6 @@ export class AccountService {
                 `Paid Premiums: ${paidPremiumCount} - No tier applicable (< 12)`,
             );
         }
-
         return info;
     }
     public async calculateRDANDDDSPrematureInfo(
