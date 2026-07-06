@@ -153,6 +153,11 @@ export class AccountForPrint extends BaseHook {
                 });
             }
             const accJson = account.toJSON();
+            accJson.memberAddress =
+                account.member?.CurrentAddress &&
+                account.member?.CurrentAddress.trim() !== ''
+                    ? account.member?.CurrentAddress
+                    : account.member?.PermanentAddress;
             accJson.totalEmiCount = await this.accountService.getPremiumsCount(
                 accJson.id,
                 transaction,
@@ -511,12 +516,36 @@ export class AccountForPrint extends BaseHook {
                     accJson.extraEmiAmount /* -
                     accJson.AmountCreditedTotal */;
                 accJson.forCloseDoubleAmount = accJson.forCloseAmount * 2;
+                accJson.AmountDebitedTotalForBIkeSell =
+                    accJson.Amount +
+                    accJson.monthly_interest_amount +
+                    accJson.totalPenalty +
+                    accJson.unPostedPenalty +
+                    accJson.other_charges +
+                    accJson.gst_amount_dr;
+                accJson.forCloseAmountForBikeSell =
+                    accJson.AmountDebitedTotalForBIkeSell -
+                    accJson.AmountCreditedTotal +
+                    accJson.time_over_interest +
+                    accJson.forCloseCharge +
+                    Math.abs(accJson.preCloserDiscount);
+                accJson.forCloseDoubleAmountForBikeSell =
+                    accJson.forCloseAmountForBikeSell * 2;
+
+                accJson.forCloseAmountBikeSellInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseAmountForBikeSell,
+                    );
 
                 accJson.forCloseAmountInWord =
                     this.accountService.numberToWords(accJson.forCloseAmount);
                 accJson.forCloseDoubleAmountInWord =
                     this.accountService.numberToWords(
                         accJson.forCloseDoubleAmount,
+                    );
+                accJson.forCloseDoubleAmountForBikeSellInWord =
+                    this.accountService.numberToWords(
+                        accJson.forCloseDoubleAmountForBikeSell,
                     );
             } else {
                 accJson.statementBalance =
@@ -618,6 +647,18 @@ export class AccountForPrint extends BaseHook {
                     transaction,
                 });
             }
+            accJson.guarantorMemberAddress =
+                accJson.guarantor?.CurrentAddress &&
+                accJson.guarantor?.CurrentAddress.trim() !== ''
+                    ? accJson.guarantor?.CurrentAddress
+                    : accJson.guarantor?.PermanentAddress;
+            accJson.guarantorSMAccountNumber =
+                accJson?.guarantor?.accounts[0].AccountNumber;
+
+            accJson.legalInfo = await this.legalInfo.findOne({
+                where: { account_id: accJson.id },
+                transaction,
+            });
             accJson.guarantorSMAccountNumber =
                 accJson?.guarantor?.accounts[0].AccountNumber;
 
@@ -676,6 +717,12 @@ export class AccountForPrint extends BaseHook {
             );
             console.log('extraEmiAmount', accJson.extraEmiAmount);
             console.log('last step');
+            accJson.forCloseAmountForSellNotice =
+                Number(accJson.OverDuePremiumsAmount) +
+                Number(accJson.remainingPenalty) +
+                Number(accJson.remaining_other_amount) +
+                Number(accJson.gst_due) +
+                Number(accJson.time_over_interest);
             accountsJson.push(accJson);
         }
 
