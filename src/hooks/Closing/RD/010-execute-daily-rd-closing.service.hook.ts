@@ -67,6 +67,7 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
             p.Amount,
             p.Paid,
             p.Paid as original_paid,  -- ← new column
+            0 AS paid_seq,
             p.Skipped,
             p.created_at,
             p.updated_at,
@@ -132,7 +133,17 @@ export class DailyRDCLosingCreateTempTables extends BaseHook {
         INNER JOIN PremiumsToUpdate ptu ON p.premium_id = ptu.premium_id
         SET p.Paid = ptu.new_paid_count
         WHERE p.on_date = '${onDate}';
-
+        -- Step 1 ke turant baad (Paid column update hone ke baad), ye naya block add karo:
+UPDATE TEMP_PREMIUMS tp
+INNER JOIN (
+    SELECT id,
+           SUM(CASE WHEN PaidOn IS NOT NULL THEN 1 ELSE 0 END) 
+               OVER (PARTITION BY account_id ORDER BY id ASC) AS running_paid_count
+    FROM TEMP_PREMIUMS
+    WHERE on_date = '${onDate}'
+) ranked ON tp.id = ranked.id
+SET tp.paid_seq = ranked.running_paid_count
+WHERE tp.on_date = '${onDate}';    
         -- Update the premiums back to the database
         UPDATE premiums p
         INNER JOIN TEMP_PREMIUMS tp ON p.id = tp.premium_id

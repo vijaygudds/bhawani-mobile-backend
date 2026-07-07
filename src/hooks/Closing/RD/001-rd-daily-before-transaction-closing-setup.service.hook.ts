@@ -36,6 +36,7 @@ export class RDDailyCLosingSetup extends BaseHook {
                     Amount VARCHAR(45) NULL,
                     Paid INT NULL,
                     original_paid INT NULL,
+                    paid_seq INT NULL,
                     Skipped TINYINT NULL,
                     created_at DATETIME NULL,
                     updated_at DATETIME NULL,
@@ -632,7 +633,6 @@ export class RDDailyCLosingSetup extends BaseHook {
         // END;
         // `;
         const revertAccessProcedureSql: string = `
-        
 DROP PROCEDURE IF EXISTS CalculateRevertRDAmount;
 
 CREATE PROCEDURE CalculateRevertRDAmount(IN onDate VARCHAR(20))
@@ -659,13 +659,15 @@ BEGIN
     DECLARE v_premium_sum DECIMAL(20,3);
     DECLARE v_inner_i INT;
     DECLARE v_inner_count INT;
+    DECLARE v_paid_col VARCHAR(20);
 
     DECLARE crCursor CURSOR FOR
         SELECT cr_account_id, premium_mode, applicable_percentage, int_duration, i, xLoop,
                RDAccountAmountDeposit, interest, product, total_premiums_count, MaxPaid,
                applicable_tier_months
         FROM TempRDDailyClosing
-        WHERE i <= xLoop AND on_date = onDate;
+        WHERE i <= xLoop AND on_date = onDate
+        ORDER BY cr_account_id ASC;
 
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_finished = 1;
 
@@ -692,27 +694,32 @@ BEGIN
                 END IF;
             END IF;
 
+            -- FIX: complete (total_premiums_count = MaxPaid) -> Paid column
+            --      incomplete -> original_paid column
+            SET v_paid_col = IF(v_total_premiums_count = v_MaxPaid, 'Paid', 'original_paid');
+
             SET v_premium_sum = 0;
             SET v_inner_i = 0;
 
-            SELECT COUNT(*) INTO v_inner_count
-            FROM (
-                SELECT id
-                FROM TEMP_PREMIUMS
-                WHERE account_id = v_cr_account_id
-                  AND original_paid >= 1
-                  AND on_date = onDate
-                ORDER BY id ASC
-                LIMIT v_limit, v_limit2
-            ) AS cnt;
+            SET @cnt_sql = CONCAT(
+                'SELECT COUNT(*) INTO @v_inner_count FROM (SELECT id FROM TEMP_PREMIUMS ',
+                'WHERE account_id = ', v_cr_account_id,
+                ' AND ', v_paid_col, ' >= 1 ',
+                ' AND on_date = ''', onDate, ''' ',
+                'ORDER BY id ASC LIMIT ', v_limit, ', ', v_limit2, ') AS cnt'
+            );
+            PREPARE cnt_stmt FROM @cnt_sql;
+            EXECUTE cnt_stmt;
+            DEALLOCATE PREPARE cnt_stmt;
+            SET v_inner_count = @v_inner_count;
 
             WHILE v_inner_i < v_inner_count DO
                 SET @inner_offset = v_limit + v_inner_i;
                 SET @inner_sql = CONCAT(
-                    'SELECT original_paid, Amount INTO @v_row_paid, @v_row_amount ',
+                    'SELECT ', v_paid_col, ', Amount INTO @v_row_paid, @v_row_amount ',
                     'FROM TEMP_PREMIUMS ',
                     'WHERE account_id = ', v_cr_account_id,
-                    ' AND original_paid >= 1 ',
+                    ' AND ', v_paid_col, ' >= 1 ',
                     ' AND on_date = ''', onDate, ''' ',
                     'ORDER BY id ASC ',
                     'LIMIT ', @inner_offset, ', 1'
@@ -721,6 +728,8 @@ BEGIN
                 EXECUTE inner_stmt;
                 DEALLOCATE PREPARE inner_stmt;
 
+                -- RESTORE: row_paid_value * Amount, aur v_interest per-row add
+                -- (ye original formula hai — bug nahi tha, maine galti se hataya tha)
                 SET v_premium_sum = v_premium_sum + (@v_row_paid * @v_row_amount) + v_interest;
                 SET v_inner_i = v_inner_i + 1;
             END WHILE;
@@ -729,6 +738,7 @@ BEGIN
 
             INSERT INTO TEMP_LOG (on_date, msg) VALUES (onDate, CONCAT(
                 'Account ID: ', v_cr_account_id,
+                ' paid_col: ', v_paid_col,
                 ' tier_months: ', v_applicable_tier_months,
                 ' v_limit: ', v_limit,
                 ' v_limit2: ', v_limit2,
@@ -808,7 +818,7 @@ BEGIN
             SELECT PaidOn
             FROM TEMP_PREMIUMS
             WHERE account_id = p_account_id
-              AND original_paid >= 1
+              AND Paid >= 1
               AND on_date = onDate
               AND DATE(PaidOn) <= tier_cutoff_date
             ORDER BY id ASC
@@ -865,7 +875,7 @@ BEGIN
             SELECT PaidOn
             FROM TEMP_PREMIUMS
             WHERE account_id = p_account_id
-              AND original_paid >= 1
+              AND Paid >= 1
               AND on_date = onDate
               AND DATE(PaidOn) <= tier_cutoff_date
             ORDER BY id ASC
