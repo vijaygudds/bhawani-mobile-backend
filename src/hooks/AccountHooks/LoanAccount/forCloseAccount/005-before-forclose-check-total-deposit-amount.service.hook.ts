@@ -103,14 +103,25 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             // console.log('previousData.narration', previousData.data.narration);
             const forClose = previousData.data.forCloseAccount;
 
-            if (previousData.data.forecloseAmount > forClose.forCloseAmount) {
+            previousData.data.difference =
+                previousData.data.forecloseAmount - forClose.forCloseAmount;
+
+            if (previousData.data.difference > 20) {
                 throw new ValidationException({
                     forCloseAmount: [
-                        "Can't deposit more than ForClose Amount " +
-                            forClose.forCloseAmount,
+                        `Can't deposit more than ₹20 above ForClose Amount (${forClose.forCloseAmount}).`,
                     ],
                 });
             }
+            // throw new Error('tes');
+            // if (previousData.data.forecloseAmount > forClose.forCloseAmount) {
+            //     throw new ValidationException({
+            //         forCloseAmount: [
+            //             "Can't deposit more than ForClose Amount " +
+            //                 forClose.forCloseAmount,
+            //         ],
+            //     });
+            // }
 
             const loanAmount = Number(forClose.Amount);
             const totalMonthlyInterestAmount = Number(
