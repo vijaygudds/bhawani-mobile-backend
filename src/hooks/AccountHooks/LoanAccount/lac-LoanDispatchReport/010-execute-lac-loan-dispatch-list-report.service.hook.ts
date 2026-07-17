@@ -128,7 +128,8 @@ export class LACLoanDispatchReport extends BaseHook {
                         ),
                         transaction_stats AS (
                             SELECT 
-                                account_id,
+                               -- account_id,
+                               reference_account_id AS account_id,
                                 SUM(CASE WHEN transaction_type_id = 8 AND balance_sheet_id  IN(1,2) THEN amountCr ELSE 0 END) AS cheque_amount
                             FROM transaction_row
                             GROUP BY reference_account_id
