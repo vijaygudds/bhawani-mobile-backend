@@ -134,7 +134,7 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                 AND tr.amountCr > 0  -- ✅ Yahan add karein
                 AND a.scheme_type = 'Loan'
-                
+                AND a.is_given_for_legal_process = false
                 ${accountConditions}
             
             ORDER BY
