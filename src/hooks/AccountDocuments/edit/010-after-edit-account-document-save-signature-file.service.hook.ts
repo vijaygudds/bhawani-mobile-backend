@@ -38,12 +38,13 @@ export class AfterEditAccountDocumentUpdateFileForAccount extends BaseHook {
             /[^a-zA-Z0-9]/g,
             '',
         );
-
         console.log('sanitizedDocumentName', sanitizedDocumentName);
+        const uniqueBaseName = `${sanitizedDocumentName}_${Date.now()}`;
+        console.log('uniqueBaseName', uniqueBaseName);
         // throw new Error('previousData');
         const filePath = await this.fileService.uploadFile(
             `uploads/${previousData.data.id_field}/${previousData.data.id_value}`,
-            sanitizedDocumentName,
+            uniqueBaseName,
             previousData.files[0],
         );
 

@@ -31,9 +31,11 @@ export class SaveDocFileForAccountDocumentOnAssociate extends BaseHook {
             '',
         );
         console.log('previousData.data', previousData.data);
+        const uniqueBaseName = `${sanitizedDocumentName}_${Date.now()}`;
+        console.log('uniqueBaseName', uniqueBaseName);
         const filePath = await this.fileService.uploadFile(
             `uploads/${previousData.data.id_field}/${previousData.data.id_value}`,
-            sanitizedDocumentName,
+            uniqueBaseName,
             previousData.files[0],
         );
         console.log('filePath', filePath);
