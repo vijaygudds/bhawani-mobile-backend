@@ -124,7 +124,12 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
                 tr.created_at,
                 tr.narration AS Narration,
                 JSON_UNQUOTE(JSON_EXTRACT(a.scheme_json, '$.name')) AS Scheme,
-                (SELECT p.PaidOn FROM premiums p WHERE p.account_id = a.id AND p.PaidOn IS NOT NULL ORDER BY p.id DESC LIMIT 1) AS last_paid_on
+                (SELECT p.PaidOn FROM premiums p WHERE p.account_id = a.id AND p.PaidOn IS NOT NULL ORDER BY p.id DESC LIMIT 1) AS last_paid_on,
+                
+                CASE 
+                    WHEN a.is_given_for_legal_process = 1 THEN 'YES'
+                    ELSE 'NO'
+                    END AS inLegal
             FROM
                 transaction_row tr
             LEFT JOIN accounts a ON tr.account_id = a.id
@@ -134,7 +139,7 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                 AND tr.amountCr > 0  -- ✅ Yahan add karein
                 AND a.scheme_type = 'Loan'
-                AND a.is_given_for_legal_process = false
+               -- AND a.is_given_for_legal_process = false
                 ${accountConditions}
             
             ORDER BY
