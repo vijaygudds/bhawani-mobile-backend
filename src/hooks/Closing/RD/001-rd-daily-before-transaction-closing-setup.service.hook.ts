@@ -774,12 +774,132 @@ END;
 `;
 
         /* this function  is working on number of paid premium interest calculation */
+        //         const getApplicableRateFunctionSql: string = `
+        //         DROP FUNCTION IF EXISTS GetRDApplicableRate;
+        //         DROP FUNCTION IF EXISTS GetRDApplicableTierMonths;
+
+        //         CREATE FUNCTION GetRDApplicableRate(
+        //     pre_mature_interests_str VARCHAR(500),
+        //     p_account_id INT,
+        //     p_created_at DATETIME,
+        //     onDate VARCHAR(20)
+        // ) RETURNS DECIMAL(10,2)
+        // READS SQL DATA
+        // BEGIN
+        //     DECLARE result DECIMAL(10,2) DEFAULT 0;
+        //     DECLARE i INT DEFAULT 1;
+        //     DECLARE tier_str VARCHAR(50);
+        //     DECLARE tier_months INT;
+        //     DECLARE tier_rate DECIMAL(10,2);
+        //     DECLARE total_tiers INT;
+        //     DECLARE tier_cutoff_date DATE;
+        //     DECLARE premiums_within_cutoff INT;
+
+        //     IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
+        //         RETURN 0;
+        //     END IF;
+
+        //     SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
+        //                         - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
+
+        //     WHILE i <= total_tiers DO
+        //         SET tier_str = TRIM(
+        //             SUBSTRING_INDEX(SUBSTRING_INDEX(pre_mature_interests_str, ',', i), ',', -1)
+        //         );
+        //         SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
+        //         SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
+
+        //         SET tier_cutoff_date = DATE_ADD(DATE(p_created_at), INTERVAL tier_months MONTH);
+        //         SET premiums_within_cutoff = 0;
+
+        //         SELECT COUNT(*) INTO premiums_within_cutoff
+        //         FROM (
+        //             SELECT PaidOn
+        //             FROM TEMP_PREMIUMS
+        //             WHERE account_id = p_account_id
+        //               AND Paid >= 1
+        //               AND on_date = onDate
+        //               AND DATE(PaidOn) <= tier_cutoff_date
+        //             ORDER BY id ASC
+        //             LIMIT tier_months
+        //         ) AS sub;
+
+        //         IF premiums_within_cutoff >= tier_months THEN
+        //             SET result = tier_rate;
+        //         END IF;
+
+        //         SET i = i + 1;
+        //     END WHILE;
+
+        //     RETURN result;
+        // END;
+
+        // CREATE FUNCTION GetRDApplicableTierMonths(
+        //     pre_mature_interests_str VARCHAR(500),
+        //     p_account_id INT,
+        //     p_created_at DATETIME,
+        //     onDate VARCHAR(20)
+        // ) RETURNS INT
+        // READS SQL DATA
+        // BEGIN
+        //     DECLARE result_months INT DEFAULT 0;
+        //     DECLARE i INT DEFAULT 1;
+        //     DECLARE tier_str VARCHAR(50);
+        //     DECLARE tier_months INT;
+        //     DECLARE tier_rate DECIMAL(10,2);
+        //     DECLARE total_tiers INT;
+        //     DECLARE tier_cutoff_date DATE;
+        //     DECLARE premiums_within_cutoff INT;
+
+        //     IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
+        //         RETURN 0;
+        //     END IF;
+
+        //     SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
+        //                         - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
+
+        //     WHILE i <= total_tiers DO
+        //         SET tier_str = TRIM(
+        //             SUBSTRING_INDEX(SUBSTRING_INDEX(pre_mature_interests_str, ',', i), ',', -1)
+        //         );
+        //         SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
+        //         SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
+
+        //         SET tier_cutoff_date = DATE_ADD(DATE(p_created_at), INTERVAL tier_months MONTH);
+
+        //         SET premiums_within_cutoff = 0;  -- ← reset
+
+        //         SELECT COUNT(*) INTO premiums_within_cutoff
+        //         FROM (
+        //             SELECT PaidOn
+        //             FROM TEMP_PREMIUMS
+        //             WHERE account_id = p_account_id
+        //               AND Paid >= 1
+        //               AND on_date = onDate
+        //               AND DATE(PaidOn) <= tier_cutoff_date
+        //             ORDER BY id ASC
+        //             LIMIT tier_months
+        //         ) AS sub;
+
+        //         IF premiums_within_cutoff >= tier_months THEN
+        //             SET result_months = tier_months;
+        //         END IF;
+
+        //         SET i = i + 1;
+        //     END WHILE;
+
+        //     RETURN result_months;
+        // END;
+        //         `;
         const getApplicableRateFunctionSql: string = `
-        DROP FUNCTION IF EXISTS GetRDApplicableRate;
-        DROP FUNCTION IF EXISTS GetRDApplicableTierMonths;
+DROP FUNCTION IF EXISTS GetRDApplicableRate;
+DROP FUNCTION IF EXISTS GetRDApplicableTierMonths;
 
+-- PaidOn date check mat karo
+-- Sirf COUNT(Paid >= 1) check karo
+-- Aur months_completed check karo
 
-        CREATE FUNCTION GetRDApplicableRate(
+CREATE FUNCTION GetRDApplicableRate(
     pre_mature_interests_str VARCHAR(500),
     p_account_id INT,
     p_created_at DATETIME,
@@ -793,12 +913,22 @@ BEGIN
     DECLARE tier_months INT;
     DECLARE tier_rate DECIMAL(10,2);
     DECLARE total_tiers INT;
-    DECLARE tier_cutoff_date DATE;
-    DECLARE premiums_within_cutoff INT;
+    DECLARE paid_count INT;
+    DECLARE months_completed INT;
 
     IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
         RETURN 0;
     END IF;
+
+    -- Total paid premiums count (date check nahi)
+    SELECT COUNT(*) INTO paid_count
+    FROM premiums
+    WHERE account_id = p_account_id
+      AND Paid >= 1
+      AND PaidOn IS NOT NULL;
+
+    -- Months completed till onDate
+    SET months_completed = TIMESTAMPDIFF(MONTH, DATE(p_created_at), DATE(onDate));
 
     SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
                         - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
@@ -810,22 +940,8 @@ BEGIN
         SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
         SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
 
-        SET tier_cutoff_date = DATE_ADD(DATE(p_created_at), INTERVAL tier_months MONTH);
-        SET premiums_within_cutoff = 0;
-
-        SELECT COUNT(*) INTO premiums_within_cutoff
-        FROM (
-            SELECT PaidOn
-            FROM TEMP_PREMIUMS
-            WHERE account_id = p_account_id
-              AND Paid >= 1
-              AND on_date = onDate
-              AND DATE(PaidOn) <= tier_cutoff_date
-            ORDER BY id ASC
-            LIMIT tier_months
-        ) AS sub;
-
-        IF premiums_within_cutoff >= tier_months THEN
+        -- TypeScript jaisa: paid_count >= tier_months AND months_completed >= tier_months
+        IF paid_count >= tier_months AND months_completed >= tier_months THEN
             SET result = tier_rate;
         END IF;
 
@@ -849,12 +965,22 @@ BEGIN
     DECLARE tier_months INT;
     DECLARE tier_rate DECIMAL(10,2);
     DECLARE total_tiers INT;
-    DECLARE tier_cutoff_date DATE;
-    DECLARE premiums_within_cutoff INT;
+    DECLARE paid_count INT;
+    DECLARE months_completed INT;
 
     IF pre_mature_interests_str IS NULL OR pre_mature_interests_str = '' THEN
         RETURN 0;
     END IF;
+
+    -- Total paid premiums count
+    SELECT COUNT(*) INTO paid_count
+    FROM premiums
+    WHERE account_id = p_account_id
+      AND Paid >= 1
+      AND PaidOn IS NOT NULL;
+
+    -- Months completed till onDate
+    SET months_completed = TIMESTAMPDIFF(MONTH, DATE(p_created_at), DATE(onDate));
 
     SET total_tiers = 1 + LENGTH(pre_mature_interests_str)
                         - LENGTH(REPLACE(pre_mature_interests_str, ',', ''));
@@ -866,23 +992,7 @@ BEGIN
         SET tier_months = CAST(SUBSTRING_INDEX(tier_str, ':', 1) AS UNSIGNED);
         SET tier_rate   = CAST(SUBSTRING_INDEX(tier_str, ':', -1) AS DECIMAL(10,2));
 
-        SET tier_cutoff_date = DATE_ADD(DATE(p_created_at), INTERVAL tier_months MONTH);
-
-        SET premiums_within_cutoff = 0;  -- ← reset
-
-        SELECT COUNT(*) INTO premiums_within_cutoff
-        FROM (
-            SELECT PaidOn
-            FROM TEMP_PREMIUMS
-            WHERE account_id = p_account_id
-              AND Paid >= 1
-              AND on_date = onDate
-              AND DATE(PaidOn) <= tier_cutoff_date
-            ORDER BY id ASC
-            LIMIT tier_months
-        ) AS sub;
-
-        IF premiums_within_cutoff >= tier_months THEN
+        IF paid_count >= tier_months AND months_completed >= tier_months THEN
             SET result_months = tier_months;
         END IF;
 
@@ -891,7 +1001,7 @@ BEGIN
 
     RETURN result_months;
 END;
-        `;
+`;
 
         //         const getApplicableRateFunctionSql: string = `
         //         DROP FUNCTION IF EXISTS GetRDApplicableRate;
