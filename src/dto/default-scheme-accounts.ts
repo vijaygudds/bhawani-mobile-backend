@@ -215,5 +215,11 @@ export const defaultSchemeAccounts = {
             Group: 'Time Over Interest On {{Loan}}',
             PAndLGroup: 'Time Over Interest On Loan',
         },
+        {
+            under_scheme: 'Provision',
+            intermediate_text: INTEREST_PROVISION_ON,
+            Group: 'Interest Provision On Loan',
+            PAndLGroup: 'Interest Payable On Loan',
+        },
     ],
 };

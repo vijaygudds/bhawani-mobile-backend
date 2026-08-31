@@ -158,12 +158,19 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 },
                 transaction,
             });
+            const memoPenalty = previousData.data.memorandumPenalty;
             console.log('penaltyAmountCr', penaltyAmountCr);
             console.log('penaltyAmountDr', penaltyAmountDr);
-            const remainingPenaltyAmount = penaltyAmountDr - penaltyAmountCr;
+            const remainingPenaltyAmount =
+                memoPenalty + penaltyAmountDr - penaltyAmountCr;
             const depositPenalty = previousData.data.penalty;
             console.log('previousData.data.penalty', previousData.data.penalty);
+            console.log(
+                'memorandumPenalty',
+                previousData.data.memorandumPenalty,
+            );
             console.log('remainingPenaltyAmount', remainingPenaltyAmount);
+            // throw new Error('checked');
             if (
                 previousData.data.penalty > 0 &&
                 depositPenalty > remainingPenaltyAmount

@@ -1,4 +1,5 @@
 import {
+    IsBoolean,
     IsNotEmpty,
     IsNumber,
     IsString,
@@ -53,6 +54,10 @@ export class MemorandumTransactionRowDataDTO {
 
     @IsString()
     narration: string;
+
+    @IsBoolean()
+    memoPenalty: boolean;
+    defaultValue: 0;
 
     memorandumTypes: memorandumTypes[];
     @ValidateNested({ each: true })

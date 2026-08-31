@@ -45,13 +45,14 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
     > {
         await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
-        if (previousData.data.gstEntry > 0) {
-            // console.log('previousData-GSTdeposit => ', previousData.data);
+        // if (previousData.data.gstEntry > 0) {
+        if (previousData.data.gstEntry > 0 && !previousData.data.memoPenalty) {
+            console.log('previousData-GSTdeposit => ', previousData.data);
             console.log(
                 'gst first transaction_uuid',
                 previousData.data.transaction_uuid,
             );
-            // throw new Error('lvsdkjflk');
+            // throw new Error('memo penalty nhi hai ');
             if (!previousData.user.branch_id) {
                 previousData.user.branch_id =
                     previousData.data.debit_account.branch_id;
@@ -480,6 +481,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 throw new Error('CR AND DR Amount Must Be Same ');
             }
         }
+        console.log('Memo penalty code end');
         return previousData;
     }
 }

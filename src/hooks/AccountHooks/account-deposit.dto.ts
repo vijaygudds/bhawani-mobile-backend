@@ -81,6 +81,9 @@ export class AccountDepositDataDTO {
     @IsString()
     @IsOptional()
     transaction_type: string;
+    @IsString()
+    @IsOptional()
+    memorandum_type: string;
     @IsNumber()
     @IsOptional()
     id: number;
@@ -89,9 +92,17 @@ export class AccountDepositDataDTO {
     @IsOptional()
     gstEntry: number;
 
+    @IsBoolean()
+    @IsOptional()
+    memoPenalty: boolean;
+    defaultValue: false;
+
     @IsNumber()
     @IsOptional()
     penalty: number;
+    @IsNumber()
+    @IsOptional()
+    memorandumPenalty: number;
     @IsString()
     @IsOptional()
     receipt_date: string;

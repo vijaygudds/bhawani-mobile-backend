@@ -43,7 +43,9 @@ export class CreateDefaultSupplierAccountOnSupplierCreate extends BaseHook {
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
         console.log('previous Transaction Data => ', previousData);
-        // throw new Error('Charges Apply');
+        if (previousData.data.memoPenalty) return previousData;
+
+        // throw new Error('nhi hai ');
         const newOldRelatedTrantype = {
             godowncharge_debited: 'godowncharge_debited',
             legal_notice_sent_for_bike_auction:

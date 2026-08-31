@@ -152,6 +152,8 @@ import EmployeeLeaveBalance from './models/EmployeeLeaveBalance';
 import EmployeeLeaveEntry from './models/EmployeeLeaveEntry';
 import EmployeeLeaveRequest from './models/EmployeeLeaveRequest';
 import EmployeeSalaryInput from './models/EmployeeSalaryInput';
+import { TempMemorandumTransaction } from './models/Temp/TempMemorandumTransaction';
+import { TempMemorandumTransactionRow } from './models/Temp/TempMemorandumTransactionRow';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -288,6 +290,8 @@ export const sequelizeModelArray = [
     EmployeeLeaveEntry,
     EmployeeLeaveRequest,
     EmployeeSalaryInput,
+    TempMemorandumTransaction,
+    TempMemorandumTransactionRow,
 ];
 
 @Module({

@@ -33,7 +33,11 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         console.log('file 2');
-        if (!previousData.data.gstEntry && previousData.data.Amount) {
+        if (
+            !previousData.data.gstEntry &&
+            previousData.data.Amount &&
+            !previousData.data.memoPenalty
+        ) {
             console.log('file 2 In');
             // console.log('previousData-deposit => ', previousData.data);
             // console.log('previousData-user => ', previousData.user);

@@ -85,6 +85,11 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                     model: MemorandumTransaction,
                     as: 'memorandumTransaction',
                     attributes: ['memorandum_type'],
+                    where: {
+                        memorandum_type: {
+                            [Op.ne]: 'PenaltyAccountAmountDeposit',
+                        },
+                    },
                 },
             ],
             where: {
@@ -165,7 +170,22 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
         });
         console.log(gstType);
         const configArray = gstType?.[0]?.dataValues?.config_value ?? [];
-        // console.log('configArray:', configArray);
+        console.log(configArray);
+        // throw new Error('gst type');
+        console.log('configArray:', configArray);
+        // adjustedRows banne ke baad, loop se pehle sort karo
+        // Penalty wale rows ko priority do — baki sab apne original (chronological) order me rahenge
+        // adjustedRows.sort((a, b) => {
+        //     const aIsPenalty =
+        //         a.memorandum_type === 'PenaltyAccountAmountDeposit';
+        //     const bIsPenalty =
+        //         b.memorandum_type === 'PenaltyAccountAmountDeposit';
+        //     if (aIsPenalty && !bIsPenalty) return -1;
+        //     if (!aIsPenalty && bIsPenalty) return 1;
+        //     return 0; // JS ka sort stable hai (V8/Node me), so relative order preserve hoga
+        // });
+        console.log('adjustedRows', adjustedRows);
+        // throw new Error('adjustedRows');
         for (const adj of adjustedRows) {
             console.log('adj', adj);
 
@@ -201,6 +221,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                 transaction_type: matchedConfig.label,
                 Amount: adj.adjustedAmount,
                 gstEntry: true,
+                memoPenalty: false,
                 // file: undefined,
             };
             // console.log('data', data);

@@ -238,20 +238,33 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             SELECT 
                                 account_id,
                                 MAX(CASE WHEN transaction_type_id IN (${AllTransactionTypesReceivedAmount}) THEN created_at ELSE NULL END) AS last_transaction_date,
-                                SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
-                                SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
+                               -- SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
+                               -- SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
+                               SUM(CASE WHEN transaction_type_id = 31 AND created_at <= '2026-08-31 23:59:59' THEN amountDr ELSE 0 END) AS due_penalty,
+                                SUM(CASE WHEN transaction_type_id = 52 AND created_at <= '2026-08-31 23:59:59' THEN amountCr ELSE 0 END) AS received_penalty,    
                                 SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
                                 SUM(CASE WHEN transaction_type_id NOT IN (${otherReceived}) THEN amountCr ELSE 0 END) AS ort
                             FROM transaction_row
                             GROUP BY account_id
                         ),
+                        -- memorandum_stats AS (
+                        --     SELECT 
+                        --         account_id,
+                        --         COALESCE(SUM(amountDr), 0) AS gst_amount_dr,
+                        --         COALESCE(SUM(amountCr), 0) AS gst_amount_cr
+                        --     FROM memorandum_transactionsrow
+                        --     GROUP BY account_id
+                        -- ),
                         memorandum_stats AS (
                             SELECT 
-                                account_id,
-                                COALESCE(SUM(amountDr), 0) AS gst_amount_dr,
-                                COALESCE(SUM(amountCr), 0) AS gst_amount_cr
-                            FROM memorandum_transactionsrow
-                            GROUP BY account_id
+                                mtr.account_id,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountDr ELSE 0 END), 0) AS gst_amount_dr,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountCr ELSE 0 END), 0) AS gst_amount_cr,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountDr ELSE 0 END), 0) AS memo_penalty_dr,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountCr ELSE 0 END), 0) AS memo_penalty_cr
+                            FROM memorandum_transactionsrow mtr
+                            JOIN memorandum_transactions mt ON mtr.memorandum_transaction_id = mt.id
+                            GROUP BY mtr.account_id
                         ),
                         guarantor_info AS (
                             SELECT 
@@ -326,6 +339,9 @@ export class LACLoanEmiDueListReport extends BaseHook {
                             COALESCE(ts.due_penalty, 0) AS due_penalty,
                             COALESCE(ts.received_penalty, 0) AS received_penalty,
                             COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0) AS remaining_penalty,
+                            COALESCE(ms.memo_penalty_dr, 0) AS memo_penalty_dr,
+                            COALESCE(ms.memo_penalty_cr, 0) AS memo_penalty_cr,
+                            COALESCE(ms.memo_penalty_dr, 0) - COALESCE(ms.memo_penalty_cr, 0) AS memo_remaining_penalty,
                             COALESCE(ts.other_charges, 0) AS other_charges,
                             COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)) AS other_received,
                             ROUND(COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))),2) AS remaining_other_amount,
@@ -336,7 +352,7 @@ export class LACLoanEmiDueListReport extends BaseHook {
                                 (COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) + 
                                 (COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) + 
                                 (COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)))) + 
-                                (COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0))
+                                (COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0)) + (COALESCE(ms.memo_penalty_dr, 0) - COALESCE(ms.memo_penalty_cr, 0))
                             , 2) AS total
                             ${documentFields}
                         FROM 

@@ -259,12 +259,18 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                                 GROUP BY account_id
                             ),
                             
+                            
                             memorandum_stats AS (
                                 SELECT 
                                     account_id,
-                                    COALESCE(SUM(amountDr), 0) AS gst_amount_dr,
-                                    COALESCE(SUM(amountCr), 0) AS gst_amount_cr
-                                FROM memorandum_transactionsrow
+                                    COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountDr ELSE 0 END), 0) AS gst_amount_dr,
+                                    COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountCr ELSE 0 END), 0) AS gst_amount_cr,
+                                    COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountDr ELSE 0 END), 0) AS memo_penalty_dr,
+                                    COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountCr ELSE 0 END), 0) AS memo_penalty_cr
+                                    -- COALESCE(SUM(amountDr), 0) AS gst_amount_dr,
+                                    -- COALESCE(SUM(amountCr), 0) AS gst_amount_cr
+                                FROM memorandum_transactionsrow mtr
+                                JOIN memorandum_transactions mt ON mtr.memorandum_transaction_id = mt.id
                                 GROUP BY account_id
                             ),
                             guarantor_info AS (
@@ -296,9 +302,12 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                                -- GROUP_CONCAT(a.AccountNumber SEPARATOR ', ') AS concatenated_account_numbers,
                                 COALESCE(SUM(ps.emi_amount), 0) AS sum_emi_amount,
                                 SUM(COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) AS sum_Emi_due_amount,
-                                SUM(COALESCE(ts.due_penalty, 0)) AS sum_due_penalty,
-                                SUM(COALESCE(ts.received_penalty, 0)) AS sum_received_penalty,
-                                SUM(COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) AS sum_remaining_penalty,
+                               -- SUM(COALESCE(ts.due_penalty, 0)) AS sum_due_penalty,
+                               -- SUM(COALESCE(ts.received_penalty, 0)) AS sum_received_penalty,
+                               -- SUM(COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) AS sum_remaining_penalty,
+                                SUM(COALESCE(ts.due_penalty, 0) + COALESCE(ms.memo_penalty_dr, 0)) AS sum_due_penalty,
+                                SUM(COALESCE(ts.received_penalty, 0) + COALESCE(ms.memo_penalty_cr, 0)) AS sum_received_penalty,
+                                SUM(COALESCE(ts.due_penalty, 0) + COALESCE(ms.memo_penalty_dr, 0) - COALESCE(ts.received_penalty, 0) - COALESCE(ms.memo_penalty_cr, 0)) AS sum_remaining_penalty,
                                 SUM(COALESCE(ts.other_charges, 0)) AS sum_other_charges,
                                 -- SUM(COALESCE(ts.ort, 0)) AS other_received,
                                 -- SUM((COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0))) AS paid_emi,
@@ -313,11 +322,19 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
                                 SUM(
                                     ROUND(
                                         (COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) + 
-                                        (COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) + 
+                                        (COALESCE(ts.due_penalty, 0) + COALESCE(ms.memo_penalty_dr, 0) - COALESCE(ts.received_penalty, 0) - COALESCE(ms.memo_penalty_cr, 0)) + 
                                         (COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)))) + 
                                         (COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0))
                                     , 2)
                                 ) AS total
+                                -- SUM(
+                                --     ROUND(
+                                --         (COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0)) + 
+                                --         (COALESCE(ts.due_penalty, 0) - COALESCE(ts.received_penalty, 0)) + 
+                                --         (COALESCE(ts.other_charges, 0) - (COALESCE(ts.ort, 0) - (COALESCE(ps.paid_premium_count, 0) * COALESCE(ps.emi_amount, 0)))) + 
+                                --         (COALESCE(ms.gst_amount_dr, 0) - COALESCE(ms.gst_amount_cr, 0))
+                                --     , 2)
+                                -- ) AS total
                             FROM 
                                 accounts AS a
                             LEFT JOIN

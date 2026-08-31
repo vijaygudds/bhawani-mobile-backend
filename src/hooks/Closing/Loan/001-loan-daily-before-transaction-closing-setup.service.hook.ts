@@ -6,6 +6,7 @@ import { Sequelize } from 'sequelize-typescript';
 import { HookNames } from '../../../dto/Hooks';
 import Closing from '../../../models/Closing';
 import { createTransactionProcedure } from '../../../helper/procedure-creator';
+import { createMemorandumTransactionProcedure } from 'src/helper/memorandum-procedure-creator';
 
 @Hook(HookNames.BEFORE_TRANSACTION_BRANCH_CLOSING)
 @Injectable()
@@ -51,6 +52,9 @@ export class FDMonthlyCLosingSetup extends BaseHook {
                 DueDate DATE,
                 Amount DECIMAL(10, 2),
                 Paid BOOLEAN,
+                due_emi INT,
+                overdue_emi INT,
+                overdue_emi_amount INT,
                 panelty DECIMAL(10, 2),
                 panelty_grace INT,
                 dealer_panelty_per_day DECIMAL(10, 2),
@@ -261,8 +265,8 @@ BEGIN
     CLOSE cur;
 END`;
 
-        const createdProcedure: string = createTransactionProcedure(
-            'ProcessLoanAccountsPanelty',
+        const createdProcedure: string = createMemorandumTransactionProcedure(
+            'ProcessLoanAccountsMemoPanelty',
             {
                 readFromTable: 'TempLoanPremiumUpdate',
                 additionalConditions: 'new_panelty_charged > 0',
@@ -276,16 +280,16 @@ END`;
                                         tableField: 'pnt_account_id',
                                         type: 'INT',
                                     },
-                                    {
-                                        transactionRowField:
-                                            'transaction_type_id',
-                                        tableField: 'pnt_transaction_type_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'staff_id',
-                                        value: previousData.user.id,
-                                    },
+                                    // {
+                                    //     transactionRowField:
+                                    //         'transaction_type_id',
+                                    //     tableField: 'pnt_transaction_type_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'staff_id',
+                                    //     value: previousData.user.id,
+                                    // },
                                     {
                                         transactionRowField: 'amountCr',
                                         tableField: 'new_panelty_charged',
@@ -296,51 +300,51 @@ END`;
                                         tableField: 'on_date',
                                         type: 'VARCHAR(20)',
                                     },
-                                    {
-                                        transactionRowField: 'updated_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'branch_id',
-                                        tableField: 'branch_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'Narration',
-                                        // value: `"Penal Interest Received On Loan Account From : on_date"`,
-                                        tableField: 'pnt_narration',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'reference_account_id',
-                                        tableField: 'pnt_account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'accounts_in_side',
-                                        value: 1,
-                                    },
-                                    {
-                                        transactionRowField: 'side',
-                                        value: "'CR'",
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_id',
-                                        tableField: 'pnt_scheme_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'balance_sheet_id',
-                                        tableField: 'pnt_balance_sheet_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_name',
-                                        tableField: 'pnt_scheme_name',
-                                        type: 'VARCHAR(255)',
-                                    },
+                                    // {
+                                    //     transactionRowField: 'updated_at',
+                                    //     tableField: 'on_date',
+                                    //     type: 'VARCHAR(20)',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'branch_id',
+                                    //     tableField: 'branch_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'Narration',
+                                    //     // value: `"Penal Interest Received On Loan Account From : on_date"`,
+                                    //     tableField: 'pnt_narration',
+                                    //     type: 'VARCHAR(255)',
+                                    // },
+                                    // {
+                                    //     transactionRowField:
+                                    //         'reference_account_id',
+                                    //     tableField: 'pnt_account_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'accounts_in_side',
+                                    //     value: 1,
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'side',
+                                    //     value: "'CR'",
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'scheme_id',
+                                    //     tableField: 'pnt_scheme_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'balance_sheet_id',
+                                    //     tableField: 'pnt_balance_sheet_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'scheme_name',
+                                    //     tableField: 'pnt_scheme_name',
+                                    //     type: 'VARCHAR(255)',
+                                    // },
                                 ],
                             },
                         ],
@@ -355,16 +359,16 @@ END`;
                                         tableField: 'account_id',
                                         type: 'INT',
                                     },
-                                    {
-                                        transactionRowField:
-                                            'transaction_type_id',
-                                        tableField: 'pnt_transaction_type_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'staff_id',
-                                        value: previousData.user.id,
-                                    },
+                                    // {
+                                    //     transactionRowField:
+                                    //         'transaction_type_id',
+                                    //     tableField: 'pnt_transaction_type_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'staff_id',
+                                    //     value: previousData.user.id,
+                                    // },
                                     {
                                         transactionRowField: 'amountDr',
                                         tableField: 'new_panelty_charged',
@@ -375,46 +379,46 @@ END`;
                                         tableField: 'on_date',
                                         type: 'VARCHAR(20)',
                                     },
-                                    {
-                                        transactionRowField: 'updated_at',
-                                        tableField: 'on_date',
-                                        type: 'VARCHAR(20)',
-                                    },
-                                    {
-                                        transactionRowField: 'branch_id',
-                                        tableField: 'branch_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'Narration',
-                                        // value: `"Penal Interest Received On Loan Account From : on_date"`,
-                                        tableField: 'pnt_narration',
-                                        type: 'VARCHAR(255)',
-                                    },
-                                    {
-                                        transactionRowField:
-                                            'reference_account_id',
-                                        tableField: 'account_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'accounts_in_side',
-                                        value: 1,
-                                    },
-                                    {
-                                        transactionRowField: 'side',
-                                        value: "'DR'",
-                                    },
-                                    {
-                                        transactionRowField: 'scheme_id',
-                                        tableField: 'scheme_id',
-                                        type: 'INT',
-                                    },
-                                    {
-                                        transactionRowField: 'balance_sheet_id',
-                                        tableField: 'balance_sheet_id',
-                                        type: 'INT',
-                                    },
+                                    // {
+                                    //     transactionRowField: 'updated_at',
+                                    //     tableField: 'on_date',
+                                    //     type: 'VARCHAR(20)',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'branch_id',
+                                    //     tableField: 'branch_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'Narration',
+                                    //     // value: `"Penal Interest Received On Loan Account From : on_date"`,
+                                    //     tableField: 'pnt_narration',
+                                    //     type: 'VARCHAR(255)',
+                                    // },
+                                    // {
+                                    //     transactionRowField:
+                                    //         'reference_account_id',
+                                    //     tableField: 'account_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'accounts_in_side',
+                                    //     value: 1,
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'side',
+                                    //     value: "'DR'",
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'scheme_id',
+                                    //     tableField: 'scheme_id',
+                                    //     type: 'INT',
+                                    // },
+                                    // {
+                                    //     transactionRowField: 'balance_sheet_id',
+                                    //     tableField: 'balance_sheet_id',
+                                    //     type: 'INT',
+                                    // },
                                 ],
                             },
                         ],
@@ -423,25 +427,30 @@ END`;
                     singleTransaction: false,
                     fieldMapping: [
                         {
-                            transactionField: 'transaction_type_id',
-                            tableField: 'pnt_transaction_type_id',
-                            type: 'INT',
+                            transactionField: 'memorandum_type',
+                            value: '"PenaltyAccountAmountDeposit"',
+                            type: 'VARCHAR(255)',
+                        },
+                        {
+                            transactionField: 'name',
+                            value: 0,
                         },
                         {
                             transactionField: 'staff_id',
                             value: previousData.user.id,
                         },
-                        {
-                            transactionField: 'reference_id',
-                            tableField: 'account_id',
-                            type: 'INT',
-                        },
+                        // {
+                        //     transactionField: 'reference_id',
+                        //     tableField: 'account_id',
+                        //     type: 'INT',
+                        // },
                         {
                             transactionField: 'branch_id',
                             tableField: 'branch_id',
+                            type: 'INT',
                         },
                         {
-                            transactionField: 'Narration',
+                            transactionField: 'narration',
                             // value: `"Penal Interest Received On Loan Account From : on_date"`,
                             tableField: 'pnt_narration',
                             type: 'VARCHAR(255)',
@@ -451,11 +460,11 @@ END`;
                             tableField: 'on_date',
                             type: 'VARCHAR(20)',
                         },
-                        {
-                            transactionField: 'updated_at',
-                            tableField: 'on_date',
-                            type: 'VARCHAR(20)',
-                        },
+                        // {
+                        //     transactionField: 'updated_at',
+                        //     tableField: 'on_date',
+                        //     type: 'VARCHAR(20)',
+                        // },
                     ],
                 },
             },
@@ -661,7 +670,7 @@ END`;
                 },
             },
         );
-
+        console.log('vijay', createdProcedure);
         await this.sequelize.query(createTableSql);
         await this.sequelize.query(createdRecursiveCalcProcedure);
         await this.sequelize.query(createdProcedure);

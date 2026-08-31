@@ -154,6 +154,27 @@ export const AccountActions: ActionListDTO = {
             id: 0, // not visible in any row
         },
     },
+    combinedStatement: {
+        name: 'combinedStatement',
+        label: 'Combined Statement',
+        icon: 'add',
+        hideInAcl: true,
+        description: 'Account combined Statement',
+        mode: 'SingleRecord',
+        loadBy: 'id',
+        ui: {
+            mode: 'form',
+            title: 'Account combined Statement',
+            message: 'Account combined Statement ?',
+            cancelLabel: 'Cancel',
+            okLabel: 'combined Statement',
+        },
+        abstract: true,
+        returnModel: false,
+        condition: {
+            id: 0, // not visible in any row
+        },
+    },
     dealerstatement: {
         name: 'dealerstatement',
         label: 'Dealer Statement',

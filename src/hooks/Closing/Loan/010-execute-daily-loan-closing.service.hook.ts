@@ -80,6 +80,9 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                 premiums.DueDate AS DueDate,
                 premiums.Amount AS Amount,
                 premiums.Paid AS Paid,
+                0 AS due_emi,
+                0 AS overdue_emi,
+                0 AS overdue_emi_amount,
                 CASE
                     -- if we have a penalty in the account, we will use that otherwise scheme penalty
                     WHEN NULLIF(accounts.extra_info->>'$.penalty', 'null') IS NOT NULL THEN CAST(NULLIF(accounts.extra_info->>'$.penalty', 'null') AS DECIMAL(10, 2))
@@ -263,16 +266,81 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
             WHERE tl.on_date = '${onDate}'
             ;
            
+
+                         -- due_emi / overdue_emi calculate karo, grace period wahi CASE reuse karke jo already WHERE me use ho raha hai
+UPDATE TempLoanPremiumUpdate tp
+INNER JOIN (
+    SELECT
+        p.account_id,
+        SUM(CASE WHEN p.Paid = FALSE THEN 1 ELSE 0 END) AS due_emi,
+        SUM(CASE
+                WHEN p.Paid = FALSE
+                 AND DATE_ADD(
+                        p.DueDate,
+                        INTERVAL
+                            CASE
+                                WHEN COALESCE(acc.extra_info->>'$.penalty', 'null') NOT IN ('null', '')
+                                     AND CAST(acc.extra_info->>'$.penalty' AS DECIMAL(10,2)) > 0
+                                THEN IFNULL(CAST(acc.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+                                WHEN COALESCE(acc.scheme_json->>'$.panelty', 'null') NOT IN ('null', '')
+                                     AND CAST(acc.scheme_json->>'$.panelty' AS DECIMAL(10,2)) > 0
+                                THEN IFNULL(CAST(acc.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+                                ELSE 1
+                            END DAY
+                    ) <= @on_date
+                THEN 1 ELSE 0
+            END) AS overdue_emi
+    FROM premiums p
+    JOIN accounts acc ON p.account_id = acc.id
+    WHERE acc.branch_id = @branch_id
+      AND acc.scheme_type = 'Loan'
+      AND acc.ActiveStatus = TRUE
+    GROUP BY p.account_id
+) agg ON tp.account_id = agg.account_id
+SET
+    tp.due_emi = agg.due_emi,
+    tp.overdue_emi = agg.overdue_emi
+WHERE tp.on_date = '${onDate}';
+
+-- overdue_emi_amount, loan ka Amount + Interest accounts se join karke
+UPDATE TempLoanPremiumUpdate tp
+INNER JOIN accounts acc ON tp.account_id = acc.id
+-- SET tp.overdue_emi_amount =
+--     CASE
+--         WHEN tp.overdue_emi >= 1
+--         THEN ROUND(
+--             tp.Amount * tp.overdue_emi * 18 / 1200
+--         , 2)
+--         ELSE 0
+--     END
+SET tp.overdue_emi_amount =
+    CASE
+        WHEN tp.overdue_emi >= 1
+             -- penalty applicable hai tabhi amount calculate karo, warna 0
+             AND (COALESCE(tp.panelty, 0) > 0 OR COALESCE(tp.dealer_panelty_per_day, 0) > 0)
+        THEN ROUND(
+            tp.Amount * tp.overdue_emi * 18 / 1200
+        , 2)
+        ELSE 0
+    END
+WHERE tp.on_date = '${onDate}';
+
+
            -- todo UPDATE penalties form above table here
 
            UPDATE TempLoanPremiumUpdate
-            SET pnt_narration = CONCAT('Penal Interest Received On Loan Account For ', ' ', MONTHNAME(DueDate))
+            SET pnt_narration = CONCAT('Penal Interest Received On Loan Account', ' ', AccountNumber,' ', 'For ', ' ', MONTHNAME(DueDate))
             WHERE on_date = '${onDate}';
            
             UPDATE TempLoanAccountsInterestPanelties
             SET int_narration = CONCAT('Interest posting in Loan Account  ', ' ', ln_AccountNumber)
             WHERE on_date = '${onDate}';
-           
+        
+    -- jo bhi zyada hai (new_panelty_charged ya overdue_emi_amount), wahi final panelty ban jayega
+UPDATE TempLoanPremiumUpdate
+SET new_panelty_charged = GREATEST(new_panelty_charged, overdue_emi_amount)
+WHERE on_date = '${onDate}';        
+
         `;
 
         const premiumUpdateSql = `
@@ -291,7 +359,7 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
         // if (!previousData.modelInstance.dry_run) {
         await this.sequelize.query(premiumUpdateSql, { transaction });
         await this.sequelize.query(
-            `CALL ProcessLoanAccountsPanelty('${onDate}')`,
+            `CALL ProcessLoanAccountsMemoPanelty('${onDate}')`,
             { transaction },
         );
         await this.sequelize.query(

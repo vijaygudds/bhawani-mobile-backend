@@ -132,6 +132,10 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             const totalEmiCount = Number(forClose.totalEmiCount);
             const crBalance = Number(forClose.actualEmiAmountCredit);
             const penaltyAmount = Number(forClose.remainingPenalty);
+            // const memorandumPenalty = Number(forClose.memorandumPenalty);
+            const memorandumPenalty = Number(
+                forClose.memorandumPenaltyRemaining,
+            );
             const remainingOtherAmount = Number(
                 forClose.remaining_other_amount,
             );
@@ -210,6 +214,10 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             // ---------------- PENALTY ADJUSTMENT ----------------
 
             previousData.data.penalty = 0;
+            // previousData.data.memorandumPenaltyReceived =
+            //     memorandumPenaltyReceived;
+            // previousData.data.memorandumPenalty = memorandumPenaltyRemaining;
+            // throw new Error('tset');
 
             if (balance > 0 && penaltyAmount > 0) {
                 if (balance >= penaltyAmount) {
@@ -224,6 +232,26 @@ export class CheckTotalDepositAmountForLoanForCloseAccount extends BaseHook {
             console.log('penaltyAmount:', penaltyAmount);
             console.log('Penalty Applied:', previousData.data.penalty);
             console.log('Balance After Penalty:', balance);
+            previousData.data.balance = balance;
+
+            previousData.data.memorandumPenalty = 0;
+
+            if (balance > 0 && memorandumPenalty > 0) {
+                if (balance >= memorandumPenalty) {
+                    previousData.data.memorandumPenalty = memorandumPenalty;
+                    balance = balance - memorandumPenalty;
+                } else {
+                    previousData.data.memorandumPenalty = balance;
+                    balance = 0;
+                }
+            }
+
+            console.log('memorandumPenalty:', memorandumPenalty);
+            console.log(
+                'memorandumPenalty Applied:',
+                previousData.data.memorandumPenalty,
+            );
+            console.log('Balance After memorandumPenalty:', balance);
             previousData.data.balance = balance;
             /* Execute Main Loan Account Deposit  action Hook call for Emi And Penalty Deposit Amount */
             // if (previousData.data.Amount) {

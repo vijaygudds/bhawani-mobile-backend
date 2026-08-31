@@ -106,6 +106,13 @@ export class CheckDealerLoanDepositTotalDepositAmountForLoanForCloseAccount exte
             const totalEmiCount = Number(forClose.totalEmiCount);
             const crBalance = Number(forClose.actualEmiAmountCredit);
             const penaltyAmount = Number(forClose.remainingPenalty);
+            // const memorandumPenalty = Number(forClose.memorandumPenalty);
+            // const memorandumPenaltyReceived = Number(
+            //     forClose.memorandumPenaltyReceived,
+            // );
+            const memorandumPenalty = Number(
+                forClose.memorandumPenaltyRemaining,
+            );
             const remainingOtherAmount = Number(
                 forClose.remaining_other_amount,
             );
@@ -156,7 +163,10 @@ export class CheckDealerLoanDepositTotalDepositAmountForLoanForCloseAccount exte
             previousData.data.gst_due = 0;
             previousData.data.forCloseCharge = 0;
             previousData.data.gstEntry = 0;
-
+            // previousData.data.memorandumPenalty = memorandumPenalty;
+            // previousData.data.memorandumPenaltyReceived =
+            //     memorandumPenaltyReceived;
+            // previousData.data.memorandumPenalty = memorandumPenaltyRemaining;
             console.log(
                 '\n============ STEP 1: OVERDUE EMI ADJUSTMENT ============',
             );
@@ -198,6 +208,26 @@ export class CheckDealerLoanDepositTotalDepositAmountForLoanForCloseAccount exte
             console.log('Penalty Amount:', penaltyAmount);
             console.log('Penalty Applied:', previousData.data.penalty);
             console.log('Balance After Penalty:', balance);
+
+            previousData.data.memorandumPenalty = 0;
+
+            if (balance > 0 && memorandumPenalty > 0) {
+                if (balance >= memorandumPenalty) {
+                    previousData.data.memorandumPenalty = memorandumPenalty;
+                    balance = balance - memorandumPenalty;
+                } else {
+                    previousData.data.memorandumPenalty = balance;
+                    balance = 0;
+                }
+            }
+
+            console.log('memorandumPenalty:', memorandumPenalty);
+            console.log(
+                'memorandumPenalty Applied:',
+                previousData.data.memorandumPenalty,
+            );
+            console.log('Balance After memorandumPenalty:', balance);
+            previousData.data.balance = balance;
 
             console.log(
                 '\n============ STEP 3: REMAINING OTHER AMOUNT ADJUSTMENT ============',

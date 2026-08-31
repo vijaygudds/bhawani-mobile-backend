@@ -30,6 +30,7 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
     ): Promise<AfterActionExecuteParams<LoanAccount>> {
         const forCloseCharge = previousData.data.forCloseCharge;
         console.log('forCloseChargevlvjldkfj', forCloseCharge);
+        // throw new Error('forclose charge');
         if (!forCloseCharge) return previousData;
 
         let debitAccount = null;

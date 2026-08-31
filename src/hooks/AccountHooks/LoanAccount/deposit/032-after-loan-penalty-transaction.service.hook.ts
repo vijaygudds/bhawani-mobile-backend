@@ -40,7 +40,11 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         await this._validateData(previousData.data, AccountDepositDataDTO);
         console.log('previousData.data.gstEntry', previousData.data.gstEntry);
         console.log('previousData.data.penalty', previousData.data.penalty);
-        if (!previousData.data.gstEntry && previousData.data.penalty) {
+        if (
+            !previousData.data.gstEntry &&
+            previousData.data.penalty &&
+            !previousData.data.memoPenalty
+        ) {
             console.log(
                 'IN previousData.data.penalty',
                 previousData.data.penalty,

@@ -16,6 +16,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransaction } from 'src/models/AccountTransaction';
 import Branch from 'src/models/Branch';
 import { SmsService } from 'src/sms/sms.service';
+import { MemorandumTransaction } from 'src/models/Memorandum/MemorandumTransaction';
 
 @Hook(HookNames.BRANCH_CLOSING)
 @Injectable()
@@ -26,6 +27,7 @@ export class BranchClosingHook extends BaseHook {
     public totalYearsClosed = 0;
 
     public lastTransactionId = 0;
+    public lastMemorandumTransactionId = 0;
 
     constructor(
         private helperService: HelperService,
@@ -35,6 +37,8 @@ export class BranchClosingHook extends BaseHook {
         protected readonly hooksService: HooksService,
         @InjectModel(AccountTransaction)
         private readonly accountTransactionModel: typeof AccountTransaction,
+        @InjectModel(MemorandumTransaction)
+        private readonly memorandumTransactionModel: typeof MemorandumTransaction,
         @InjectModel(Closing) private readonly closingModel: typeof Closing,
         private smsService: SmsService,
     ) {
@@ -53,8 +57,14 @@ export class BranchClosingHook extends BaseHook {
                 order: [['id', 'DESC']],
             })
         ).id;
+        const lastMemorandumTransactionId = (
+            await this.memorandumTransactionModel.findOne({
+                order: [['id', 'DESC']],
+            })
+        ).id;
 
         this.lastTransactionId = lastTransactionId;
+        this.lastMemorandumTransactionId = lastMemorandumTransactionId;
 
         let autoClosing = false;
         const where = {};
@@ -261,6 +271,76 @@ export class BranchClosingHook extends BaseHook {
                         WHERE tr.transaction_id > ${this.lastTransactionId};`,
             { transaction },
         );
+        /* memorandum Transaction code started */
+        await this.sequelize.query(
+            `
+                INSERT INTO TempMemorandumTransactionTable
+                (id, name, memorandum_type, staff_id, branch_id, narration, created_at,transaction_json)
+                SELECT
+                    mt.id,
+                    mt.name,
+                    mt.memorandum_type,
+                    mt.staff_id,
+                    mt.branch_id,
+                    mt.narration,
+                    mt.created_at,
+                    JSON_OBJECT(
+                        'name', ad.AccountNumber,
+                        'credit', (
+                            SELECT JSON_ARRAYAGG(
+                                JSON_OBJECT(
+                                    'Account', ac.AccountNumber,
+                                    'Amount', mtr.amountCr
+                                )
+                            )
+                            FROM memorandum_transactionsrow mtr
+                            JOIN accounts ac ON mtr.account_id = ac.id
+                            WHERE mtr.memorandum_transaction_id = mt.id AND mtr.amountCr > 0
+                        ),
+                        'debit', (
+                            SELECT JSON_ARRAYAGG(
+                                JSON_OBJECT(
+                                    'Account', ad.AccountNumber,
+                                    'Amount', mtr.amountDr
+                                )
+                            )
+                            FROM memorandum_transactionsrow mtr
+                            JOIN accounts ad ON mtr.account_id = ad.id
+                            WHERE mtr.memorandum_transaction_id = mt.id AND mtr.amountDr > 0
+                        )
+                    ) AS transaction_json
+
+                FROM memorandum_transactions mt
+                LEFT JOIN memorandum_transactionsrow mtr ON mt.id = mtr.memorandum_transaction_id
+                LEFT JOIN accounts ac ON mtr.account_id = ac.id AND mtr.amountCr > 0
+                LEFT JOIN accounts ad ON mtr.account_id = ad.id AND mtr.amountDr > 0
+                WHERE mt.id > ${this.lastMemorandumTransactionId}
+                GROUP BY mt.id
+            `,
+            { transaction },
+        );
+
+        await this.sequelize.query(
+            `INSERT INTO TempMemorandumTransactionRowTable
+                    (id, memorandum_transaction_id, account_id, tax, tax_amount, tax_percentage, tax_narration, amountDr,amountCr, created_at, tax_excluded_amount)
+                        SELECT
+                                mtr.id,
+                                mtr.memorandum_transaction_id,
+                                mtr.account_id,
+                                mtr.tax,
+                                mtr.tax_amount,
+                                mtr.tax_percentage,
+                                mtr.tax_narration,
+                                mtr.amountDr,  
+                                mtr.amountCr,  
+                                mtr.created_at, 
+                                mtr.tax_excluded_amount
+                            FROM memorandum_transactionsrow mtr
+                        WHERE mtr.memorandum_transaction_id > ${this.lastMemorandumTransactionId};`,
+            { transaction },
+        );
+
+        /* memorandum Transaction code Ended */
 
         const closingEnd = new Date().getTime();
 

@@ -43,7 +43,8 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         // throw new Error('vljflsdffl');
-        if (previousData.data.gstEntry > 0) {
+        // if (previousData.data.gstEntry > 0) {
+        if (previousData.data.gstEntry > 0 && !previousData.data.memoPenalty) {
             // console.log(
             //     'previousData-General-OutWord => ',
             //     previousData.modelInstance,
