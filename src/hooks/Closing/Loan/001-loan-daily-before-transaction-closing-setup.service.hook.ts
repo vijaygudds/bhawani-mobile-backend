@@ -428,7 +428,7 @@ END`;
                     fieldMapping: [
                         {
                             transactionField: 'memorandum_type',
-                            value: '"PenaltyAccountAmountDeposit"',
+                            value: '"PenalInterestAmountDebit"',
                             type: 'VARCHAR(255)',
                         },
                         {

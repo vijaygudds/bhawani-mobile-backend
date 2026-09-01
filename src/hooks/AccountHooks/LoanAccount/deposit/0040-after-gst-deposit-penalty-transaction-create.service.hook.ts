@@ -134,11 +134,11 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
             if (!chargeAccount)
                 throw new Error(
                     'Account Number' +
-                        SPACE +
                         accountBranch.Code +
                         SPACE +
-                        previousData.data.transaction_type +
+                        'Penal Interest Received On' +
                         SPACE +
+                        previousData.modelInstance.scheme_name +
                         'Not Found',
                 );
 

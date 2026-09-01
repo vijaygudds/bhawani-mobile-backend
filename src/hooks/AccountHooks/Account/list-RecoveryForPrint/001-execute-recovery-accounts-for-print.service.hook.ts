@@ -14,6 +14,8 @@ import { AccountService } from 'src/account/account.service';
 import {
     SPACE,
     TRA_INTEREST_POSTING_IN_LOAN,
+    TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+    TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
     TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
     TRA_PENALTY_AMOUNT_RECEIVED,
     TRA_PENALTY_AMOUNT_REVERT,
@@ -291,8 +293,8 @@ export class AccountForPrint extends BaseHook {
                 where: {
                     memorandum_type: {
                         [Op.notIn]: [
-                            TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
-                            TRA_PENALTY_AMOUNT_RECEIVED,
+                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
                         ],
                     },
                 },
@@ -328,17 +330,21 @@ export class AccountForPrint extends BaseHook {
                       transaction,
                   })
                 : 0;
-            // console.log('gst amount cr', accJson.gst_amount_cr);
+            console.log('gst amount cr', accJson.gst_amount_cr);
+            console.log('gst amount Dr', accJson.gst_amount_dr);
+            // console.log('gstMemoIds', gstMemoIds);
             accJson.gst_due = accJson.gst_amount_dr - accJson.gst_amount_cr;
+
+            // throw new Error('fggjdl');
 
             accJson.AmountDebitedPenalty =
                 (await this.rowModel.sum('amountDr', {
                     where: {
                         account_id: accJson.id,
                         transaction_type_id: 31,
-                        created_at: {
-                            [Op.lte]: '2026-08-31 23:59:59',
-                        },
+                        // created_at: {
+                        //     [Op.lte]: '2026-08-31 23:59:59',
+                        // },
                     },
                     transaction,
                 })) || 0;
@@ -356,9 +362,9 @@ export class AccountForPrint extends BaseHook {
                             //     ),
                             // ],
                         },
-                        created_at: {
-                            [Op.lte]: '2026-08-31 23:59:59',
-                        },
+                        // created_at: {
+                        //     [Op.lte]: '2026-08-31 23:59:59',
+                        // },
                     },
                     transaction,
                 })) || 0;
@@ -493,8 +499,8 @@ export class AccountForPrint extends BaseHook {
                     // account_id: accJson.id,
                     memorandum_type: {
                         [Op.in]: [
-                            TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
-                            TRA_PENALTY_AMOUNT_RECEIVED,
+                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
                         ],
                     },
                 },
@@ -1249,7 +1255,7 @@ export class AccountForPrint extends BaseHook {
             transaction_type_id: {
                 [Op.notIn]: [
                     65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
-                    87, 8, 28, 31, 18,
+                    87, 8, 28, 31, 18, 96, 97,
                 ],
             },
         };
@@ -1289,7 +1295,7 @@ export class AccountForPrint extends BaseHook {
             transaction_type_id: {
                 [Op.notIn]: [
                     65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
-                    87, 52, 18,
+                    87, 52, 18, 96, 97,
                 ],
             },
         };

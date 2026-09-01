@@ -69,7 +69,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
         if (gstDue <= 0) {
             return previousData;
         }
-
+        // throw new Error('vdfkljghldfj');
         const gstRowCr = await this.gstTransactionModelRow.findAll({
             where: {
                 account_id: previousData.modelInstance.id,

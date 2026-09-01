@@ -13,16 +13,16 @@ import { UserDTO } from 'src/dto/user-token.dto';
 
 // Penalty ke dono possible memorandum_type values
 const PENALTY_MEMORANDUM_TYPES = [
-    'PenaltyAccountAmountDeposit',
-    'PenaltyAmountReceived',
+    'PenalInterestAmountDebit',
+    'PenalInterestAmountReceived',
 ];
 
 // memorandum_type -> transaction_type label mapping
 // (agar label config se aata hai toh yahan replace kar dena)
-const PENALTY_TYPE_LABEL_MAP: Record<string, string> = {
-    PenaltyAccountAmountDeposit: 'Penalty Account Amount Deposit',
-    PenaltyAmountReceived: 'Penalty Amount Received',
-};
+// const PENALTY_TYPE_LABEL_MAP: Record<string, string> = {
+//     PenaltyAccountAmountDeposit: 'Penalty Account Amount Deposit',
+//     PenaltyAmountReceived: 'Penalty Amount Received',
+// };
 
 @Injectable()
 export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
@@ -132,7 +132,7 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
             const penaltyData = {
                 ...previousData.data,
                 memorandum_type: memoType,
-                transaction_type: 'PenaltyAmountReceived',
+                transaction_type: 'PenalInterestAmountReceived',
                 Amount: adjustedAmount,
                 gstEntry: true,
                 memoPenalty: true,

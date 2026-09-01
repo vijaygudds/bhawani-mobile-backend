@@ -13,6 +13,7 @@ import {
     PANEL_INTEREST_RECEIVED_ON,
     PENALTY_DUE_TO_LATE_PAYMENT_ON,
     TRA_INTEREST_POSTING_IN_LOAN,
+    TRA_PENAL_INTEREST_AMOUNT_DEBIT,
     TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
 } from '../../../dto/constants';
 
@@ -40,7 +41,8 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
             );
         const pntTransactionTypeId =
             await this.transactionService.getTransactionTypeId(
-                TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+                // TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
+                TRA_PENAL_INTEREST_AMOUNT_DEBIT,
             );
 
         // todo panelty and grace from varchar to decimal and int

@@ -2162,3 +2162,27 @@ ADD COLUMN is_givenNOC TINYINT NOT NULL DEFAULT 0,
 ADD COLUMN nocGivenDate DATE DEFAULT NULL,
 ADD COLUMN is_givenSecurityAmount TINYINT NOT NULL DEFAULT 0,
 ADD COLUMN SecurityAmountGivenDate DATE DEFAULT NULL;
+
+/* 01-09-2026 */
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'PenalInterestAmountDebit',
+        NULL,
+        NULL,
+        ''
+    ),
+    (
+        NULL,
+        'PenalInterestAmountReceived',
+        NULL,
+        NULL,
+        ''
+    );
