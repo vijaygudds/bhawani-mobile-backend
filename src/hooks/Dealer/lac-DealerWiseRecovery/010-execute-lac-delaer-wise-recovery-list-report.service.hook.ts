@@ -161,7 +161,7 @@ export class LACDealerWiseRecoveryListReport extends BaseHook {
             if (filedType && filedType.length > 0) {
                 conditions.push(`a.account_type IN (${filedTypeList})`);
             }
-
+            /*  */
             const otherChanges =
                 '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
             const otherReceived =
