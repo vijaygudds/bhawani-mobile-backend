@@ -207,8 +207,8 @@ export class LACLegalEmiDueListReport extends BaseHook {
                             SELECT 
                                 account_id,
                                 MAX(created_at) AS last_transaction_date,
-                                SUM(CASE WHEN transaction_type_id = 31 AND created_at <= '2026-08-31 23:59:59' THEN amountDr ELSE 0 END) AS due_penalty,
-                                SUM(CASE WHEN transaction_type_id = 52 AND created_at <= '2026-08-31 23:59:59' THEN amountCr ELSE 0 END) AS received_penalty,
+                                SUM(CASE WHEN transaction_type_id = 31 THEN amountDr ELSE 0 END) AS due_penalty,
+                                SUM(CASE WHEN transaction_type_id = 52 THEN amountCr ELSE 0 END) AS received_penalty,
                                 SUM(CASE WHEN transaction_type_id NOT IN (${otherChanges}) THEN amountDr ELSE 0 END) AS other_charges,
                                 SUM(CASE WHEN transaction_type_id NOT IN (${otherReceived}) THEN amountCr ELSE 0 END) AS ort
                             FROM transaction_row
@@ -225,10 +225,10 @@ export class LACLegalEmiDueListReport extends BaseHook {
                         memorandum_stats AS (
                             SELECT 
                                 mtr.account_id,
-                                COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountDr ELSE 0 END), 0) AS gst_amount_dr,
-                                COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountCr ELSE 0 END), 0) AS gst_amount_cr,
-                                COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountDr ELSE 0 END), 0) AS memo_penalty_dr,
-                                COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenaltyAmountReceived', 'PenaltyAccountAmountDeposit') THEN mtr.amountCr ELSE 0 END), 0) AS memo_penalty_cr
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenalInterestAmountReceived', 'PenalInterestAmountDebit') THEN mtr.amountDr ELSE 0 END), 0) AS gst_amount_dr,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type NOT IN ('PenalInterestAmountReceived', 'PenalInterestAmountDebit') THEN mtr.amountCr ELSE 0 END), 0) AS gst_amount_cr,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenalInterestAmountReceived', 'PenalInterestAmountDebit') THEN mtr.amountDr ELSE 0 END), 0) AS memo_penalty_dr,
+                                COALESCE(SUM(CASE WHEN mt.memorandum_type IN ('PenalInterestAmountReceived', 'PenalInterestAmountDebit') THEN mtr.amountCr ELSE 0 END), 0) AS memo_penalty_cr
                             FROM memorandum_transactionsrow mtr
                             JOIN memorandum_transactions mt ON mtr.memorandum_transaction_id = mt.id
                             GROUP BY mtr.account_id

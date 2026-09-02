@@ -2186,3 +2186,134 @@ VALUES (
         NULL,
         ''
     );
+
+/* 02-09-2026 Loan legal account after given into legal penalty charge in memorandum trasnaction  */
+
+/* procedure  start*/
+DROP PROCEDURE `InsertPenalInterestOnLegalProcessAccounts`;
+
+CREATE DEFINER=`root`@`localhost` PROCEDURE `InsertPenalInterestOnLegalProcessAccounts`(IN `p_on_date` DATE, IN `p_staff_id` INT) NOT DETERMINISTIC CONTAINS SQL SQL SECURITY DEFINER BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE v_premium_id INT;
+    DECLARE v_account_id INT;
+    DECLARE v_account_number VARCHAR(255);
+    DECLARE v_branch_id INT;
+    DECLARE v_due_date DATE;
+    DECLARE v_new_penalty DECIMAL(10,2);
+    DECLARE v_credit_account_id INT;
+    DECLARE v_posting_date DATE;
+    DECLARE v_mt_id INT;
+
+    DECLARE cur CURSOR FOR
+        SELECT
+            premiums.id,
+            accounts.id,
+            accounts.AccountNumber,
+            accounts.branch_id,
+            premiums.DueDate,
+            CASE
+                WHEN accounts.extra_info->>'$.penalty' != 'null' AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10, 2)) > 0 THEN ROUND(premiums.Amount * CAST(accounts.extra_info->'$.penalty' AS DECIMAL(10, 2)) / 100)
+                WHEN accounts.scheme_json->>'$.panelty' != 'null' AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10, 2)) > 0 THEN ROUND(premiums.Amount * CAST(accounts.scheme_json->'$.panelty' AS DECIMAL(10, 2)) / 100)
+                ELSE LEAST(dealers.loan_panelty_per_day * 30, 300)
+            END AS new_panelty_charged,
+            pnt.id AS creditAccount,
+            DATE_ADD(
+                premiums.DueDate,
+                INTERVAL
+                CASE
+                    WHEN
+                        COALESCE(accounts.extra_info->>'$.penalty', 'null') NOT IN ('null', '')
+                        AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10,2)) > 0
+                    THEN IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+                    WHEN
+                        COALESCE(accounts.scheme_json->>'$.panelty', 'null') NOT IN ('null', '')
+                        AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10,2)) > 0
+                    THEN IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+                    ELSE 1
+                END DAY
+            ) AS PostingDate
+        FROM premiums
+        JOIN accounts ON premiums.account_id = accounts.id
+        JOIN branches b ON accounts.branch_id = b.id
+        LEFT JOIN dealers ON accounts.dealer_id = dealers.id
+        LEFT JOIN accounts pnt ON pnt.AccountNumber = CONCAT(b.Code, ' Penal Interest Received On ', accounts.scheme_name)
+            AND pnt.branch_id = accounts.branch_id
+        WHERE
+            DATE_ADD(
+                premiums.DueDate,
+                INTERVAL
+                CASE
+                    WHEN
+                        COALESCE(accounts.extra_info->>'$.penalty', 'null') NOT IN ('null', '')
+                        AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10,2)) > 0
+                    THEN IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+                    WHEN
+                        COALESCE(accounts.scheme_json->>'$.panelty', 'null') NOT IN ('null', '')
+                        AND CAST(accounts.scheme_json->>'$.panelty' AS DECIMAL(10,2)) > 0
+                    THEN IFNULL(CAST(accounts.scheme_json->>'$.panelty_grace' AS SIGNED), 0)
+                    ELSE 1
+                END DAY
+            ) <= p_on_date
+            AND premiums.Paid = FALSE
+            AND premiums.PaidOn IS NULL
+            AND premiums.PaneltyCharged = 0
+            AND accounts.is_given_for_legal_process = TRUE
+            AND accounts.legal_process_given_date IS NOT NULL
+            AND DATE_FORMAT(premiums.DueDate, '%Y-%m') >= DATE_FORMAT(accounts.legal_process_given_date, '%Y-%m')
+            AND (
+                COALESCE(accounts.scheme_json->>'$.panelty', 'null') NOT IN ('null', '')
+                OR dealers.loan_panelty_per_day > 0
+                OR (
+                    COALESCE(accounts.extra_info->>'$.penalty', 'null') NOT IN ('null', '')
+                    AND CAST(accounts.extra_info->>'$.penalty' AS DECIMAL(10,2)) > 0
+                )
+            )
+            AND accounts.ActiveStatus = TRUE
+            
+            AND accounts.scheme_type = 'Loan';
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO v_premium_id, v_account_id, v_account_number, v_branch_id, v_due_date, v_new_penalty, v_credit_account_id, v_posting_date;
+
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        INSERT INTO memorandum_transactions (name, memorandum_type, staff_id, branch_id, narration, created_at)
+        VALUES (
+            0,
+            'PenalInterestAmountDebit',
+            p_staff_id,
+            v_branch_id,
+            CONCAT('Penal Interest Received On Loan Account', ' ', v_account_number, ' ', 'For ', ' ', MONTHNAME(v_due_date)),
+            v_posting_date
+        );
+
+        SET v_mt_id = LAST_INSERT_ID();
+
+        INSERT INTO memorandum_transactionsrow
+            (memorandum_transaction_id, account_id, tax, tax_amount, tax_percentage, tax_narration, amountDr, amountCr, created_at, tax_excluded_amount)
+        VALUES
+            (v_mt_id, v_account_id, 0, 0, 0, NULL, v_new_penalty, 0, v_posting_date, 0);
+
+        INSERT INTO memorandum_transactionsrow
+            (memorandum_transaction_id, account_id, tax, tax_amount, tax_percentage, tax_narration, amountDr, amountCr, created_at, tax_excluded_amount)
+        VALUES
+            (v_mt_id, v_credit_account_id, 0, 0, 0, NULL, 0, v_new_penalty, v_posting_date, 0);
+
+        UPDATE premiums
+        SET PaneltyCharged = v_new_penalty,
+            updated_at = v_posting_date
+        WHERE id = v_premium_id;
+
+    END LOOP;
+
+    CLOSE cur;
+END
+/* procedure END*/
+/* call procedure */
+CALL InsertPenalInterestOnLegalProcessAccounts ('2026-09-02', 476);

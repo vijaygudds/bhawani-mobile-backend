@@ -147,7 +147,7 @@ export class DailyLoanCLosingCreateTempTables extends BaseHook {
                 AND premiums.Paid = FALSE
                 AND premiums.PaneltyCharged = 0
                 AND accounts.branch_id = @branch_id
-                AND accounts.is_given_for_legal_process = FALSE
+               -- AND accounts.is_given_for_legal_process = FALSE
                 AND (
                     COALESCE(accounts.scheme_json->>'$.panelty', 'null') NOT IN ('null', '') 
                     OR dealers.loan_panelty_per_day > 0
@@ -331,7 +331,7 @@ WHERE tp.on_date = '${onDate}';
            -- todo UPDATE penalties form above table here
 
            UPDATE TempLoanPremiumUpdate
-            SET pnt_narration = CONCAT('Penal Interest Received On Loan Account', ' ', AccountNumber,' ', 'For ', ' ', MONTHNAME(DueDate))
+            SET pnt_narration = CONCAT('Penal Interest Debited On Loan Account', ' ', AccountNumber,' ', 'For ', ' ', MONTHNAME(DueDate))
             WHERE on_date = '${onDate}';
            
             UPDATE TempLoanAccountsInterestPanelties

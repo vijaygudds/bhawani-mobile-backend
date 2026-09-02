@@ -156,21 +156,21 @@ export class ExecuteAccountStatementForCombinedStatementHook extends BaseHook {
                 },
                 //  65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
                 //     87, 8, 28, 31, 18,
-                [Op.and]: [
-                    {
-                        [Op.or]: [
-                            // 31 aur 52 dono ko exclude karke baaki sab normal treat karo
-                            { transaction_type_id: { [Op.notIn]: [31] } },
-                            // 31 ya 52 ho to sirf cutoff date tak allow karo
-                            {
-                                transaction_type_id: { [Op.in]: [31] },
-                                created_at: {
-                                    [Op.lte]: '2026-08-31 23:59:59',
-                                },
-                            },
-                        ],
-                    },
-                ],
+                // [Op.and]: [
+                //     {
+                //         [Op.or]: [
+                //             // 31 aur 52 dono ko exclude karke baaki sab normal treat karo
+                //             { transaction_type_id: { [Op.notIn]: [31] } },
+                //             // 31 ya 52 ho to sirf cutoff date tak allow karo
+                //             {
+                //                 transaction_type_id: { [Op.in]: [31] },
+                //                 // created_at: {
+                //                 //     [Op.lte]: '2026-08-31 23:59:59',
+                //                 // },
+                //             },
+                //         ],
+                //     },
+                // ],
                 // },
             },
             order: [['created_at', 'ASC']],

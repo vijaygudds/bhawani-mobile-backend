@@ -13,6 +13,8 @@ import { Op } from 'sequelize';
 import { AccountService } from 'src/account/account.service';
 import {
     TRA_INTEREST_POSTING_IN_LOAN,
+    TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+    TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
     TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT,
     TRA_PENALTY_AMOUNT_RECEIVED,
 } from 'src/dto/constants';
@@ -32,6 +34,7 @@ import Agent from 'src/models/Agent';
 import { first, of } from 'rxjs';
 import e from 'express';
 import { LegalCase } from 'src/models/Legal/LegalCase';
+import { MemorandumTransaction } from 'src/models/Memorandum/MemorandumTransaction';
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -50,6 +53,8 @@ export class AccountForPrint extends BaseHook {
         private guarantorModel: typeof AccountGuarantors,
         @InjectModel(MemorandumTransactionRow)
         private memoRowModel: typeof MemorandumTransactionRow,
+        @InjectModel(MemorandumTransaction)
+        private memoModel: typeof MemorandumTransaction,
         @InjectModel(AccountTransactionRow)
         private rowModel: typeof AccountTransactionRow,
         @InjectModel(Dealer)
@@ -237,40 +242,40 @@ export class AccountForPrint extends BaseHook {
             // .toStringFormatDate(true)
             // .toString();
             // console.log('legalProcessDate', legalProcessDate);
-            const penalty = accJson.extra_info?.penalty
-                ? accJson.extra_info?.penalty
-                : accJson.scheme_json.panelty;
-            const legalDate = new Date(account.legal_process_given_date);
-            legalDate.setDate(legalDate.getDate() - penalty); // Subtract 7 days
-            const fixedDate = new Date('2024-08-04');
+            // const penalty = accJson.extra_info?.penalty
+            //     ? accJson.extra_info?.penalty
+            //     : accJson.scheme_json.panelty;
+            // const legalDate = new Date(account.legal_process_given_date);
+            // legalDate.setDate(legalDate.getDate() - penalty); // Subtract 7 days
+            // const fixedDate = new Date('2024-08-04');
 
-            // 2. Dono mein se jo badi (baad ki) date hai, use chunein
-            // Math.max() timestamps ko compare karega aur sabse bada wala dega
-            const comparisonDate = new Date(
-                Math.max(legalDate.getTime(), fixedDate.getTime()),
-            );
-            accJson.totalEmiCountBeforeToday = await this.premiumModel.count({
-                where: {
-                    account_id: accJson.id,
-                    // PaidOn: null,
-                    DueDate: {
-                        [Op.gt]: comparisonDate,
-                        [Op.lt]: previousData.user.workingDate.toString(),
-                    },
-                    // PaidOn null hai YA PaidOn DueDate se bada hai (baad mein paid hua)
-                    [Op.or]: [
-                        { PaidOn: null },
-                        {
-                            PaidOn: {
-                                [Op.gt]: Sequelize.col('DueDate'),
-                            },
-                        },
-                    ],
-                },
+            // // 2. Dono mein se jo badi (baad ki) date hai, use chunein
+            // // Math.max() timestamps ko compare karega aur sabse bada wala dega
+            // const comparisonDate = new Date(
+            //     Math.max(legalDate.getTime(), fixedDate.getTime()),
+            // );
+            // accJson.totalEmiCountBeforeToday = await this.premiumModel.count({
+            //     where: {
+            //         account_id: accJson.id,
+            //         // PaidOn: null,
+            //         DueDate: {
+            //             [Op.gt]: comparisonDate,
+            //             [Op.lt]: previousData.user.workingDate.toString(),
+            //         },
+            //         // PaidOn null hai YA PaidOn DueDate se bada hai (baad mein paid hua)
+            //         [Op.or]: [
+            //             { PaidOn: null },
+            //             {
+            //                 PaidOn: {
+            //                     [Op.gt]: Sequelize.col('DueDate'),
+            //                 },
+            //             },
+            //         ],
+            //     },
 
-                // order: [['DueDate', 'ASC']],
-                transaction,
-            });
+            //     // order: [['DueDate', 'ASC']],
+            //     transaction,
+            // });
             // throw new Error('vdfgdf');
             accJson.PenaltyCharged = await this.premiumModel.sum(
                 'PaneltyCharged',
@@ -298,57 +303,57 @@ export class AccountForPrint extends BaseHook {
             //     },
             // );
 
-            let accountPenalty = 0;
-            if (
-                accJson.extra_info != null &&
-                accJson.extra_info.penalty != null
-            ) {
-                accountPenalty = accJson.extra_info.penalty;
-            } else {
-                accountPenalty = accJson.scheme_json.panelty;
-            }
-            console.log(
-                'accJson.extra_info?.penalty',
-                accJson.extra_info?.penalty,
-            );
-            console.log(
-                'accJson.scheme_json?.penalty',
-                accJson.scheme_json?.penalty,
-            );
-            console.log('legalDate', legalDate);
-            console.log('fixedDate', fixedDate);
-            console.log('comparisonDate', comparisonDate);
-            console.log('penalty', accJson.scheme_json.panelty);
-            console.log(
-                'totalEmiCountBeforeToday',
-                accJson.totalEmiCountBeforeToday,
-            );
+            // let accountPenalty = 0;
+            // if (
+            //     accJson.extra_info != null &&
+            //     accJson.extra_info.penalty != null
+            // ) {
+            //     accountPenalty = accJson.extra_info.penalty;
+            // } else {
+            //     accountPenalty = accJson.scheme_json.panelty;
+            // }
+            // console.log(
+            //     'accJson.extra_info?.penalty',
+            //     accJson.extra_info?.penalty,
+            // );
+            // console.log(
+            //     'accJson.scheme_json?.penalty',
+            //     accJson.scheme_json?.penalty,
+            // );
+            // console.log('legalDate', legalDate);
+            // console.log('fixedDate', fixedDate);
+            // console.log('comparisonDate', comparisonDate);
+            // console.log('penalty', accJson.scheme_json.panelty);
+            // console.log(
+            //     'totalEmiCountBeforeToday',
+            //     accJson.totalEmiCountBeforeToday,
+            // );
             // console.log('extra_info.penalty', accJson.extra_info.penalty);
-            console.log('accountPenalty', accountPenalty);
+            // console.log('accountPenalty', accountPenalty);
 
-            accJson.calculatePenaltyCharge = (
-                (accJson.emi_amount * accountPenalty) /
-                100
-            ).toFixed(); // Will be a valid number
-            console.log('accJson.emi_amount', accJson.emi_amount);
-            console.log(
-                'calculatePenaltyCharge',
-                accJson.calculatePenaltyCharge,
-            );
-            accJson.ManuallyChargeTotalPenalty =
-                accJson.totalEmiCountBeforeToday *
-                accJson.calculatePenaltyCharge;
-            console.log(
-                'ManuallyChargeTotalPenalty',
-                accJson.ManuallyChargeTotalPenalty,
-            );
-            console.log('accJson.PenaltyCharged', accJson.PenaltyCharged);
-            accJson.ManuallyChargeTotalPenalty =
-                accJson.ManuallyChargeTotalPenalty + accJson.PenaltyCharged;
-            console.log(
-                'ManuallyChargeTotalPenalty',
-                accJson.ManuallyChargeTotalPenalty,
-            );
+            // accJson.calculatePenaltyCharge = (
+            //     (accJson.emi_amount * accountPenalty) /
+            //     100
+            // ).toFixed(); // Will be a valid number
+            // console.log('accJson.emi_amount', accJson.emi_amount);
+            // console.log(
+            //     'calculatePenaltyCharge',
+            //     accJson.calculatePenaltyCharge,
+            // );
+            // accJson.ManuallyChargeTotalPenalty =
+            //     accJson.totalEmiCountBeforeToday *
+            //     accJson.calculatePenaltyCharge;
+            // console.log(
+            //     'ManuallyChargeTotalPenalty',
+            //     accJson.ManuallyChargeTotalPenalty,
+            // );
+            // console.log('accJson.PenaltyCharged', accJson.PenaltyCharged);
+            // accJson.ManuallyChargeTotalPenalty =
+            //     accJson.ManuallyChargeTotalPenalty + accJson.PenaltyCharged;
+            // console.log(
+            //     'ManuallyChargeTotalPenalty',
+            //     accJson.ManuallyChargeTotalPenalty,
+            // );
             // where: { account_id: accJson.id },
             // transaction,
             accJson.due_panelty = await this.accountService.getDuePenality(
@@ -367,29 +372,82 @@ export class AccountForPrint extends BaseHook {
             );
             accJson.remaining_other_amount =
                 accJson.other_charges - accJson.OtherReceived;
+            // Step 1: get all memo ids where type != penalty
+            const gstMemoRecords = await this.memoModel.findAll({
+                where: {
+                    memorandum_type: {
+                        [Op.notIn]: [
+                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+                        ],
+                    },
+                },
+                attributes: ['id'],
+                transaction,
+            });
+            const gstMemoIds = gstMemoRecords.map((m) => m.id);
 
-            accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
-                where: { account_id: accJson.id },
-                transaction,
-            });
-            accJson.gst_amount_dr = await this.memoRowModel.sum('amountDr', {
-                where: { account_id: accJson.id },
-                transaction,
-            });
+            // accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
+            //     where: { account_id: accJson.id },
+            //     transaction,
+            // });
+            // accJson.gst_amount_dr = await this.memoRowModel.sum('amountDr', {
+            //     where: { account_id: accJson.id },
+            //     transaction,
+            // });
+            accJson.gst_amount_cr = gstMemoIds.length
+                ? await this.memoRowModel.sum('amountCr', {
+                      where: {
+                          account_id: accJson.id,
+                          memorandum_transaction_id: { [Op.in]: gstMemoIds }, // adjust FK column name if different
+                      },
+                      transaction,
+                  })
+                : 0;
+
+            accJson.gst_amount_dr = gstMemoIds.length
+                ? await this.memoRowModel.sum('amountDr', {
+                      where: {
+                          account_id: accJson.id,
+                          memorandum_transaction_id: { [Op.in]: gstMemoIds },
+                      },
+                      transaction,
+                  })
+                : 0;
+            console.log('gst amount cr', accJson.gst_amount_cr);
+            console.log('gst amount Dr', accJson.gst_amount_dr);
             // console.log('gst amount cr', accJson.gst_amount_cr);
             accJson.gst_due = accJson.gst_amount_dr - accJson.gst_amount_cr;
-
             accJson.AmountCreditedPenalty =
                 (await this.rowModel.sum('amountCr', {
                     where: {
                         account_id: accJson.id,
-                        transaction_type_id:
-                            await this.transactionService.getTransactionTypeId(
-                                TRA_PENALTY_AMOUNT_RECEIVED,
-                            ),
+                        transaction_type_id: {
+                            [Op.in]: [43, 52],
+                            // [Op.in]: [
+                            //     await this.transactionService.getTransactionTypeId(
+                            //         TRA_PENALTY_AMOUNT_RECEIVED,
+                            //         TRA_PENALTY_AMOUNT_REVERT,
+                            //     ),
+                            // ],
+                        },
+                        // created_at: {
+                        //     [Op.lte]: '2026-08-31 23:59:59',
+                        // },
                     },
                     transaction,
                 })) || 0;
+            // accJson.AmountCreditedPenalty =
+            //     (await this.rowModel.sum('amountCr', {
+            //         where: {
+            //             account_id: accJson.id,
+            //             transaction_type_id:
+            //                 await this.transactionService.getTransactionTypeId(
+            //                     TRA_PENALTY_AMOUNT_RECEIVED,
+            //                 ),
+            //         },
+            //         transaction,
+            //     })) || 0;
 
             const premiums = await this.premiumModel.findAll({
                 where: { account_id: accJson.id },
@@ -491,19 +549,71 @@ export class AccountForPrint extends BaseHook {
                 'totalEmiCountBeforeToday',
                 accJson.totalEmiCountBeforeToday,
             );
+            accJson.AmountDebitedPenalty =
+                (await this.rowModel.sum('amountDr', {
+                    where: {
+                        account_id: accJson.id,
+                        transaction_type_id: 31,
+                        // created_at: {
+                        //     [Op.lte]: '2026-08-31 23:59:59',
+                        // },
+                    },
+                    transaction,
+                })) || 0;
             // accJson.totalPenalty = accJson.PenaltyCharged;
-            accJson.totalPenalty = accJson.ManuallyChargeTotalPenalty;
+            // accJson.totalPenalty = accJson.ManuallyChargeTotalPenalty;
+            accJson.totalPenalty = accJson.AmountDebitedPenalty;
             // days * accJson.loan_panelty_per_day;
             // accJson.totalPenalty =
             //     // accJson.PenaltyCharged +
             //     accJson.ManuallyChargeTotalPenalty +
             //     accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
+
+            /* memorandum penalty record */
+            // Step 1: find matching memo record(s) for this account + type
+            const memoRecords = await this.memoModel.findAll({
+                where: {
+                    // account_id: accJson.id,
+                    memorandum_type: {
+                        [Op.in]: [
+                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+                        ],
+                    },
+                },
+                attributes: ['id'],
+                transaction,
+            });
+            const memoIds = memoRecords.map((m) => m.id);
+            // Step 2: sum rows linked to that memo
+            accJson.memorandumPenalty = memoIds.length
+                ? await this.memoRowModel.sum('amountDr', {
+                      where: {
+                          memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
+                          account_id: accJson.id,
+                      },
+                      transaction,
+                  })
+                : 0;
+            accJson.memorandumPenaltyReceived = memoIds.length
+                ? await this.memoRowModel.sum('amountCr', {
+                      where: {
+                          memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
+                          account_id: accJson.id,
+                      },
+                      transaction,
+                  })
+                : 0;
+            accJson.memorandumPenaltyRemaining =
+                accJson.memorandumPenalty - accJson.memorandumPenaltyReceived;
+
             console.log('accJson.totalPenalty', accJson.totalPenalty);
             accJson.remainingPenalty =
                 accJson.totalPenalty - accJson.AmountCreditedPenalty;
             accJson.AmountCreditedTotal =
                 accJson.AmountCreditedEMI +
                 accJson.AmountCreditedPenalty +
+                accJson.memorandumPenaltyReceived +
                 accJson.OtherReceived +
                 accJson.gst_amount_cr;
 
@@ -519,6 +629,7 @@ export class AccountForPrint extends BaseHook {
                 accJson.OverDuePremiumsAmount +
                 // accJson.due_panelty +
                 accJson.remainingPenalty +
+                accJson.memorandumPenaltyRemaining +
                 accJson.gst_due +
                 accJson.remaining_other_amount;
             console.log(
@@ -527,6 +638,10 @@ export class AccountForPrint extends BaseHook {
             );
             console.log('accJson.totalPenalty', accJson.totalPenalty);
             console.log('accJson.remainingPenalty', accJson.remainingPenalty);
+            console.log(
+                'accJson.memorandumPenaltyRemaining',
+                accJson.memorandumPenaltyRemaining,
+            );
             console.log(
                 'accJson.remaining_other_amount',
                 accJson.remaining_other_amount,
@@ -606,7 +721,8 @@ export class AccountForPrint extends BaseHook {
             accJson.AmountDebitedTotal = Math.round(
                 accJson.Amount +
                     interestSum +
-                    accJson.ManuallyChargeTotalPenalty +
+                    accJson.totalPenalty +
+                    accJson.memorandumPenalty +
                     // accJson.totalPenalty +
                     accJson.other_charges +
                     accJson.gst_amount_dr +
@@ -685,10 +801,10 @@ export class AccountForPrint extends BaseHook {
             }
             console.log('Loan Amount', accJson.Amount);
             console.log('interestSum', interestSum);
-            console.log(
-                'ManuallyChargeTotalPenalty',
-                accJson.ManuallyChargeTotalPenalty,
-            );
+            // console.log(
+            //     'ManuallyChargeTotalPenalty',
+            //     accJson.ManuallyChargeTotalPenalty,
+            // );
             console.log('other_charges', accJson.other_charges);
             console.log('gst_amount_dr', accJson.gst_amount_dr);
             accJson.statementBalance =
@@ -712,6 +828,7 @@ export class AccountForPrint extends BaseHook {
                     accJson.Amount +
                     accJson.monthly_interest_amount +
                     accJson.totalPenalty +
+                    accJson.memorandumPenalty +
                     accJson.unPostedPenalty +
                     accJson.other_charges +
                     accJson.gst_amount_dr;
@@ -817,6 +934,7 @@ export class AccountForPrint extends BaseHook {
             accJson.forCloseAmountForSellNotice =
                 Number(accJson.OverDuePremiumsAmount) +
                 Number(accJson.remainingPenalty) +
+                Number(accJson.memorandumPenaltyRemaining) +
                 Number(accJson.remaining_other_amount) +
                 Number(accJson.gst_due) +
                 Number(accJson.time_over_interest);

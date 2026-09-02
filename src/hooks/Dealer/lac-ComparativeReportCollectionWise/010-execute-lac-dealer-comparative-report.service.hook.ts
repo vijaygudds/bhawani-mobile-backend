@@ -55,13 +55,13 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
             }
 
             const emiTransactiontype = 18;
-            const penaltyTransactiontype = 52;
+            const penaltyTransactiontype = [52, 97];
             const gstTransactiontype = [
                 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,
             ];
             const AllTransactionTypes = [
                 18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,
-                86, 87, 13, 92, 93, 94,
+                86, 87, 13, 92, 93, 94, 97,
             ];
             const jv = 13;
             const timeOver = 92;
@@ -169,7 +169,9 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                         a.dealer_id,
                         COUNT(DISTINCT a.id) AS accountCount,
                         SUM(CASE WHEN tr.transaction_type_id = ${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS EmiAmount,
-                        SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS PenaltyAmount,
+                        SUM(CASE WHEN tr.transaction_type_id IN (${penaltyTransactiontype.join(
+                            ',',
+                        )}) THEN tr.amountCr ELSE 0 END) AS PenaltyAmount,
                         SUM(CASE WHEN tr.transaction_type_id IN (${gstTransactiontype.join(
                             ',',
                         )}) THEN tr.amountCr ELSE 0 END) AS GSTAmount,
@@ -203,7 +205,9 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                 SELECT 
                     COUNT(DISTINCT a.id) AS accountTotalCount, 
                     SUM(CASE WHEN tr.transaction_type_id = ${emiTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumEmiAmount,
-                    SUM(CASE WHEN tr.transaction_type_id = ${penaltyTransactiontype} THEN tr.amountCr ELSE 0 END) AS SumPenaltyAmount,
+                    SUM(CASE WHEN tr.transaction_type_id IN (${penaltyTransactiontype.join(
+                        ',',
+                    )}) THEN tr.amountCr ELSE 0 END) AS SumPenaltyAmount,
                     SUM(CASE WHEN tr.transaction_type_id = ${timeOver} THEN tr.amountCr ELSE 0 END) AS SumTimeOverAmount,
                         SUM(CASE WHEN tr.transaction_type_id = ${preCloser} THEN tr.amountCr ELSE 0 END) AS SumPreCloserAmount,
                         SUM(CASE WHEN tr.transaction_type_id = ${otherAmount} THEN tr.amountCr ELSE 0 END) AS SumOtherAmount,

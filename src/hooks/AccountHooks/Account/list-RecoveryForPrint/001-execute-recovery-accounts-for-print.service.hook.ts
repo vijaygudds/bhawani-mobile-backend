@@ -152,11 +152,11 @@ export class AccountForPrint extends BaseHook {
                 'account.is_given_for_legal_process',
                 account.is_given_for_legal_process,
             );
-            if (account.is_given_for_legal_process === true) {
-                throw new ValidationException({
-                    Account: ['This Account is in Legal'],
-                });
-            }
+            // if (account.is_given_for_legal_process === true) {
+            //     throw new ValidationException({
+            //         Account: ['This Account is in Legal'],
+            //     });
+            // }
             const accJson = account.toJSON();
             accJson.memberAddress =
                 account.member?.CurrentAddress &&
@@ -847,6 +847,7 @@ export class AccountForPrint extends BaseHook {
                 Number(accJson.remainingPenalty) +
                 Number(accJson.remaining_other_amount) +
                 Number(accJson.gst_due) +
+                Number(accJson.memo_remaining_penalty) +
                 Number(accJson.time_over_interest);
             accountsJson.push(accJson);
         }

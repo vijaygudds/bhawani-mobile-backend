@@ -75,7 +75,7 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
         if (transaction_type === 'EMI') {
             conditions.push(`tr.transaction_type_id = 18`);
         } else if (transaction_type === 'Penalty') {
-            conditions.push(`tr.transaction_type_id = 52`);
+            conditions.push(`tr.transaction_type_id IN (97,52)`);
         } else if (transaction_type === 'TimeOver') {
             conditions.push(`tr.transaction_type_id = 92`);
         } else if (transaction_type === 'PreCloser') {
@@ -92,7 +92,7 @@ export class LACLoanAccountPremiumReceivedReport extends BaseHook {
             );
         } else {
             conditions.push(
-                `tr.transaction_type_id IN (18,52,66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,13,92,93,94)`,
+                `tr.transaction_type_id IN (18,52,66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,13,92,93,94,97)`,
             );
         }
         if (from_date && to_date) {
