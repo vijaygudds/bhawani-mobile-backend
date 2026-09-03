@@ -28,6 +28,10 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
         await this._validateData(previousData.data, CreateMemberDTO);
 
         console.log('creating member transaction');
+        const debitAccount = await this.accountService.getAccountById(
+            previousData.data.debit_account_id,
+            transaction,
+        );
         const narration =
             'Member Registration Fees For ' +
             SPACE +
@@ -36,6 +40,11 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
             previousData.modelInstance.name +
             SPACE +
             `[ ${previousData.modelInstance.FatherOrHusbandName} ]`;
+        const transaction_reference_type =
+            debitAccount?.scheme_name === 'Cash Account' ? 'cash' : null;
+        // console.log('debitAccount?.scheme_name', debitAccount?.scheme_name);
+        // console.log('transaction_reference_type', transaction_reference_type);
+        // throw new Error('member create');
         const trans = this.transactionService.createNewTransaction(
             3,
             previousData.data.branch_id,
@@ -45,10 +54,7 @@ export class CreateMemberShipTransactionMemberOnCreate extends BaseHook {
             false,
             transaction,
             previousData.modelInstance.id,
-        );
-        const debitAccount = await this.accountService.getAccountById(
-            previousData.data.debit_account_id,
-            transaction,
+            transaction_reference_type,
         );
         await trans.addDebitAccount(debitAccount.AccountNumber, 10);
 
