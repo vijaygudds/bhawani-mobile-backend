@@ -156,7 +156,7 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
         }
         // throw new Error('previousData.data.memorandumPenalty');
 
-        // previousData.data.gst_due = gstDue;
+        previousData.data.memoPenalty = 0;
         console.log('penalty hook - remaining gst due after penalty', gstDue);
 
         return previousData;

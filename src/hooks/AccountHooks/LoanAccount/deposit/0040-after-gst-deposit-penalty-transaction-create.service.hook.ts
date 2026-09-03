@@ -88,10 +88,10 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
 
             // console.log('narration => ', narration);
             // $invoice_no = $transaction->newInvoiceNumber($this->app->now);
-            console.log(
-                'previousData.data.transaction_type',
-                previousData.data.transaction_type,
-            );
+            // console.log(
+            //     'previousData.data.transaction_type',
+            //     previousData.data.transaction_type,
+            // );
 
             const gstTrans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(

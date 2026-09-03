@@ -87,7 +87,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                     attributes: ['memorandum_type'],
                     where: {
                         memorandum_type: {
-                            [Op.ne]: 'PenaltyAccountAmountDeposit',
+                            [Op.ne]: 'PenalInterestAmountDebit',
                         },
                     },
                 },
