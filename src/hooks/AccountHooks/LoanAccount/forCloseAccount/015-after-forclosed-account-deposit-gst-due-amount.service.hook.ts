@@ -220,8 +220,8 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                 memorandum_type: matchedConfig.value,
                 transaction_type: matchedConfig.label,
                 Amount: adj.adjustedAmount,
-                gstEntry: true,
-                memoPenalty: false,
+                gstEntry: 1,
+                memoPenalty: 0,
                 // file: undefined,
             };
             // console.log('data', data);
