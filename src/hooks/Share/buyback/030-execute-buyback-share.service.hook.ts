@@ -17,6 +17,8 @@ import { TransactionService } from 'src/transaction/transaction.service';
 import SMAccount from 'src/models/Accounts/SM/SMAccount';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { Member } from 'src/models/Member';
+import { Console } from 'console';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
@@ -248,6 +250,7 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                 previousData.data.Amount,
             );
             await trans.execute();
+            // throw new Error('vkdjfjghd');
             if (previousData.data.MarkDeactivated) {
                 const sm = await this.accountModel.findOne({
                     where: { id: previousData.data.debit_account.id },
@@ -261,7 +264,18 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                         id: previousData.data.debit_account.member.id,
                         is_active: true,
                     },
+                    transaction,
                 });
+                if (!smMember) {
+                    throw new ValidationException({
+                        debit_account: [
+                            'Debit Account Member NOt Loaded, Please check Member is Active Or Not',
+                        ],
+                    });
+                }
+                // console.log('sm', sm);
+                // console.log('smMember', smMember);
+                // throw new Error('vlkdfjg');
                 smMember.is_active = false;
                 await smMember.save({ transaction });
             }
@@ -282,6 +296,7 @@ export class ExecuteShareCertificateAndShareTransferHook extends BaseHook {
                         is_active: true,
                     },
                 });
+                console.log('loanMember', loanMember);
                 loanMember.is_active = false;
                 await loanMember.save({ transaction });
             }
