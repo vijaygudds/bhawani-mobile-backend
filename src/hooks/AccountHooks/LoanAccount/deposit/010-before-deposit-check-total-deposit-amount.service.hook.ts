@@ -158,11 +158,11 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 },
                 transaction,
             });
-            const memoPenalty = previousData.data.memorandumPenalty;
+            const memorandumPenalty = previousData.data.memorandumPenalty;
             console.log('penaltyAmountCr', penaltyAmountCr);
             console.log('penaltyAmountDr', penaltyAmountDr);
             const remainingPenaltyAmount =
-                memoPenalty + penaltyAmountDr - penaltyAmountCr;
+                memorandumPenalty + penaltyAmountDr - penaltyAmountCr;
             const depositPenalty = previousData.data.penalty;
             console.log('previousData.data.penalty', previousData.data.penalty);
             console.log(

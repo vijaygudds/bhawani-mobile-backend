@@ -134,8 +134,8 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
                 memorandum_type: memoType,
                 transaction_type: 'PenalInterestAmountReceived',
                 Amount: adjustedAmount,
-                gstEntry: true,
-                memoPenalty: true,
+                gstEntry: 1,
+                memoPenalty: 1,
             };
             previousData.data.memorandumPenalty = adjustedAmount;
             console.log(

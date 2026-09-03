@@ -92,10 +92,9 @@ export class AccountDepositDataDTO {
     @IsOptional()
     gstEntry: number;
 
-    @IsBoolean()
-    @IsOptional()
-    memoPenalty: boolean;
-    defaultValue: false;
+    @IsNumber()
+    memoPenalty: number;
+    defaultValue: 0;
 
     @IsNumber()
     @IsOptional()
