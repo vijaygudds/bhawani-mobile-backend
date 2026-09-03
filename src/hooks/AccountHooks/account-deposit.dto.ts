@@ -93,6 +93,7 @@ export class AccountDepositDataDTO {
     gstEntry: number;
 
     @IsNumber()
+    @IsOptional()
     memoPenalty: number;
     defaultValue: 0;
 
