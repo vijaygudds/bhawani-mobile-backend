@@ -555,7 +555,8 @@ export class AccountForPrint extends BaseHook {
                 accJson.remainingPenalty +
                 accJson.memorandumPenaltyRemaining +
                 accJson.gst_due +
-                Number(accJson.remaining_other_amount);
+                Number(accJson.remaining_other_amount) -
+                Number(accJson.extraEmiAmount);
             console.log('OverDuePremiumsAmount', accJson.OverDuePremiumsAmount);
             console.log('remainingPenalty', accJson.remainingPenalty);
             console.log('gst_due', accJson.gst_due);
