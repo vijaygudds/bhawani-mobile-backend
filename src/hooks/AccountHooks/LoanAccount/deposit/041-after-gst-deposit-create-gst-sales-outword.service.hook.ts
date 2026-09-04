@@ -44,7 +44,12 @@ export class AfterGstEntryCreateGstOutWordRecord extends BaseHook {
     > {
         // throw new Error('vljflsdffl');
         // if (previousData.data.gstEntry > 0) {
-        if (previousData.data.gstEntry > 0 && !previousData.data.memoPenalty) {
+        if (
+            previousData.data.gstEntry === 1 &&
+            previousData.data.memoPenalty === 0 &&
+            previousData.data.TransferMode === 0
+        ) {
+            // throw new Error('no this is gst deposit sales entry');
             // console.log(
             //     'previousData-General-OutWord => ',
             //     previousData.modelInstance,

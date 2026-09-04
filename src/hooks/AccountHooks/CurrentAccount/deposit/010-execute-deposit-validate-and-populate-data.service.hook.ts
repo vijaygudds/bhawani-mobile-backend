@@ -33,6 +33,7 @@ export class ValidateCurrentAccountDataAndCreateDepositTransaction extends BaseH
     ): Promise<
         AfterActionExecuteParams<CurrentAccount, AccountDepositDataDTO, UserDTO>
     > {
+        if (previousData.data.TransferMode > 0) return previousData;
         console.log('previousData-deposit => ', previousData.data);
         await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log(

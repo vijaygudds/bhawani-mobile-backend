@@ -45,6 +45,8 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             UserDTO
         >
     > {
+        if (!previousData.files || previousData.files.length == 0)
+            return previousData;
         const trModel = await this.transactionModel.findAll({
             where: {
                 uuid: previousData.data.transaction_uuid,
@@ -69,8 +71,6 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
         // console.log('trModel', trModel);
         // throw new Error('file save');
 
-        if (!previousData.files || previousData.files.length == 0)
-            return previousData;
         console.log('previousData.data.Amount  ', previousData.data.Amount);
         console.log(
             'after 90 update images  ',

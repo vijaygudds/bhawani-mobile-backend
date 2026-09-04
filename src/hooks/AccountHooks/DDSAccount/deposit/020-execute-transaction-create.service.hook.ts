@@ -38,7 +38,8 @@ export class ValidateDDSAccountDataAndCreateDepositTransaction extends BaseHook 
         // console.log('previousData-deposit => ', previousData.data);
 
         // console.log('previousModelInstance-deposit => ', previousData.modelInstance);
-
+        if (previousData.data.TransferMode > 0) return previousData;
+        // throw new Error('this is normal deposit entry');
         const member = await this.memberModel.findOne({
             where: { id: previousData.modelInstance.member_id },
             transaction,

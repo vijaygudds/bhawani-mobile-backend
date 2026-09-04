@@ -111,4 +111,8 @@ export class DefaultAccountDepositDataDTO {
 
     transaction_id?: number;
     transaction_uuid?: string;
+
+    @IsNumber()
+    @IsOptional()
+    TransferMode: number;
 }

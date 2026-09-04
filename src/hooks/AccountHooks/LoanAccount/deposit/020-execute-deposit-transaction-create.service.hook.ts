@@ -36,7 +36,8 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
         if (
             !previousData.data.gstEntry &&
             previousData.data.Amount &&
-            !previousData.data.memoPenalty
+            !previousData.data.memoPenalty &&
+            !previousData.data.TransferMode
         ) {
             console.log('file 2 In');
             // console.log('previousData-deposit => ', previousData.data);
@@ -45,7 +46,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
             //     'previousData.modelInstance',
             //     previousData.modelInstance,
             // );
-            // throw new Error('Emi Deposited file 2');
+            // throw new Error('no this is only deposit page');
             if (!previousData.user.branch_id) {
                 previousData.user.branch_id =
                     previousData.data.debit_account.branch_id;

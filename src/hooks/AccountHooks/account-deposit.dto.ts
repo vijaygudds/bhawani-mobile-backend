@@ -1,5 +1,6 @@
 import {
     IsBoolean,
+    isNumber,
     IsNumber,
     IsOptional,
     IsString,
@@ -96,6 +97,10 @@ export class AccountDepositDataDTO {
     @IsOptional()
     memoPenalty: number;
     defaultValue: 0;
+
+    @IsNumber()
+    @IsOptional()
+    TransferMode: number;
 
     @IsNumber()
     @IsOptional()

@@ -46,7 +46,11 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
         await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
         // if (previousData.data.gstEntry > 0) {
-        if (previousData.data.gstEntry > 0 && previousData.data.memoPenalty) {
+        if (
+            previousData.data.gstEntry > 0 &&
+            previousData.data.memoPenalty &&
+            previousData.data.TransferMode === 0
+        ) {
             console.log(
                 'previousData-GSTdeposit memo penalty => ',
                 previousData.data,

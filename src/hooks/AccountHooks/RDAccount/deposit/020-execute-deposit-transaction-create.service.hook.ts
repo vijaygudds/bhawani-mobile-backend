@@ -35,10 +35,10 @@ export class ValidateRDAccountDataAndCreateDepositTransaction extends BaseHook {
     ): Promise<
         AfterActionExecuteParams<RDAccount, AccountDepositDataDTO, UserDTO>
     > {
-        console.log(
-            'previousData-deposit  Amount=> ',
-            previousData.data.Amount,
-        );
+        if (previousData.data.TransferMode > 0) return previousData;
+        // console.log('previousData-deposit  Amount=> ', previousData.data);
+
+        // throw new Error('NO transfer mode');
 
         let narration = previousData.data.narration;
         if (!narration)

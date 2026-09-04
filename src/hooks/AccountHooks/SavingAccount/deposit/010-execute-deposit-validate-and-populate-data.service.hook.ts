@@ -33,7 +33,13 @@ export class ValidateSavingAccountDataAndCreateDepositTransaction extends BaseHo
     ): Promise<
         AfterActionExecuteParams<SavingAccount, AccountDepositDataDTO, UserDTO>
     > {
-        console.log('previousData-deposit => ', previousData.data);
+        if (previousData.data.TransferMode > 0) return previousData;
+        // console.log('previousData-deposit => ', previousData.data);
+        // throw new Error('NO Transfer Mode');
+
+        // console.log('previousData-deposit => ', previousData.data.TransferMode);
+        // throw new Error('not working in deposit');
+        // console.log('previousData-deposit => ', previousData.data);
         // await this._validateData(previousData.data, AccountDepositDataDTO);
         let narration = previousData.data.narration;
         if (!narration)

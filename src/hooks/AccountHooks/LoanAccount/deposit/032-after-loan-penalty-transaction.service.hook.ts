@@ -43,14 +43,15 @@ export class CreatePenaltyTransactionOnLoanAccount extends BaseHook {
         if (
             !previousData.data.gstEntry &&
             previousData.data.penalty &&
-            !previousData.data.memoPenalty
+            !previousData.data.memoPenalty &&
+            !previousData.data.TransferMode
         ) {
             console.log(
                 'IN previousData.data.penalty',
                 previousData.data.penalty,
             );
             // throw new Error('IN');
-
+            // throw new Error('no this is normal penalty deposit');
             // if (!previousData.data.penalty) return previousData;
             let narration = previousData.data.narration;
             if (narration) {
