@@ -39,6 +39,8 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         transaction: Transaction,
     ): Promise<BeforeHookParams<any>> {
         // console.log('Prucase Data Debug ===>>>>> ', previousData.data);
+        // console.log('Prucase Data Debug ===>>>>> ', previousData.data.items);
+        // throw new Error('vlkdfjg');
         // console.log('Prucase Data Items ===>>>>> ', previousData.data.items);
         previousData.data = await this._validateData(
             previousData.data,
@@ -65,6 +67,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
         let tdsEntryTotalGSt = 0;
         let totalCrAmount = 0;
         for (const item of previousData.data.items) {
+            // throw new Error('vlkjl');
             let totalDrAmount = item.item_amount;
             let totalTaxAmount = 0;
             let totalsgstAmount = 0;
@@ -82,7 +85,10 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 //     ),
                 // );
                 tdsEntryTotalCommission += Number(item.tax_excluded);
-                // console.log('taxExcludedAmount =>>>>', taxExcludedAmount);
+                console.log(
+                    'item.item.AccountNumber =>>>>',
+                    item.item.AccountNumber,
+                );
 
                 await itemTrans.addDebitAccount(
                     item.item.AccountNumber,
@@ -189,10 +195,10 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
                 console.log('totalDrAmount =>>>>', totalDrAmount);
                 console.log('totalDrAmount=> ', totalDrAmount);
             } else {
-                // await itemTrans.addDebitAccount(
-                //     item.item.AccountNumber,
-                //     totalDrAmount,
-                // );
+                await itemTrans.addDebitAccount(
+                    item.item.AccountNumber,
+                    totalDrAmount,
+                );
             }
         }
         await itemTrans.addCreditAccount(
@@ -204,7 +210,7 @@ export class CreatePurchaseTransactionOnExecutePurchaseAction extends BaseHook {
 
         console.log('totalCrAmount=> ', totalCrAmount);
         await itemTrans.execute();
-
+        totalCrAmount = 0;
         const tdsAmount: number = previousData.data.tds_amount;
         if (tdsAmount) {
             console.log('tdsAmount', tdsAmount);
