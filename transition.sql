@@ -2317,3 +2317,28 @@ END
 /* procedure END*/
 /* call procedure */
 CALL InsertPenalInterestOnLegalProcessAccounts ('2026-09-02', 476);
+
+/* 04-09-2026 */
+
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'PaymentVoucher',
+        NULL,
+        NULL,
+        ''
+    ),
+    (
+        NULL,
+        'DepositTransfer',
+        NULL,
+        NULL,
+        ''
+    );
