@@ -44,8 +44,8 @@ export class CheckMinimumBalanceOfDebitAccountInLoanAccountData extends BaseHook
         transaction: Transaction,
     ) {
         // console.log('previousData.debit account', previousData.data);
-        console.log('previousData.data.Amount', previousData.data.Amount);
-        console.log('previousData.data.Amount', previousData.data.penalty);
+        // console.log('previousData.data.Amount', previousData.data.Amount);
+        // console.log('previousData.data.Amount', previousData.data.penalty);
         if (typeof previousData.data.debit_account === 'string') {
             previousData.data.debit_account = JSON.parse(
                 previousData.data.debit_account,

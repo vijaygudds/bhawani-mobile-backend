@@ -44,11 +44,11 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
     ): Promise<AfterActionExecuteWithFilesParams<LoanAccount>> {
         let gstDue = Number(previousData.data.memorandumPenalty ?? 0);
         console.log('penalty hook - incoming gst due', gstDue);
-        // throw new Error('test');
         if (gstDue <= 0) {
             return previousData;
         }
 
+        // throw new Error('test');
         // Sirf Penalty type ki Cr rows (total credit jo penalty types se related hai)
         const gstRowCr = await this.gstTransactionModelRow.findAll({
             include: [
@@ -136,6 +136,7 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
                 Amount: adjustedAmount,
                 gstEntry: 1,
                 memoPenalty: 1,
+                TransferMode: 0,
             };
             previousData.data.memorandumPenalty = adjustedAmount;
             console.log(

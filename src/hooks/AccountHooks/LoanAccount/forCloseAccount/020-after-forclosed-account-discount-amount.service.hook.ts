@@ -29,6 +29,8 @@ export class AfterForClosedCheckDiscountAmount extends BaseHook {
         transaction: Transaction,
     ): Promise<AfterActionExecuteParams<LoanAccount>> {
         // console.log('Discount', previousData.data.discount);
+        // console.log('previous Data ', previousData.data);
+        // throw new Error('Discount Page');
         await previousData.modelInstance.reload({ transaction });
         const currentCr = Number(
             previousData.modelInstance.CurrentBalanceCr ?? 0,

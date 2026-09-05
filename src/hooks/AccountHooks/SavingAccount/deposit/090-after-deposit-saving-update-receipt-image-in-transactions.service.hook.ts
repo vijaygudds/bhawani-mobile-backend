@@ -46,6 +46,7 @@ export class AfterSavingDepositUpdateReceiptImageOnDepositTransaction extends Ba
             UserDTO
         >
     > {
+        // throw new Error(`Error saving transaction  `);
         const trModel = await this.transactionModel.findAll({
             where: {
                 uuid: previousData.data.transaction_uuid,
@@ -96,7 +97,6 @@ export class AfterSavingDepositUpdateReceiptImageOnDepositTransaction extends Ba
             }
         }
 
-        // throw new Error(`Error saving transaction  `);
         return previousData;
     }
 }

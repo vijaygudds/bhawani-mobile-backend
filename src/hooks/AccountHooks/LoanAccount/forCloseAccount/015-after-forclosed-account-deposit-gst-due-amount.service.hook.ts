@@ -184,7 +184,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
         //     if (!aIsPenalty && bIsPenalty) return 1;
         //     return 0; // JS ka sort stable hai (V8/Node me), so relative order preserve hoga
         // });
-        console.log('adjustedRows', adjustedRows);
+        // console.log('adjustedRows', adjustedRows);
         // throw new Error('adjustedRows');
         for (const adj of adjustedRows) {
             console.log('adj', adj);
@@ -222,9 +222,11 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                 Amount: adj.adjustedAmount,
                 gstEntry: 1,
                 memoPenalty: 0,
+                TransferMode: 0,
                 // file: undefined,
             };
-            // console.log('data', data);
+            console.log('data', data);
+            // throw new Error('GST DUE TRANSAction');
             if (previousData.data.gst_due > 0) {
                 await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
                     'LoanAccount',
@@ -237,7 +239,6 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
             }
         }
         console.log('Forclose GST uuid', previousData.data.uuid);
-        // throw new Error('GST DUE TRANSAction');
         return previousData;
     }
 }

@@ -45,13 +45,22 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
     > {
         await this._validateData(previousData.data, AccountDepositDataDTO);
         // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
+        // console.log('previousData-GSTdeposit => ', previousData.data);
+        // console.log('previousData-gst value => ', previousData.data.gstEntry);
+        // console.log(
+        //     'previousData.data.memoPenalty => ',
+        //     previousData.data.memoPenalty,
+        // );
+        // console.log(
+        //     'previousData.data.TransferMode => ',
+        //     previousData.data.TransferMode,
+        // );
         // if (previousData.data.gstEntry > 0) {
         if (
             previousData.data.gstEntry === 1 &&
             previousData.data.memoPenalty === 0 &&
             previousData.data.TransferMode === 0
         ) {
-            console.log('previousData-GSTdeposit => ', previousData.data);
             console.log(
                 'gst first transaction_uuid',
                 previousData.data.transaction_uuid,
