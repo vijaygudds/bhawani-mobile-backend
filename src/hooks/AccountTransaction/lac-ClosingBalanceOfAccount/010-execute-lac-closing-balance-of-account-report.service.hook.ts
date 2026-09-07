@@ -109,11 +109,34 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 CASE 
                     WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
                     ELSE NULL
-                END AS lock_status_changed_reason
+                END AS lock_status_changed_reason,
+                m.id AS member_id,
+                CASE WHEN a.account_type = 'SM' THEN msb.AccountNumber ELSE NULL END AS saving_account,
+                CASE WHEN a.account_type = 'SM' THEN msbb.name ELSE NULL END AS saving_branch
             FROM
                 accounts AS a
             JOIN
                 members AS m ON m.id = a.member_id
+            LEFT JOIN
+    (
+        SELECT sub.*
+        FROM (
+            SELECT 
+                acc.*,
+                ROW_NUMBER() OVER (
+                    PARTITION BY acc.member_id 
+                    ORDER BY acc.created_at DESC   -- ya jo bhi tiebreaker sahi ho
+                ) AS rn
+            FROM accounts acc
+            WHERE acc.account_type = 'Saving' 
+              AND acc.ActiveStatus = 1
+              AND acc.DefaultAC = false            -- default/template accounts exclude karo
+        ) sub
+        WHERE sub.rn = 1
+    ) AS msb ON msb.member_id = m.id
+
+            LEFT JOIN
+                branches AS msbb on msbb.id = msb.branch_id    
             LEFT JOIN
                 (
                     SELECT

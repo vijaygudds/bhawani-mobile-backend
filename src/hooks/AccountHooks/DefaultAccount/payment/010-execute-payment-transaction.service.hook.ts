@@ -40,7 +40,9 @@ export class CreateDefaultAccountPaymentTransaction extends BaseHook {
         );
         // throw new Error('Payment Transaction');
 
-        const narration = `Interest posting in Loan Account ${previousData.modelInstance.AccountNumber}`;
+        const narration = previousData.data.narration
+            ? previousData.data.narration
+            : `Being Amount payment to ${previousData.modelInstance.AccountNumber}`;
 
         const trans = this.transactionService.createNewTransaction(
             await this.transactionService.getTransactionTypeId(
