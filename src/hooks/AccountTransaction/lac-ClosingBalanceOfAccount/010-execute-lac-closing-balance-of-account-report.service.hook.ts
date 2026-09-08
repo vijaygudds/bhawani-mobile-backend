@@ -111,32 +111,47 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                     ELSE NULL
                 END AS lock_status_changed_reason,
                 m.id AS member_id,
-                CASE WHEN a.account_type = 'SM' THEN msb.AccountNumber ELSE NULL END AS saving_account,
-                CASE WHEN a.account_type = 'SM' THEN msbb.name ELSE NULL END AS saving_branch
+               -- CASE WHEN a.account_type = 'SM' THEN msb.AccountNumber ELSE NULL END AS saving_account,
+               -- CASE WHEN a.account_type = 'SM' THEN msbb.name ELSE NULL END AS saving_branch
+                CASE WHEN a.account_type = 'SM' THEN msb.saving_accounts ELSE NULL END AS saving_account,
+                CASE WHEN a.account_type = 'SM' THEN msb.saving_branches ELSE NULL END AS saving_branch
             FROM
                 accounts AS a
             JOIN
                 members AS m ON m.id = a.member_id
+            -- LEFT JOIN
+            --     (
+            --         SELECT sub.*
+            --         FROM (
+            --             SELECT 
+            --                 acc.*,
+            --                 ROW_NUMBER() OVER (
+            --                     PARTITION BY acc.member_id 
+            --                     ORDER BY acc.created_at DESC   -- ya jo bhi tiebreaker sahi ho
+            --                 ) AS rn
+            --             FROM accounts acc
+            --             WHERE acc.account_type = 'Saving' 
+            --             AND acc.ActiveStatus = 1
+            --             AND acc.DefaultAC = false            -- default/template accounts exclude karo
+            --         ) sub
+            --         WHERE sub.rn = 1
+            -- ) AS msb ON msb.member_id = m.id
+            
+            -- LEFT JOIN
+            --    branches AS msbb on msbb.id = msb.branch_id    
             LEFT JOIN
-    (
-        SELECT sub.*
-        FROM (
-            SELECT 
-                acc.*,
-                ROW_NUMBER() OVER (
-                    PARTITION BY acc.member_id 
-                    ORDER BY acc.created_at DESC   -- ya jo bhi tiebreaker sahi ho
-                ) AS rn
-            FROM accounts acc
-            WHERE acc.account_type = 'Saving' 
-              AND acc.ActiveStatus = 1
-              AND acc.DefaultAC = false            -- default/template accounts exclude karo
-        ) sub
-        WHERE sub.rn = 1
-    ) AS msb ON msb.member_id = m.id
-
-            LEFT JOIN
-                branches AS msbb on msbb.id = msb.branch_id    
+            (
+                SELECT 
+                    acc.member_id,
+                    GROUP_CONCAT(acc.AccountNumber ORDER BY acc.created_at DESC SEPARATOR ', ') AS saving_accounts,
+                    GROUP_CONCAT(DISTINCT b.name ORDER BY b.name SEPARATOR ', ') AS saving_branches
+                FROM accounts acc
+                LEFT JOIN branches b ON b.id = acc.branch_id
+                WHERE acc.account_type = 'Saving'
+                AND acc.scheme_json->>'$.is_security' = 0
+                AND acc.DefaultAC = false
+                GROUP BY acc.member_id
+            ) AS msb ON msb.member_id = m.id
             LEFT JOIN
                 (
                     SELECT
