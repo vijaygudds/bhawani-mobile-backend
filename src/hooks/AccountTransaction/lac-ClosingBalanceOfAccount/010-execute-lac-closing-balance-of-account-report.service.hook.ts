@@ -114,6 +114,7 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                -- CASE WHEN a.account_type = 'SM' THEN msb.AccountNumber ELSE NULL END AS saving_account,
                -- CASE WHEN a.account_type = 'SM' THEN msbb.name ELSE NULL END AS saving_branch
                 CASE WHEN a.account_type = 'SM' THEN msb.saving_accounts ELSE NULL END AS saving_account,
+                CASE WHEN a.account_type = 'SM' THEN msb.saving_inactiveType ELSE NULL END AS saving_inactiveType,
                 CASE WHEN a.account_type = 'SM' THEN msb.saving_branches ELSE NULL END AS saving_branch
             FROM
                 accounts AS a
@@ -144,6 +145,7 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                 SELECT 
                     acc.member_id,
                     GROUP_CONCAT(acc.AccountNumber ORDER BY acc.created_at DESC SEPARATOR ', ') AS saving_accounts,
+                    GROUP_CONCAT(acc.locking_type ORDER BY acc.created_at DESC SEPARATOR ', ') AS saving_inactiveType,
                     GROUP_CONCAT(DISTINCT b.name ORDER BY b.name SEPARATOR ', ') AS saving_branches
                 FROM accounts acc
                 LEFT JOIN branches b ON b.id = acc.branch_id
