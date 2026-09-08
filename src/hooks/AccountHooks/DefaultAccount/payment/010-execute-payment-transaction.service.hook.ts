@@ -34,9 +34,24 @@ export class CreateDefaultAccountPaymentTransaction extends BaseHook {
         previousData: BeforeActionExecuteParams<DefaultAccount, any, UserDTO>,
         transaction: Transaction,
     ): Promise<AfterActionExecuteParams<DefaultAccount, any, UserDTO>> {
+        // console.log('previousData.data.gstEntry  ===  ', previousData.data);
+        if (typeof previousData.data === 'string') {
+            previousData.data = JSON.parse(previousData.data);
+        }
+
+        // deposit_account bhi stringified JSON hai — isko bhi parse karo
+        if (typeof previousData.data.deposit_account === 'string') {
+            previousData.data.deposit_account = JSON.parse(
+                previousData.data.deposit_account,
+            );
+        }
+
+        previousData.data.Amount = Number(previousData.data.Amount);
+        previousData.data.gstEntry = Number(previousData.data.gstEntry);
+        previousData.data.id = Number(previousData.data.id);
         console.log(
             'previousData.data=> Interest Posting =>',
-            previousData.data.deposit_account,
+            previousData.data,
         );
         // throw new Error('Payment Transaction');
 
