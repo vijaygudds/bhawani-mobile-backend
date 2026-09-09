@@ -9,6 +9,7 @@ import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import {
     SPACE,
     TRA_JV_ENTRY,
+    TRA_JV_TDS_ENTRY,
     TRA_PURCHASE_ENTRY,
     TRA_TDS,
 } from 'src/dto/constants';
@@ -60,7 +61,7 @@ export class ValidateDefaultAccountDataAndCreateJVTransaction extends BaseHook {
 
         console.log('totalDrAmount ===>>>>> ', totalDrAmount);
         const narration = previousData.data.narration;
-        let transaction_type = TRA_JV_ENTRY;
+        let transaction_type = TRA_JV_TDS_ENTRY;
         if (previousData.data.is_gstInvoice) {
             transaction_type = TRA_PURCHASE_ENTRY;
         }

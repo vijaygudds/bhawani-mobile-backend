@@ -91,6 +91,7 @@ export class ExecuteAccountStatementForCombinedStatementHook extends BaseHook {
                         [Op.notIn]: [
                             66, /* 65, */ 68, 69, 70, /* 71, */ 75, 77, 78, 80,
                             81, 82, 83, 84, 86, 87, /* 13, */ 92, 93, 94, 95,
+                            96, 97,
                         ],
                     },
                 },
@@ -109,6 +110,7 @@ export class ExecuteAccountStatementForCombinedStatementHook extends BaseHook {
                         [Op.notIn]: [
                             66, /* 65, */ 68, 69, 70, /* 71, */ 75, 77, 78, 80,
                             81, 82, 83, 84, 86, 87, /* 13, */ 92, 93, 94, 95,
+                            96, 97,
                         ],
                     },
                 },
@@ -151,7 +153,7 @@ export class ExecuteAccountStatementForCombinedStatementHook extends BaseHook {
                 transaction_type_id: {
                     [Op.notIn]: [
                         66, /* 65, */ 68, 69, 70, /* 71, */ 75, 77, 78, 80, 81,
-                        82, 83, 84, 86, 87, 92, 93, 94, 95, 13,
+                        82, 83, 84, 86, 87, 92, 93, 94, 95, 13, 96, 97,
                     ],
                 },
                 //  65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,

@@ -80,6 +80,7 @@ export const TRA_FD_ACCOUNT_AMOUNT_WITHDRAWAL =
 export const TRA_LOAN_ACCOUNT_OPEN = 'LoanAccountOpen';
 export const TRA_CC_ACCOUNT_OPEN = 'CCAccountOpen';
 export const TRA_JV_ENTRY = 'Journal Voucher Entry';
+export const TRA_JV_TDS_ENTRY = 'JV TDS';
 export const TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY =
     'Default Account Deposit Enrty';
 export const TRA_SM_ACCOUNT_DEPOSIT_ENTRY = 'Default SM Deposit Entry';

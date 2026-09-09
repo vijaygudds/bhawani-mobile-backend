@@ -2342,3 +2342,19 @@ VALUES (
         NULL,
         ''
     );
+
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'JV TDS',
+        NULL,
+        NULL,
+        ''
+    );

@@ -110,7 +110,7 @@ export class LACClosingBalanceOfAccountReport extends BaseHook {
                     WHEN a.LockingStatus = 1 THEN a.lock_status_changed_reason
                     ELSE NULL
                 END AS lock_status_changed_reason,
-                m.id AS member_id,
+               -- m.id AS member_id,
                -- CASE WHEN a.account_type = 'SM' THEN msb.AccountNumber ELSE NULL END AS saving_account,
                -- CASE WHEN a.account_type = 'SM' THEN msbb.name ELSE NULL END AS saving_branch
                 CASE WHEN a.account_type = 'SM' THEN msb.saving_accounts ELSE NULL END AS saving_account,
