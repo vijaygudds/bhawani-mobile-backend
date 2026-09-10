@@ -95,7 +95,7 @@ export class LACLegalEmiDueListReport extends BaseHook {
             const otherChanges =
                 '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
             const otherReceived =
-                '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
+                '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,99';
 
             switch (recovery_type) {
                 case 'is_given_for_legal_process':

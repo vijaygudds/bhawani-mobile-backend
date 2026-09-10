@@ -104,10 +104,10 @@ export class LACLoanEmiDueListReport extends BaseHook {
             const otherChanges =
                 '65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,31,8,28';
             const otherReceived =
-                '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84';
+                '52, 65, 70, 68, 77, 86, 80, 84, 83, 66, 71, 75, 78, 69, 82, 81, 84,99';
 
             const AllTransactionTypesReceivedAmount =
-                '18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,  86, 87';
+                '18, 52, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84,  86, 87,99';
 
             // switch (recovery_type) {
             //     case 'is_given_for_legal_process':
