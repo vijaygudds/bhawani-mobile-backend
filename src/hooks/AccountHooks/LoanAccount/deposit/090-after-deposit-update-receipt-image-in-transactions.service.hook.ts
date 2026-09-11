@@ -45,59 +45,35 @@ export class AfterDepositUpdateReceiptImageOnRelatedTransaction extends BaseHook
             UserDTO
         >
     > {
-        if (!previousData.files || previousData.files.length == 0)
-            return previousData;
         const trModel = await this.transactionModel.findAll({
             where: {
                 uuid: previousData.data.transaction_uuid,
             },
             transaction,
         });
-        if (previousData.data.receipt_date !== 'null') {
-            if (trModel.length > 0) {
-                if (trModel) {
-                    for (const tr of trModel) {
-                        // tr.receipt_image = receiptImagePath;
-                        // tr.receipt_date = previousData.data.receipt_date;
-                        if (previousData.data.receipt_date !== 'null') {
-                            tr.receipt_date = previousData.data.receipt_date;
-                        }
-                        await tr.save({ transaction });
-                    }
-                }
-            }
-        }
-        // console.log('files', previousData.files);
-        // console.log('trModel', trModel);
-        // throw new Error('file save');
 
-        console.log('previousData.data.Amount  ', previousData.data.Amount);
-        console.log(
-            'after 90 update images  ',
-            previousData.data.transaction_id,
-        );
-        console.log(
-            'after 90 update imagescfffff  ',
-            previousData.data.transaction_uuid,
-        );
-
-        console.log('trModel', trModel);
-        const receiptImagePath = await this.fileService.uploadFile(
-            `uploads/AccountTransaction/${previousData.data.transaction_id}`,
-            'deposit_receipt',
-            previousData.files[0],
-        );
-        console.log('files Path', receiptImagePath);
-        if (trModel) {
+        // receipt_date update - files ke bina bhi chalega
+        if (previousData.data.receipt_date !== 'null' && trModel.length > 0) {
             for (const tr of trModel) {
-                tr.receipt_image = receiptImagePath;
-                // tr.receipt_date = previousData.data.receipt_date;
-                // if (previousData.data.receipt_date !== 'null') {
-                //     tr.receipt_date = previousData.data.receipt_date;
-                // }
+                tr.receipt_date = previousData.data.receipt_date;
                 await tr.save({ transaction });
             }
         }
+
+        // receipt_image update - sirf tab jab file aayi ho
+        if (previousData.files && previousData.files.length > 0) {
+            const receiptImagePath = await this.fileService.uploadFile(
+                `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+                'deposit_receipt',
+                previousData.files[0],
+            );
+
+            for (const tr of trModel) {
+                tr.receipt_image = receiptImagePath;
+                await tr.save({ transaction });
+            }
+        }
+
         console.log('previous data', previousData.data);
         // throw new Error('Could not');
         return previousData;

@@ -53,44 +53,72 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
         // console.log('previousData-General-GSTdeposit  031 file=> ');
         // console.log('previousData.files==>  ', previousData.files);
 
-        if (!previousData.files || previousData.files.length == 0)
-            return previousData;
-        console.log('previousData', previousData.files);
-        console.log(
-            'after 90 update images  ',
-            previousData.data.transaction_id,
-        );
-        console.log(
-            'after 90 update images  ',
-            previousData.data.transaction_uuid,
-        );
+        // if (!previousData.files || previousData.files.length == 0)
+        //     return previousData;
+        // console.log('previousData', previousData.files);
+        // console.log(
+        //     'after 90 update images  ',
+        //     previousData.data.transaction_id,
+        // );
+        // console.log(
+        //     'after 90 update images  ',
+        //     previousData.data.transaction_uuid,
+        // );
 
+        // const trModel = await this.transactionModel.findAll({
+        //     where: {
+        //         uuid: previousData.data.transaction_uuid,
+        //     },
+        //     transaction,
+        // });
+        // console.log('trModel', trModel);
+        // const receiptImagePath = await this.fileService.uploadFile(
+        //     `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+        //     'deposit_receipt',
+        //     previousData.files[0],
+        // );
+        // console.log('files Path', receiptImagePath);
+        // if (trModel.length > 0) {
+        //     for (const tr of trModel) {
+        //         // console.log(
+        //         //     'previousData.data.receipt_date',
+        //         //     previousData.data.receipt_date,
+        //         // );
+        //         if (previousData.data.receipt_date !== 'null') {
+        //             tr.receipt_date = previousData.data.receipt_date;
+        //         }
+        //         tr.receipt_image = receiptImagePath;
+        //         if (previousData.data.receipt_date !== 'null') {
+        //             tr.receipt_date = previousData.data.receipt_date;
+        //         }
+        //         await tr.save({ transaction });
+        //     }
+        // }
         const trModel = await this.transactionModel.findAll({
             where: {
                 uuid: previousData.data.transaction_uuid,
             },
             transaction,
         });
-        console.log('trModel', trModel);
-        const receiptImagePath = await this.fileService.uploadFile(
-            `uploads/AccountTransaction/${previousData.data.transaction_id}`,
-            'deposit_receipt',
-            previousData.files[0],
-        );
-        console.log('files Path', receiptImagePath);
-        if (trModel.length > 0) {
+
+        // receipt_date update - files ke bina bhi chalega
+        if (previousData.data.receipt_date !== 'null' && trModel.length > 0) {
             for (const tr of trModel) {
-                // console.log(
-                //     'previousData.data.receipt_date',
-                //     previousData.data.receipt_date,
-                // );
-                if (previousData.data.receipt_date !== 'null') {
-                    tr.receipt_date = previousData.data.receipt_date;
-                }
+                tr.receipt_date = previousData.data.receipt_date;
+                await tr.save({ transaction });
+            }
+        }
+
+        // receipt_image update - sirf tab jab file aayi ho
+        if (previousData.files && previousData.files.length > 0) {
+            const receiptImagePath = await this.fileService.uploadFile(
+                `uploads/AccountTransaction/${previousData.data.transaction_id}`,
+                'deposit_receipt',
+                previousData.files[0],
+            );
+
+            for (const tr of trModel) {
                 tr.receipt_image = receiptImagePath;
-                if (previousData.data.receipt_date !== 'null') {
-                    tr.receipt_date = previousData.data.receipt_date;
-                }
                 await tr.save({ transaction });
             }
         }
