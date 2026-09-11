@@ -23,20 +23,21 @@ export class LACAgentComparativeReport extends BaseHook {
         console.log('Agent collection', previousData.fetchOptions);
         // throw new Error('aegnt collection not found');
         if (report_type === 'collection') {
-            let accountTransactionType: { [key: string]: number };
+            // let accountTransactionType: { [key: string]: number };
+            let accountTransactionType: { [key: string]: number[] };
 
             if (account_type === 'All') {
                 accountTransactionType = {
-                    Recurring: 10,
-                    DDS: 20,
+                    Recurring: [10, 99],
+                    DDS: [20, 99],
                 };
             } else if (account_type === 'Recurring') {
                 accountTransactionType = {
-                    Recurring: 10,
+                    Recurring: [10, 99],
                 };
             } else if (account_type === 'DDS') {
                 accountTransactionType = {
-                    DDS: 20,
+                    DDS: [20, 99],
                 };
             }
             const accountConditions = `
@@ -78,8 +79,8 @@ export class LACAgentComparativeReport extends BaseHook {
             const fields = Object.entries(accountTransactionType)
                 .map(
                     ([key, tr_type]) => `
-                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.account_id = a.id THEN a.id ELSE NULL END) AS ${key}_accounts_count,
-                    SUM(CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.account_id = a.id THEN tr.amountCr ELSE 0 END) AS ${key}_amount
+                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id IN (${tr_type}) AND tr.account_id = a.id THEN a.id ELSE NULL END) AS ${key}_accounts_count,
+                    SUM(CASE WHEN tr.transaction_type_id IN (${tr_type}) AND tr.account_id = a.id THEN tr.amountCr ELSE 0 END) AS ${key}_amount
                 `,
                 )
                 .join(', ');

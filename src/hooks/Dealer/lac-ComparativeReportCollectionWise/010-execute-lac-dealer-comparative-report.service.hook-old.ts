@@ -75,7 +75,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
         const filedTypeList = filedType.map((type) => `'${type}'`).join(',');
         const conditions = [`a.account_type IN (${filedTypeList})`];
 
-        const emiTransactiontype = 18;
+        const emiTransactiontype = [18, 99];
         const penaltyTransactiontype = 52;
         const gstTransactiontype = [
             66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,
@@ -139,7 +139,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     .map(
                         (type) => `
                 
-                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id = ${emiTransactiontype} AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
+                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${emiTransactiontype}) AND EXTRACT(MONTH FROM tr.created_at) = ${month} AND EXTRACT(YEAR FROM tr.created_at) = ${year} THEN tr.amountCr ELSE 0 END) AS ${type.replace(
                     /\s+/g,
                     '_',
                 )}_EmiAmount_${formatted},
@@ -152,7 +152,7 @@ export class LACDealerComparativeCollectionReport extends BaseHook {
                     '_',
                 )}_GSTAmount_${formatted},
                SUM(CASE WHEN a.account_type = '${type}' AND tr.transaction_type_id IN (${[
-                   emiTransactiontype,
+                   ...emiTransactiontype,
                    penaltyTransactiontype,
                    ...gstTransactiontype,
                ].join(
