@@ -390,7 +390,10 @@ export class AccountForPrint extends BaseHook {
             accJson.actualEmiAmountCredit = await this.rowModel.sum(
                 'amountCr',
                 {
-                    where: { transaction_type_id: 18, account_id: accJson.id },
+                    where: {
+                        transaction_type_id: { [Op.in]: [18, 99] },
+                        account_id: accJson.id,
+                    },
                     transaction,
                 },
             );
@@ -1257,7 +1260,7 @@ export class AccountForPrint extends BaseHook {
             transaction_type_id: {
                 [Op.notIn]: [
                     65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
-                    87, 8, 28, 31, 18, 96, 97,
+                    87, 8, 28, 31, 18, 96, 97, 99,
                 ],
             },
         };
@@ -1297,7 +1300,7 @@ export class AccountForPrint extends BaseHook {
             transaction_type_id: {
                 [Op.notIn]: [
                     65, 70, 68, 77, 86, 80, 83, 84, 71, 66, 75, 78, 69, 82, 81,
-                    87, 52, 18, 96, 97,
+                    87, 52, 18, 96, 97, 99,
                 ],
             },
         };
