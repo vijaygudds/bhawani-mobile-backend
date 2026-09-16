@@ -465,7 +465,7 @@ export class AccountService {
             await this.transactionService.getTransactionTypeId(
                 TRA_PENALTY_AMOUNT_RECEIVED,
             ),
-            user.branch_id,
+            user.branch_id ? user.branch_id : creditAccount.branch_id,
             narration,
             user.workingDate.toString(false),
             user.id,

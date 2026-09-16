@@ -5,7 +5,12 @@ import { TransactionService } from '../../../../transaction/transaction.service'
 import { AccountService } from '../../../../account/account.service';
 import { Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
-import { CASH_ACCOUNT_SCHEME, SPACE } from 'src/dto/constants';
+import {
+    CASH_ACCOUNT_SCHEME,
+    SPACE,
+    TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+    TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+} from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
@@ -14,6 +19,8 @@ import { InjectModel } from '@nestjs/sequelize';
 import Account from 'src/models/Account';
 import { MemorandumTransaction } from 'src/models/Memorandum/MemorandumTransaction';
 import { MemorandumTransactionRow } from 'src/models/Memorandum/MemorandumTransactionRow';
+import { Op } from 'sequelize';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction extends BaseHook {
@@ -51,6 +58,57 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
             previousData.data.memoPenalty &&
             previousData.data.TransferMode === 0
         ) {
+            // Step 1: find matching memo record(s) for this account + type
+            const memoRecords = await this.gstTransactionModel.findAll({
+                where: {
+                    // account_id: accJson.id,
+                    memorandum_type: {
+                        [Op.in]: [
+                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+                        ],
+                    },
+                },
+                attributes: ['id'],
+                transaction,
+            });
+            const memoIds = memoRecords.map((m) => m.id);
+            // Step 2: sum rows linked to that memo
+            const memorandumPenalty = memoIds.length
+                ? await this.gstTransactionModelRow.sum('amountDr', {
+                      where: {
+                          memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
+                          account_id: previousData.modelInstance.id,
+                      },
+                      transaction,
+                  })
+                : 0;
+            const memorandumPenaltyReceived = memoIds.length
+                ? await this.gstTransactionModelRow.sum('amountCr', {
+                      where: {
+                          memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
+                          account_id: previousData.modelInstance.id,
+                      },
+                      transaction,
+                  })
+                : 0;
+            const memorandumPenaltyRemaining =
+                memorandumPenalty - memorandumPenaltyReceived;
+            console.log(
+                'memorandumPenaltyRemaining => ',
+                memorandumPenaltyRemaining,
+            );
+            if (
+                memorandumPenaltyRemaining < previousData.data.memorandumPenalty
+            ) {
+                throw new ValidationException({
+                    penalty: [
+                        "Can't deposit more than Debit Memorandum Penalty Amount " +
+                            memorandumPenaltyRemaining,
+                    ],
+                });
+            }
+
             console.log(
                 'previousData-GSTdeposit memo penalty => ',
                 previousData.data,

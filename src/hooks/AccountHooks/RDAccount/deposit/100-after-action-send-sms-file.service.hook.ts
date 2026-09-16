@@ -7,6 +7,7 @@ import { SmsService } from 'src/sms/sms.service';
 import { InjectModel } from '@nestjs/sequelize';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
 import { MyDate } from 'src/helper/my-date';
+import { Op } from 'sequelize';
 
 @Injectable()
 export class AfterActionSendSMS extends BaseHook {
@@ -33,7 +34,7 @@ export class AfterActionSendSMS extends BaseHook {
             {
                 where: {
                     account_id: previousData.modelInstance.id,
-                    transaction_type_id: 10,
+                    transaction_type_id: { [Op.in]: [10, 99] },
                     // created_at: {
                     //     [Op.lt]: from_date,
                     // },
@@ -48,7 +49,7 @@ export class AfterActionSendSMS extends BaseHook {
             {
                 where: {
                     account_id: previousData.modelInstance.id,
-                    transaction_type_id: 10,
+                    transaction_type_id: { [Op.in]: [10, 99] },
                     // created_at: {
                     //     [Op.lt]: from_date,
                     // },

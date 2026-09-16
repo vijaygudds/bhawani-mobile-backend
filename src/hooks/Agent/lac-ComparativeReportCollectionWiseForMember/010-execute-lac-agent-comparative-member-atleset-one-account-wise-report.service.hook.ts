@@ -27,11 +27,12 @@ export class LACAgentComparativeForMemberOnlyOneAccountWiseReport extends BaseHo
         // Define default account types
         // if (report_type === 'collection') {
         // ✅ Fix comparison operator
-        let accountTransactionType: { [key: string]: number };
+        // let accountTransactionType: { [key: string]: number };
+        let accountTransactionType: { [key: string]: number[] };
         if (account_type === 'Recurring') {
-            accountTransactionType = { Recurring: 10 };
+            accountTransactionType = { Recurring: [10, 99] };
         } else {
-            accountTransactionType = { DDS: 20 };
+            accountTransactionType = { DDS: [20, 99] };
         }
 
         const accountConditions = `
@@ -48,8 +49,8 @@ export class LACAgentComparativeForMemberOnlyOneAccountWiseReport extends BaseHo
         const fields = Object.entries(accountTransactionType)
             .map(
                 ([key, tr_type]) => `
-                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.account_id = a.id THEN a.id ELSE NULL END) AS ${key}_accounts_count,
-                    SUM(CASE WHEN tr.transaction_type_id = ${tr_type} AND tr.account_id = a.id THEN tr.amountCr ELSE 0 END) AS ${key}_amount
+                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id IN (${tr_type}) AND tr.account_id = a.id THEN a.id ELSE NULL END) AS ${key}_accounts_count,
+                    SUM(CASE WHEN tr.transaction_type_id IN (${tr_type}) AND tr.account_id = a.id THEN tr.amountCr ELSE 0 END) AS ${key}_amount
                 `,
             )
             .join(', ');
@@ -108,18 +109,18 @@ export class LACAgentComparativeForMemberOnlyOneAccountWiseReport extends BaseHo
                     m.name AS member_name,
                     m.PhoneNos AS phone_no,
                     COUNT(DISTINCT CASE 
-                        WHEN tr.transaction_type_id = ${
+                        WHEN tr.transaction_type_id IN ( ${
                             Object.values(accountTransactionType)[0]
-                        } 
+                        } )
                         THEN a.member_id 
                         ELSE NULL 
                     END) AS ${
                         Object.keys(accountTransactionType)[0]
                     }_member_count,
                     SUM(CASE 
-                        WHEN tr.transaction_type_id = ${
+                        WHEN tr.transaction_type_id IN ( ${
                             Object.values(accountTransactionType)[0]
-                        } 
+                        } )
                         THEN tr.amountCr 
                         ELSE 0 
                     END) AS ${Object.keys(accountTransactionType)[0]}_amount
