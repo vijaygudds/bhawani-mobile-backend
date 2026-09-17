@@ -37,12 +37,14 @@ export class ValidateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             UserDTO
         >
     > {
-        console.log('previousData-bank-withdrawl => ', previousData.data);
+        // console.log('previousData-bank-withdrawl => ', previousData.data);
+
         await this._validateData(
             previousData.data,
             DefaultAccountWithDrawalDataDTO,
         );
-
+        if (previousData.data.isDepositWithdrawal) return previousData;
+        // throw new Error('default bank Withdrawal');
         // console.log(
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,

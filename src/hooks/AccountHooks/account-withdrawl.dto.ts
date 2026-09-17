@@ -95,6 +95,11 @@ export class AccountWithdrawlDataDTO {
     deactivatedSavingAccount?: boolean;
     postInterest?: boolean;
 
+    /* this value use only default account normal withdrawal only  */
+    @IsNumber()
+    @IsOptional()
+    isDepositWithdrawal: number;
+
     @ValidateNested({ each: true })
     credit_account: CreditAccount;
 }

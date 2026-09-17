@@ -1,4 +1,9 @@
-import { IsNumber, IsString, ValidateNested } from 'class-validator';
+import {
+    IsNumber,
+    IsOptional,
+    IsString,
+    ValidateNested,
+} from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 // class debitAccountDTO {
@@ -72,6 +77,10 @@ export class DefaultAccountWithDrawalDataDTO {
     transaction_reference: string;
     @IsString()
     transaction_reference_type: 'cash' | 'online' | 'cheque' | 'transfer';
+
+    @IsNumber()
+    isDepositWithdrawal: number;
+    defaultValue: 0;
     // @IsNumber()
     // @IsNotEmpty()
     // @Transform(({ value }) =>
