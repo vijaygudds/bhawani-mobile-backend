@@ -105,7 +105,13 @@ export class AccountForPrint extends BaseHook {
                         {
                             model: Account,
                             as: 'accounts',
-                            attributes: ['id', 'AccountNumber'],
+                            attributes: [
+                                'id',
+                                'AccountNumber',
+                                'Nominee',
+                                'NomineeAge',
+                                'RelationWithNominee',
+                            ],
                             where: { account_type: 'SM' },
                         },
                     ],
@@ -172,6 +178,10 @@ export class AccountForPrint extends BaseHook {
             );
             accJson.memberSMAccountNumber =
                 accJson.member.accounts[0].AccountNumber;
+            accJson.memberNominee = accJson.member.accounts[0].Nominee;
+            accJson.memberNomineeAge = accJson.member.accounts[0].NomineeAge;
+            accJson.memberNomineeRelation =
+                accJson.member.accounts[0].RelationWithNominee;
 
             accJson.PaidEmiCount = await this.premiumModel.count({
                 where: {
@@ -536,9 +546,62 @@ export class AccountForPrint extends BaseHook {
             accJson.totalPenalty = accJson.AmountDebitedPenalty;
             accJson.unPostedPenalty =
                 accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
-            console.log('memoRecord', memoRecords);
+            // console.log('memoRecord', memoRecords);
             console.log('accJson.memorandumPenalty', accJson.memorandumPenalty);
             console.log('accJson.totalPenalty', accJson.totalPenalty);
+
+            /* Calculate UnPosted Interest after account is in legal*/
+            let unPostedInterest = 0;
+            if (accJson.is_given_for_legal_process) {
+                const lastInterestTransaction = await this.rowModel.findOne({
+                    where: { transaction_type_id: 28, account_id: accJson.id },
+                    order: [['id', 'DESC']],
+                    transaction,
+                });
+                const unPostedInterestEMI = await this.premiumModel.findAll({
+                    where: {
+                        account_id: accJson.id,
+                        DueDate: {
+                            [Op.gt]: lastInterestTransaction.created_at,
+                            [Op.lt]: previousData.user.workingDate.toString(),
+                        },
+                    },
+                });
+                const emiNumbers = unPostedInterestEMI
+                    .map((p) => {
+                        const monthsDiff =
+                            (new MyDate(p.DueDate).getFullYear() -
+                                new MyDate(accJson.created_at).getFullYear()) *
+                                12 +
+                            (new MyDate(p.DueDate).getMonth() -
+                                new MyDate(accJson.created_at).getMonth());
+                        return monthsDiff;
+                    })
+                    .sort((a, b) => a - b);
+
+                const startEMI = emiNumbers[0];
+                const endEMI = emiNumbers[emiNumbers.length - 1];
+                unPostedInterest = this.calculateUnPostedInterest(
+                    accJson.Amount,
+                    accJson.scheme_json.Interest,
+                    accJson.totalEmiCount,
+                    startEMI,
+                    endEMI,
+                );
+                // console.log('lastInterestTransaction', lastInterestTransaction);
+                console.log('emiNumbers', emiNumbers);
+                console.log('startEMI', startEMI);
+                console.log('endEMI', endEMI);
+                console.log('unPostedInterestEMI', unPostedInterestEMI.length);
+                console.log('interestSum', unPostedInterest);
+                // console.log(
+                //     `Sum of interest for the last ${premiumCount} EMIs: ${unPostedInterest.toFixed(
+                //         2,
+                //     )}`,
+                // );
+            }
+            accJson.unPostedInterest = Math.round(unPostedInterest);
+
             accJson.remainingPenalty =
                 accJson.totalPenalty - accJson.AmountCreditedPenalty;
             accJson.AmountCreditedTotal =
@@ -618,6 +681,7 @@ export class AccountForPrint extends BaseHook {
                 accJson.other_charges +
                 accJson.gst_amount_dr +
                 accJson.memorandumPenalty +
+                accJson.unPostedInterest +
                 // accJson.preCloserDiscount +
                 accJson.time_over_interest +
                 accJson.forCloseCharge;
@@ -633,6 +697,7 @@ export class AccountForPrint extends BaseHook {
                 Number(accJson.remainingPenalty) +
                 Number(accJson.gst_due) +
                 Number(accJson.memorandumPenaltyRemaining) +
+                Number(accJson.unPostedInterest) +
                 Number(accJson.remaining_other_amount);
 
             if (accJson.scheme_json.ReducingOrFlatRate === 'Flat') {
@@ -650,6 +715,7 @@ export class AccountForPrint extends BaseHook {
                     accJson.unPostedPenalty +
                     accJson.other_charges +
                     accJson.memorandumPenalty +
+                    accJson.unPostedInterest +
                     accJson.gst_amount_dr;
                 accJson.forCloseAmountForBikeSell =
                     accJson.AmountDebitedTotalForBIkeSell -
@@ -727,18 +793,9 @@ export class AccountForPrint extends BaseHook {
             const duePremiumsCount = accJson.dueEmiCount;
             const overduePremiumCount = accJson.overdue_premium_count;
             const premiumCount = duePremiumsCount - overduePremiumCount;
-            const interestSum = this.calculateLastNEMIsInterest(
-                accJson.Amount,
-                accJson.scheme_json.Interest,
-                accJson.totalEmiCount,
-                premiumCount,
-            );
+
+            // throw new Error('lastInterestTransaction');
             console.log(`AccountNUmber: ${accJson.AccountNumber}`);
-            console.log(
-                `Sum of interest for the last ${premiumCount} EMIs: ${interestSum.toFixed(
-                    2,
-                )}`,
-            );
 
             if (accJson.extra_info && accJson.extra_info.co_applicant) {
                 accJson.coApplicant = await this.memberModel.findOne({
@@ -858,7 +915,52 @@ export class AccountForPrint extends BaseHook {
 
         return accountsJson;
     }
+    public calculateUnPostedInterest(
+        principal,
+        annualInterestRate,
+        totalEMIs,
+        startEMI, // range start (1-based, inclusive)
+        endEMI, // range end (inclusive)
+    ) {
+        // Convert annual interest rate to per-EMI rate
+        const ratePerEMI = annualInterestRate / 12 / 100;
+        console.log('annualInterestRate', annualInterestRate);
+        // Calculate EMI amount
+        const emi =
+            (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+            (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+        console.log('emi', emi);
+        let remainingBalance = principal;
+        let totalInterest = 0;
+        console.log('tota emi', totalEMIs);
+        // console.log('start emi', startEMI);
+        // console.log('emd emi', startEMI);
+        // Calculate balance at the start of the period we're interested in
+        for (let i = 1; i <= endEMI; i++) {
+            const interestForThisEMI = remainingBalance * ratePerEMI;
+            const principalForThisEMI = emi - interestForThisEMI;
+            console.log('interestForThisEMI before', interestForThisEMI, i);
 
+            if (i >= startEMI && i <= endEMI) {
+                totalInterest += interestForThisEMI;
+                console.log('interestForThisEMI after', interestForThisEMI, i);
+            }
+
+            remainingBalance -= principalForThisEMI;
+        }
+        // for (let i = 1; i <= lastNEMIs; i++) {
+        //     const interestForThisEMI = Number(remainingBalance * ratePerEMI);
+        //     // console.log('ratePerEMI', ratePerEMI);
+        //     totalInterest += interestForThisEMI;
+
+        //     const principalForThisEMI = emi - interestForThisEMI;
+        //     remainingBalance -= principalForThisEMI;
+        // }
+        console.log('totalInterest', Math.round(totalInterest).toFixed());
+        const int = Math.round((totalInterest * 40) / 100.0);
+        console.log('int', int);
+        return totalInterest;
+    }
     public async calculateForCloseCharge(
         account: any,
         today: MyDate,
@@ -1099,7 +1201,11 @@ export class AccountForPrint extends BaseHook {
         });
         const lastOpeningBalance = balanceDr - balanceCr;
         let firstDateToCheckDiff = lastPremiumDate;
+        console.log('balanceDr ', balanceDr);
+        console.log('balanceCr ', balanceCr);
+        console.log('lastPremiumDate ', lastPremiumDate);
         console.log('lastOpeningBalance ', lastOpeningBalance);
+        console.log('afterLastBalanceRows ', afterLastBalanceRows);
         let balance = lastOpeningBalance;
         if (lastPremiumDate > today) {
             return 0;

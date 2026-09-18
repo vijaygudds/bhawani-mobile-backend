@@ -1589,7 +1589,99 @@ export class AccountService {
         console.log('calculate days', days);
         return amount || 0; // Return paidPremium if amountCr is null or 0
     }
-    public numberToWords(num: number): string {
+    // public numberToWords(num: number): string {
+    //     const belowTwenty = [
+    //         '',
+    //         'ONE',
+    //         'TWO',
+    //         'THREE',
+    //         'FOUR',
+    //         'FIVE',
+    //         'SIX',
+    //         'SEVEN',
+    //         'EIGHT',
+    //         'NINE',
+    //         'TEN',
+    //         'ELEVEN',
+    //         'TWELVE',
+    //         'THIRTEEN',
+    //         'FOURTEEN',
+    //         'FIFTEEN',
+    //         'SIXTEEN',
+    //         'SEVENTEEN',
+    //         'EIGHTEEN',
+    //         'NINETEEN',
+    //     ];
+    //     const tens = [
+    //         '',
+    //         '',
+    //         'TWENTY',
+    //         'THIRTY',
+    //         'FORTY',
+    //         'FIFTY',
+    //         'SIXTY',
+    //         'SEVENTY',
+    //         'EIGHTY',
+    //         'NINETY',
+    //     ];
+
+    //     const units = ['', ' THOUSAND', ' LAKH', ' CRORE'];
+
+    //     const convertBelowThousand = (n: number): string => {
+    //         if (n === 0) return '';
+    //         if (n < 20) return belowTwenty[n];
+    //         if (n < 100)
+    //             return (
+    //                 tens[Math.floor(n / 10)] +
+    //                 (n % 10 !== 0 ? '-' + belowTwenty[n % 10] : '')
+    //             );
+    //         return (
+    //             belowTwenty[Math.floor(n / 100)] +
+    //             ' HUNDRED' +
+    //             (n % 100 !== 0 ? ' AND ' + convertBelowThousand(n % 100) : '')
+    //         );
+    //     };
+
+    //     if (num === 0) return 'zero';
+
+    //     let result = '';
+    //     let unitIndex = 0;
+
+    //     // Process thousands separately to handle the Indian numbering system
+    //     while (num > 0) {
+    //         let remainder = num % 1000;
+    //         if (unitIndex === 1) {
+    //             // thousands
+    //             remainder = num % 100;
+    //             num = Math.floor(num / 100);
+    //         } else {
+    //             num = Math.floor(num / 1000);
+    //         }
+
+    //         if (remainder !== 0) {
+    //             result =
+    //                 convertBelowThousand(remainder) +
+    //                 units[unitIndex] +
+    //                 (result ? ' ' + result : '');
+    //         }
+    //         unitIndex++;
+    //     }
+
+    //     return result.trim() + ' RUPEES ONLY';
+    // }
+    public numberToWords(amount: number): string {
+        const rupees = Math.floor(amount);
+        const paise = Math.round((amount - rupees) * 100);
+
+        let result = this.amountToWords(rupees) + ' RUPEES';
+        if (paise > 0) {
+            result += ' AND ' + this.amountToWords(paise) + ' PAISE';
+        }
+        return result + ' ONLY';
+    }
+
+    private amountToWords(num: number): string {
+        // ... same as before, but WITHOUT the ' RUPEES ONLY' suffix at the end
         const belowTwenty = [
             '',
             'ONE',
@@ -1624,7 +1716,6 @@ export class AccountService {
             'EIGHTY',
             'NINETY',
         ];
-
         const units = ['', ' THOUSAND', ' LAKH', ' CRORE'];
 
         const convertBelowThousand = (n: number): string => {
@@ -1642,20 +1733,20 @@ export class AccountService {
             );
         };
 
-        if (num === 0) return 'zero';
+        if (num === 0) return 'ZERO';
 
         let result = '';
         let unitIndex = 0;
+        let n = num;
 
-        // Process thousands separately to handle the Indian numbering system
-        while (num > 0) {
-            let remainder = num % 1000;
-            if (unitIndex === 1) {
-                // thousands
-                remainder = num % 100;
-                num = Math.floor(num / 100);
+        while (n > 0) {
+            let remainder: number;
+            if (unitIndex === 0) {
+                remainder = n % 1000;
+                n = Math.floor(n / 1000);
             } else {
-                num = Math.floor(num / 1000);
+                remainder = n % 100;
+                n = Math.floor(n / 100);
             }
 
             if (remainder !== 0) {
@@ -1667,7 +1758,7 @@ export class AccountService {
             unitIndex++;
         }
 
-        return result.trim() + ' RUPEES ONLY';
+        return result.trim();
     }
 
     public async editAccountNumber(
