@@ -58,7 +58,7 @@ export class ValidateSavingAccountDataAndCreateWithdrawalTransaction extends Bas
                 SPACE +
                 previousData.modelInstance.AccountNumber;
         const trans = this.transactionService.createNewTransaction(
-            5,
+            101,
             previousData.user.branch_id,
             narration,
             previousData.user.workingDate.toString(false),

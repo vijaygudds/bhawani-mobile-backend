@@ -83,6 +83,8 @@ export const TRA_JV_ENTRY = 'Journal Voucher Entry';
 export const TRA_JV_TDS_ENTRY = 'JV TDS';
 export const TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY =
     'Default Account Deposit Enrty';
+export const TRA_DEFAULT_ACCOUNT_WITHDRAWAL =
+    'Default Account Amount Withdrawal';
 export const TRA_SM_ACCOUNT_DEPOSIT_ENTRY = 'Default SM Deposit Entry';
 export const TRA_NEW_MEMBER_REGISTRATION_AMOUNT = 'NewMemberRegistrationAmount';
 export const TRA_PENALTY_ACCOUNT_AMOUNT_DEPOSIT = 'PenaltyAccountAmountDeposit';

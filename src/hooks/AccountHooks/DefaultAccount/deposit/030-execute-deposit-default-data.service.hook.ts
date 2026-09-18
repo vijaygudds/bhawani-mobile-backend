@@ -10,6 +10,7 @@ import {
     CASH_ACCOUNT,
     SPACE,
     TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY,
+    TRA_DEPOSIT_TRANSFER,
 } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
 import DefaultAccount from 'src/models/Accounts/Default/DefaultAccount';
@@ -57,17 +58,20 @@ export class validateDefaultAccountDataAndCreateDepositTransaction extends BaseH
             //     previousData.data,
             //     DefaultAccountDepositDataDTO,
             // );
+            let transactionType = TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY;
+            if (previousData.data.TransferMode)
+                transactionType = TRA_DEPOSIT_TRANSFER;
             console.log(
                 'previousModelInstance-deposit => ',
                 previousData.modelInstance,
             );
             const narration = previousData.data.narration
                 ? previousData.data.narration
-                : TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY;
+                : transactionType;
 
             const trans = this.transactionService.createNewTransaction(
                 await this.transactionService.getTransactionTypeId(
-                    TRA_DEFAULT_ACCOUNT_DEPOSIT_ENTRY,
+                    transactionType,
                 ),
                 previousData.user.branch_id,
                 narration,

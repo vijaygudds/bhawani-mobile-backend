@@ -233,7 +233,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     branchDeviationNarration,
                 );
                 if (!branchDeviationNarration)
-                    branchDeviationNarration = `Being Branch & Devision Deposited From ${currentBranch.Code} to ${accountBranch.Code} For ${previousData.data.transaction_type}`;
+                    branchDeviationNarration = `Being Branch & Devision Deposited From ${currentBranch.Code} to ${accountBranch.Code} For ${previousData.data.transaction_type} IN ${previousData.modelInstance.AccountNumber}`;
                 console.log(
                     'branchDeviationNarration',
                     branchDeviationNarration,

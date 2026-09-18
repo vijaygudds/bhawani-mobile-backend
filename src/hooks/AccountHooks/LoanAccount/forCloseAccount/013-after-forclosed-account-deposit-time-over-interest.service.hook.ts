@@ -34,9 +34,10 @@ export class AfterForClosedAccountSubmitTimeOverInterestAmount extends BaseHook 
 
         let debitAccount = null;
         let narration = '';
-        let branchCode = previousData.user.branch?.Code;
-        if (!branchCode)
-            branchCode = (await previousData.modelInstance.$get('branch')).Code;
+        // let branchCode = previousData.user.branch?.Code;
+        // if (!branchCode)
+        const branchCode = (await previousData.modelInstance.$get('branch'))
+            .Code;
         // if (previousData.data.forCloseAccount?.time_over_interest) {
         narration = `Time Over Charge Received in ${previousData.modelInstance.AccountNumber}`;
         debitAccount = await this.accountService.getAccountByAccountNumber(

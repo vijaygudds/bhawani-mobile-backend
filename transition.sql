@@ -2358,3 +2358,19 @@ VALUES (
         NULL,
         ''
     );
+
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'Default Account Amount Withdrawal',
+        NULL,
+        NULL,
+        ''
+    );
