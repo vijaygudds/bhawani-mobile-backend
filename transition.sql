@@ -1523,6 +1523,7 @@ ALTER TABLE xbank_employees ADD COLUMN remark TEXT NULL;
 --       AND tr.created_at BETWEEN DATE_SUB(CURDATE(), INTERVAL 7 DAY) AND CURDATE()
 --   );
 
+/* this query is according to tr row cr dr balance update accounts CurrentBalance CR or DR important query */
 -- Create a temporary table with the summed amounts
 -- CREATE TEMPORARY TABLE temp_account_balances AS
 -- SELECT

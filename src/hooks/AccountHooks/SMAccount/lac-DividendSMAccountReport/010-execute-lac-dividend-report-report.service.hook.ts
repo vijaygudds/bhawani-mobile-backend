@@ -214,120 +214,129 @@ export class LACSMMemberDividendReport extends BaseHook {
             let query: string;
             if (dividend_type === 'half2') {
                 query = `
-    SELECT
-        a.id,
-        a.AccountNumber,
-        a.account_type,
-        a.created_at,
-        m.id   AS member_id,
-        m.name AS member_name,
-        sa.saving_accounts AS saving_account_number,
-        :dividend_type AS dividend_type,
-        a.balance_mid,
-        a.balance_end
-    FROM (
-        SELECT
-            a.id,
-            a.AccountNumber,
-            a.account_type,
-            a.created_at,
-            a.member_id,
-            (
-                COALESCE(SUM(CASE WHEN t.created_at <= :halfYearCheckDate THEN t.amountCr ELSE 0 END), 0)
-                + COALESCE(a.OpeningBalanceCr, 0)
-                - COALESCE(SUM(CASE WHEN t.created_at <= :halfYearCheckDate THEN t.amountDr ELSE 0 END), 0)
-                - COALESCE(a.OpeningBalanceDr, 0)
-            ) AS balance_mid,
-            (
-                COALESCE(SUM(CASE WHEN t.created_at <= :yearEndCheckDate THEN t.amountCr ELSE 0 END), 0)
-                + COALESCE(a.OpeningBalanceCr, 0)
-                - COALESCE(SUM(CASE WHEN t.created_at <= :yearEndCheckDate THEN t.amountDr ELSE 0 END), 0)
-                - COALESCE(a.OpeningBalanceDr, 0)
-            ) AS balance_end
-        FROM accounts a
-        LEFT JOIN transaction_row t
-            ON t.account_id = a.id
-           AND t.created_at <= :yearEndCheckDate
-        WHERE a.account_type = 'SM'
-          AND a.created_at BETWEEN :createdFrom AND :createdTo
-        GROUP BY  a.AccountNumber,  a.created_at, a.member_id, a.OpeningBalanceCr, a.OpeningBalanceDr
-        HAVING balance_mid > 0
-           AND balance_end = 0
-    ) a
-    JOIN members m ON m.id = a.member_id
-    LEFT JOIN (
-        SELECT
-            member_id,
-            GROUP_CONCAT(
-                CONCAT(AccountNumber, ' (', IF(ActiveStatus = 1, 'Active', 'Inactive'), ')')
-                ORDER BY id
-                SEPARATOR ', '
-            ) AS saving_accounts
-        FROM accounts
-        WHERE account_type = 'Saving'
-          AND CAST(scheme_json->>'$.is_security' AS UNSIGNED) = 0
-          AND scheme_json->'$.is_security' = 0
-        GROUP BY member_id
-    ) sa ON sa.member_id = a.member_id
-    `;
+                    SELECT
+                        a.id,
+                        a.AccountNumber,
+                        a.account_type,
+                        a.created_at,
+                        m.id   AS member_id,
+                        m.name AS member_name,
+                        sa.saving_accounts AS saving_account_number,
+                        :dividend_type AS dividend_type,
+                        a.balance_mid,
+                        a.balance_end
+                    FROM (
+                        SELECT
+                            a.id,
+                            a.AccountNumber,
+                            a.account_type,
+                            a.created_at,
+                            a.member_id,
+                            (
+                                COALESCE(SUM(CASE WHEN t.created_at <= :halfYearCheckDate THEN t.amountCr ELSE 0 END), 0)
+                                + COALESCE(a.OpeningBalanceCr, 0)
+                                - COALESCE(SUM(CASE WHEN t.created_at <= :halfYearCheckDate THEN t.amountDr ELSE 0 END), 0)
+                                - COALESCE(a.OpeningBalanceDr, 0)
+                            ) AS balance_mid,
+                            (
+                                COALESCE(SUM(CASE WHEN t.created_at <= :yearEndCheckDate THEN t.amountCr ELSE 0 END), 0)
+                                + COALESCE(a.OpeningBalanceCr, 0)
+                                - COALESCE(SUM(CASE WHEN t.created_at <= :yearEndCheckDate THEN t.amountDr ELSE 0 END), 0)
+                                - COALESCE(a.OpeningBalanceDr, 0)
+                            ) AS balance_end
+                        FROM accounts a
+                        LEFT JOIN transaction_row t
+                            ON t.account_id = a.id
+                        AND t.created_at <= :yearEndCheckDate
+                        WHERE a.account_type = 'SM'
+                        AND a.created_at BETWEEN :createdFrom AND :createdTo
+                        GROUP BY  a.AccountNumber,  a.created_at, a.member_id, a.OpeningBalanceCr, a.OpeningBalanceDr
+                        HAVING balance_mid > 0
+                        AND balance_end = 0
+                    ) a
+                    JOIN members m ON m.id = a.member_id
+                    LEFT JOIN (
+                        SELECT
+                            member_id,
+                            GROUP_CONCAT(
+                                CONCAT(
+                                    AccountNumber,
+                                    ' (', IF(ActiveStatus = 1, 'Active', 'Inactive'),
+                                    ', Bal: ', (
+                                        ((CurrentBalanceCr + OpeningBalanceCr) - (CurrentBalanceDr + OpeningBalanceDr))
+                                    ),
+                                    ')'
+                                )
+                                ORDER BY id
+                                SEPARATOR ', '
+                            ) AS saving_accounts
+                        FROM accounts
+                        WHERE account_type = 'Saving'
+                        -- AND CAST(scheme_json->>'$.is_security' AS UNSIGNED) = 0
+                        -- AND scheme_json->'$.is_security' = 0
+                        AND COALESCE(JSON_UNQUOTE(scheme_json->'$.is_security'), '0') IN ('0', 'false')
+                        GROUP BY member_id
+                    ) sa ON sa.member_id = a.member_id
+                    `;
             } else {
                 query = `
-    SELECT
-        a.id,
-        a.AccountNumber,
-        a.account_type,
-        a.created_at,
-        m.id   AS member_id,
-        m.name AS member_name,
-        sa.saving_accounts AS saving_account_number,
-        :dividend_type AS dividend_type,
-        a.balance
-    FROM (
-        SELECT
-            a.id,
-            a.AccountNumber,
-            a.account_type,
-            a.created_at,
-            a.member_id,
-            (
-                COALESCE(SUM(t.amountCr), 0) + COALESCE(a.OpeningBalanceCr, 0)
-                - COALESCE(SUM(t.amountDr), 0) - COALESCE(a.OpeningBalanceDr, 0)
-            ) AS balance
-        FROM accounts a
-        LEFT JOIN transaction_row t
-            ON t.account_id = a.id
-           AND t.created_at <= :effectiveCheckDate
-        WHERE a.account_type = 'SM'
-          AND a.created_at BETWEEN :createdFrom AND :createdTo
-        GROUP BY  a.AccountNumber,  a.created_at, a.member_id, a.OpeningBalanceCr, a.OpeningBalanceDr
-        HAVING (
-            COALESCE(SUM(t.amountCr), 0) + COALESCE(a.OpeningBalanceCr, 0)
-            - COALESCE(SUM(t.amountDr), 0) - COALESCE(a.OpeningBalanceDr, 0)
-        ) > 0
-    ) a
-    JOIN members m ON m.id = a.member_id
-    LEFT JOIN (
-    SELECT
-        member_id,
-        GROUP_CONCAT(
-            CONCAT(
-                AccountNumber,
-                ' (', IF(ActiveStatus = 1, 'Active', 'Inactive'),
-                ', Bal: ', (
-                    ((CurrentBalanceCr + OpeningBalanceCr) - (CurrentBalanceDr + OpeningBalanceDr))
-                ),
-                ')'
-            )
-            ORDER BY id
-            SEPARATOR ', '
-        ) AS saving_accounts
-    FROM accounts
-    WHERE account_type = 'Saving'
-      AND CAST(scheme_json->>'$.is_security' AS UNSIGNED) = 0
-      AND scheme_json->'$.is_security' = 0
-    GROUP BY member_id
-) sa ON sa.member_id = a.member_id
-`;
+                    SELECT
+                        a.id,
+                        a.AccountNumber,
+                        a.account_type,
+                        a.created_at,
+                        m.id   AS member_id,
+                        m.name AS member_name,
+                        sa.saving_accounts AS saving_account_number,
+                        :dividend_type AS dividend_type,
+                        a.balance
+                    FROM (
+                        SELECT
+                            a.id,
+                            a.AccountNumber,
+                            a.account_type,
+                            a.created_at,
+                            a.member_id,
+                            (
+                                COALESCE(SUM(t.amountCr), 0) + COALESCE(a.OpeningBalanceCr, 0)
+                                - COALESCE(SUM(t.amountDr), 0) - COALESCE(a.OpeningBalanceDr, 0)
+                            ) AS balance
+                        FROM accounts a
+                        LEFT JOIN transaction_row t
+                            ON t.account_id = a.id
+                        AND t.created_at <= :effectiveCheckDate
+                        WHERE a.account_type = 'SM'
+                        AND a.created_at BETWEEN :createdFrom AND :createdTo
+                        GROUP BY  a.AccountNumber,  a.created_at, a.member_id, a.OpeningBalanceCr, a.OpeningBalanceDr
+                        HAVING (
+                            COALESCE(SUM(t.amountCr), 0) + COALESCE(a.OpeningBalanceCr, 0)
+                            - COALESCE(SUM(t.amountDr), 0) - COALESCE(a.OpeningBalanceDr, 0)
+                        ) > 0
+                    ) a
+                    JOIN members m ON m.id = a.member_id
+                    LEFT JOIN (
+                        SELECT
+                            member_id,
+                            GROUP_CONCAT(
+                                CONCAT(
+                                    AccountNumber,
+                                    ' (', IF(ActiveStatus = 1, 'Active', 'Inactive'),
+                                    ', Bal: ', (
+                                        ((CurrentBalanceCr + OpeningBalanceCr) - (CurrentBalanceDr + OpeningBalanceDr))
+                                    ),
+                                    ')'
+                                )
+                                ORDER BY id
+                                SEPARATOR ', '
+                            ) AS saving_accounts
+                        FROM accounts
+                        WHERE account_type = 'Saving'
+                        -- AND CAST(scheme_json->>'$.is_security' AS UNSIGNED) = 0
+                        -- AND scheme_json->'$.is_security' = 0
+                        AND COALESCE(JSON_UNQUOTE(scheme_json->'$.is_security'), '0') IN ('0', 'false')
+                        GROUP BY member_id
+                    ) sa ON sa.member_id = a.member_id
+                `;
             }
             // const result = await this.sequelize.query(query, {
             //     replacements: {
