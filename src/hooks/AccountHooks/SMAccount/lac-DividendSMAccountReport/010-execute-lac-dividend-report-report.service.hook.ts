@@ -307,19 +307,26 @@ export class LACSMMemberDividendReport extends BaseHook {
     ) a
     JOIN members m ON m.id = a.member_id
     LEFT JOIN (
-        SELECT
-            member_id,
-            GROUP_CONCAT(
-                CONCAT(AccountNumber, ' (', IF(ActiveStatus = 1, 'Active', 'Inactive'), ')')
-                ORDER BY id
-                SEPARATOR ', '
-            ) AS saving_accounts
-        FROM accounts
-        WHERE account_type = 'Saving'
-          AND CAST(scheme_json->>'$.is_security' AS UNSIGNED) = 0
-          AND scheme_json->'$.is_security' = 0 
-        GROUP BY member_id
-    ) sa ON sa.member_id = a.member_id
+    SELECT
+        member_id,
+        GROUP_CONCAT(
+            CONCAT(
+                AccountNumber,
+                ' (', IF(ActiveStatus = 1, 'Active', 'Inactive'),
+                ', Bal: ', (
+                    ((CurrentBalanceCr + OpeningBalanceCr) - (CurrentBalanceDr + OpeningBalanceDr))
+                ),
+                ')'
+            )
+            ORDER BY id
+            SEPARATOR ', '
+        ) AS saving_accounts
+    FROM accounts
+    WHERE account_type = 'Saving'
+      AND CAST(scheme_json->>'$.is_security' AS UNSIGNED) = 0
+      AND scheme_json->'$.is_security' = 0
+    GROUP BY member_id
+) sa ON sa.member_id = a.member_id
 `;
             }
             // const result = await this.sequelize.query(query, {
