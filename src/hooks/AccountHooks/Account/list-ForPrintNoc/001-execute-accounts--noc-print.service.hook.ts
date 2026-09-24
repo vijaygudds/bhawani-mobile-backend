@@ -153,6 +153,27 @@ export class AccountForPrintNOC extends BaseHook {
 
             accJson.CurrentDate =
                 previousData.user.workingDate.toStringFormatDate();
+            accJson.firstDateOfMonth = previousData.user.workingDate
+                .firstDateOfMonth()
+                .toStringFormatDate();
+            accJson.lastDateOfMonth = previousData.user.workingDate
+                .lastDateOfMonth()
+                .toStringFormatDate();
+            const balanceCrAsOnDate =
+                await this.accountService.getAccountBalanceAsOfDate(
+                    account,
+                    previousData.user.workingDate.toString(),
+                    'Cr',
+                );
+            const balanceDrAsOnDate =
+                await this.accountService.getAccountBalanceAsOfDate(
+                    account,
+                    previousData.user.workingDate.toString(),
+                    'Dr',
+                );
+
+            const balance = balanceDrAsOnDate - balanceCrAsOnDate;
+            accJson.CurrentBalanceOfAccount = Math.ceil(balance / 1000) * 1000;
             accJson.bike_surrendered_on = new MyDate(
                 accJson.bike_surrendered_on,
             ).toStringFormatDate();

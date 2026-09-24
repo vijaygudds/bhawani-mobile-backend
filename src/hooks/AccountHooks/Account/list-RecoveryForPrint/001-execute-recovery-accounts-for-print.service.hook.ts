@@ -164,6 +164,35 @@ export class AccountForPrint extends BaseHook {
             //     });
             // }
             const accJson = account.toJSON();
+
+            accJson.CurrentDate =
+                previousData.user.workingDate.toStringFormatDate();
+            accJson.firstDateOfMonth = previousData.user.workingDate
+                .firstDateOfMonth()
+                .toStringFormatDate();
+            accJson.lastDateOfMonth = previousData.user.workingDate
+                .lastDateOfMonth()
+                .toStringFormatDate();
+            // accJson.CurrentBalanceOfAccountViaField =
+            //     accJson.CurrentBalanceDr +
+            //     accJson.OpeningBalanceDr -
+            //     (accJson.CurrentBalanceCr + accJson.OpeningBalanceCr);
+            const balanceCrAsOnDate =
+                await this.accountService.getAccountBalanceAsOfDate(
+                    account,
+                    previousData.user.workingDate.toString(),
+                    'Cr',
+                );
+            const balanceDrAsOnDate =
+                await this.accountService.getAccountBalanceAsOfDate(
+                    account,
+                    previousData.user.workingDate.toString(),
+                    'Dr',
+                );
+
+            const balance = balanceDrAsOnDate - balanceCrAsOnDate;
+            accJson.CurrentBalanceOfAccount = Math.ceil(balance / 1000) * 1000;
+
             accJson.memberAddress =
                 account.member?.CurrentAddress &&
                 account.member?.CurrentAddress.trim() !== ''
