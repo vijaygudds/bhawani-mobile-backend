@@ -759,7 +759,8 @@ export class AccountForPrint extends BaseHook {
                     this.accountService.numberToWords(
                         accJson.forCloseAmountForBikeSell,
                     );
-
+                accJson.forCloseAmountForBikeSellRoundOff =
+                    Math.ceil(accJson.forCloseAmountForBikeSell / 1000) * 1000;
                 accJson.forCloseAmountInWord =
                     this.accountService.numberToWords(accJson.forCloseAmount);
                 accJson.forCloseDoubleAmountInWord =
