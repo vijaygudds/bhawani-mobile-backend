@@ -128,7 +128,7 @@ export class LACLoanEmiDueListForNoticeReport extends BaseHook {
                         AND NOT EXISTS (
                             SELECT 1 FROM transaction_row tr
                             WHERE tr.account_id = a.id
-                            AND tr.transaction_type_id = IN (18,99)
+                            AND tr.transaction_type_id IN (18,99)
                             AND tr.amountCr > 0
                             AND tr.created_at > DATE_SUB('${to_date}', INTERVAL 2 MONTH)
                         )
