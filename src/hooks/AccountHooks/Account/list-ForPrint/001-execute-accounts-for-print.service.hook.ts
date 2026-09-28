@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
-import { col, QueryTypes, Transaction, where } from 'sequelize';
+import { col, fn, QueryTypes, Transaction, where } from 'sequelize';
 import { UserDTO } from 'src/dto/user-token.dto';
 import { ILACExecute } from 'src/qnatk/src';
 import { BaseHook } from 'src/qnatk/src/hooks/base-hook';
@@ -35,6 +35,20 @@ import { first, of } from 'rxjs';
 import e from 'express';
 import { LegalCase } from 'src/models/Legal/LegalCase';
 import { MemorandumTransaction } from 'src/models/Memorandum/MemorandumTransaction';
+// 👇 YAHAN paste karo (imports ke baad, class se pehle)
+export interface MemoTotals {
+    gstCr: number;
+    gstDr: number;
+    penDr: number;
+    penCr: number;
+}
+
+interface MemoRowSum {
+    account_id: number;
+    memorandum_transaction_id: number;
+    cr: string | null;
+    dr: string | null;
+}
 
 @Injectable()
 export class AccountForPrint extends BaseHook {
@@ -398,19 +412,19 @@ export class AccountForPrint extends BaseHook {
             accJson.remaining_other_amount =
                 accJson.other_charges - accJson.OtherReceived;
             // Step 1: get all memo ids where type != penalty
-            const gstMemoRecords = await this.memoModel.findAll({
-                where: {
-                    memorandum_type: {
-                        [Op.notIn]: [
-                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
-                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
-                        ],
-                    },
-                },
-                attributes: ['id'],
-                transaction,
-            });
-            const gstMemoIds = gstMemoRecords.map((m) => m.id);
+            // const gstMemoRecords = await this.memoModel.findAll({
+            //     where: {
+            //         memorandum_type: {
+            //             [Op.notIn]: [
+            //                 TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+            //                 TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+            //             ],
+            //         },
+            //     },
+            //     attributes: ['id'],
+            //     transaction,
+            // });
+            // const gstMemoIds = gstMemoRecords.map((m) => m.id);
 
             // accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
             //     where: { account_id: accJson.id },
@@ -420,27 +434,36 @@ export class AccountForPrint extends BaseHook {
             //     where: { account_id: accJson.id },
             //     transaction,
             // });
-            accJson.gst_amount_cr = gstMemoIds.length
-                ? await this.memoRowModel.sum('amountCr', {
-                      where: {
-                          account_id: accJson.id,
-                          memorandum_transaction_id: { [Op.in]: gstMemoIds }, // adjust FK column name if different
-                      },
-                      transaction,
-                  })
-                : 0;
+            // accJson.gst_amount_cr = gstMemoIds.length
+            //     ? await this.memoRowModel.sum('amountCr', {
+            //           where: {
+            //               account_id: accJson.id,
+            //               memorandum_transaction_id: { [Op.in]: gstMemoIds }, // adjust FK column name if different
+            //           },
+            //           transaction,
+            //       })
+            //     : 0;
 
-            accJson.gst_amount_dr = gstMemoIds.length
-                ? await this.memoRowModel.sum('amountDr', {
-                      where: {
-                          account_id: accJson.id,
-                          memorandum_transaction_id: { [Op.in]: gstMemoIds },
-                      },
-                      transaction,
-                  })
-                : 0;
-            console.log('gst amount cr', accJson.gst_amount_cr);
-            console.log('gst amount Dr', accJson.gst_amount_dr);
+            // accJson.gst_amount_dr = gstMemoIds.length
+            //     ? await this.memoRowModel.sum('amountDr', {
+            //           where: {
+            //               account_id: accJson.id,
+            //               memorandum_transaction_id: { [Op.in]: gstMemoIds },
+            //           },
+            //           transaction,
+            //       })
+            //     : 0;
+            // console.log('gst amount cr', accJson.gst_amount_cr);
+            // console.log('gst amount Dr', accJson.gst_amount_dr);
+            const memoMap = await this.getMemoTotals(
+                accounts.map((a) => a.id),
+                transaction,
+            );
+            const memo = memoMap[account.id];
+            accJson.gst_amount_cr = memo.gstCr;
+            accJson.gst_amount_dr = memo.gstDr;
+            accJson.memorandumPenalty = memo.penDr;
+            accJson.memorandumPenaltyReceived = memo.penCr;
             // console.log('gst amount cr', accJson.gst_amount_cr);
             accJson.gst_due = accJson.gst_amount_dr - accJson.gst_amount_cr;
             accJson.AmountCreditedPenalty =
@@ -594,41 +617,41 @@ export class AccountForPrint extends BaseHook {
             //     accJson.ManuallyChargeTotalPenalty +
             //     accJson.uncounted_panelty_days * accJson.loan_panelty_per_day;
 
-            /* memorandum penalty record */
-            // Step 1: find matching memo record(s) for this account + type
-            const memoRecords = await this.memoModel.findAll({
-                where: {
-                    // account_id: accJson.id,
-                    memorandum_type: {
-                        [Op.in]: [
-                            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
-                            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
-                        ],
-                    },
-                },
-                attributes: ['id'],
-                transaction,
-            });
-            const memoIds = memoRecords.map((m) => m.id);
-            // Step 2: sum rows linked to that memo
-            accJson.memorandumPenalty = memoIds.length
-                ? await this.memoRowModel.sum('amountDr', {
-                      where: {
-                          memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
-                          account_id: accJson.id,
-                      },
-                      transaction,
-                  })
-                : 0;
-            accJson.memorandumPenaltyReceived = memoIds.length
-                ? await this.memoRowModel.sum('amountCr', {
-                      where: {
-                          memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
-                          account_id: accJson.id,
-                      },
-                      transaction,
-                  })
-                : 0;
+            // /* memorandum penalty record */
+            // // Step 1: find matching memo record(s) for this account + type
+            // const memoRecords = await this.memoModel.findAll({
+            //     where: {
+            //         // account_id: accJson.id,
+            //         memorandum_type: {
+            //             [Op.in]: [
+            //                 TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+            //                 TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+            //             ],
+            //         },
+            //     },
+            //     attributes: ['id'],
+            //     transaction,
+            // });
+            // const memoIds = memoRecords.map((m) => m.id);
+            // // Step 2: sum rows linked to that memo
+            // accJson.memorandumPenalty = memoIds.length
+            //     ? await this.memoRowModel.sum('amountDr', {
+            //           where: {
+            //               memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
+            //               account_id: accJson.id,
+            //           },
+            //           transaction,
+            //       })
+            //     : 0;
+            // accJson.memorandumPenaltyReceived = memoIds.length
+            //     ? await this.memoRowModel.sum('amountCr', {
+            //           where: {
+            //               memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
+            //               account_id: accJson.id,
+            //           },
+            //           transaction,
+            //       })
+            //     : 0;
             accJson.memorandumPenaltyRemaining =
                 accJson.memorandumPenalty - accJson.memorandumPenaltyReceived;
 
@@ -1700,5 +1723,80 @@ export class AccountForPrint extends BaseHook {
         const int = Math.round((totalInterest * 40) / 100.0);
         console.log('int', int);
         return totalInterest;
+    }
+    /**
+     * Accounts ke GST aur memorandum-penalty totals, sabke liye sirf 2 queries me.
+     * Return: { [accountId]: { gstCr, gstDr, penDr, penCr } }
+     * Har requested accountId ka entry milega (memo na ho to sab 0).
+     */
+    public async getMemoTotals(
+        accountIds: number[],
+        transaction?: Transaction,
+    ): Promise<Record<number, MemoTotals>> {
+        const result: Record<number, MemoTotals> = {};
+        for (const id of accountIds) {
+            result[id] = { gstCr: 0, gstDr: 0, penDr: 0, penCr: 0 };
+        }
+        if (!accountIds.length) {
+            return result;
+        }
+
+        // Query 1: sabhi accounts ki memo rows, account + memo ke hisaab se grouped
+        const rows = (await this.memoRowModel.findAll({
+            attributes: [
+                'account_id',
+                'memorandum_transaction_id',
+                [fn('SUM', col('amountCr')), 'cr'],
+                [fn('SUM', col('amountDr')), 'dr'],
+            ],
+            where: { account_id: { [Op.in]: accountIds } },
+            group: ['account_id', 'memorandum_transaction_id'],
+            raw: true,
+            transaction,
+        })) as unknown as MemoRowSum[];
+
+        if (!rows.length) {
+            return result;
+        }
+
+        // Query 2: sirf unhi memos ka type jo in rows me aaye (poori table nahi)
+        const memoIds = Array.from(
+            new Set(rows.map((r) => r.memorandum_transaction_id)),
+        );
+        const memos = (await this.memoModel.findAll({
+            attributes: ['id', 'memorandum_type'],
+            where: { id: { [Op.in]: memoIds } },
+            raw: true,
+            transaction,
+        })) as unknown as { id: number; memorandum_type: string }[];
+
+        const typeById = new Map<number, string>();
+        for (const m of memos) {
+            typeById.set(m.id, m.memorandum_type);
+        }
+
+        const penaltyTypes: unknown[] = [
+            TRA_PENAL_INTEREST_AMOUNT_DEBIT,
+            TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
+        ];
+
+        for (const r of rows) {
+            const type = typeById.get(r.memorandum_transaction_id);
+            if (type === undefined) {
+                continue;
+            }
+            const t = result[r.account_id];
+            const cr = Number(r.cr || 0);
+            const dr = Number(r.dr || 0);
+            if (penaltyTypes.includes(type)) {
+                t.penDr += dr;
+                t.penCr += cr;
+            } else {
+                t.gstCr += cr;
+                t.gstDr += dr;
+            }
+        }
+
+        return result;
     }
 }
