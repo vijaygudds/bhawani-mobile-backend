@@ -17,6 +17,7 @@ import { MyDate } from 'src/helper/my-date';
 import { TRA_INTEREST_POSTING_IN_RECURRING } from 'src/dto/constants';
 import FDAccount from 'src/models/Accounts/FixedAndMis/FDAccount';
 import { AccountTransactionRow } from 'src/models/AccountTransactionRow';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class ValidatePreMatureInfoFDAccountData extends BaseHook {
@@ -40,7 +41,17 @@ export class ValidatePreMatureInfoFDAccountData extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<any> {
-        // console.log('premature info', previousData);
+        const lockStatus = previousData.modelInstance.LockingStatus;
+        const lockType = previousData.modelInstance.locking_type;
+        // Member Death
+        // Member Death
+        if (lockStatus && lockType === 'Member Death') {
+            throw new ValidationException({
+                pre_mature_account: [
+                    'This Account is Locked Because Member is Death',
+                ],
+            });
+        }
         const pre_info = await this.preMatureInfo(
             previousData.modelInstance,
             previousData,

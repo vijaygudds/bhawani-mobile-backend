@@ -15,6 +15,7 @@ import Scheme from 'src/models/Scheme';
 import { InjectModel } from '@nestjs/sequelize';
 import { MyDate } from 'src/helper/my-date';
 import { TRA_INTEREST_POSTING_IN_RECURRING } from 'src/dto/constants';
+import { ValidationException } from 'src/qnatk/src/Exceptions/ValidationException';
 
 @Injectable()
 export class ValidatePreMatureInfoRDAccountData extends BaseHook {
@@ -36,7 +37,20 @@ export class ValidatePreMatureInfoRDAccountData extends BaseHook {
         >,
         transaction: Transaction,
     ): Promise<any> {
-        console.log('premature info', previousData);
+        // console.log('premature info', previousData);
+        // console.log('premature info', previousData.modelInstance);
+        const lockStatus = previousData.modelInstance.LockingStatus;
+        const lockType = previousData.modelInstance.locking_type;
+        // Member Death
+        // Member Death
+        if (lockStatus && lockType === 'Member Death') {
+            throw new ValidationException({
+                pre_mature_account: [
+                    'This Account is Locked Because Member is Death',
+                ],
+            });
+        }
+        // throw new Error('prematureInfo');
         const pre_info =
             await this.accountService.calculateRDANDDDSPrematureInfo(
                 previousData.user.workingDate.getDate(),
