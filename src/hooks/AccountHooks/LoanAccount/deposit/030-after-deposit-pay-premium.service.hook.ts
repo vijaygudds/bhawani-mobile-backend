@@ -183,7 +183,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
             previousData.modelInstance.CurrentBalanceCr,
         );
         console.log('amount forPremiums ===> ', amountForPremiums);
-        throw new Error('Loan Pay emi ');
+        // throw new Error('Loan Pay emi ');
         if (premiumsSubmitted > 0) {
             const premiumsToUpdate = await this.premiumModel.findAll({
                 where: {
