@@ -166,6 +166,10 @@ export class AccountForPrint extends BaseHook {
             },
         });
         const accountsJson = [];
+        const memoMap = await this.getMemoTotals(
+            accounts.map((a) => a.id),
+            transaction,
+        );
         for (const account of accounts) {
             console.log(
                 'account.is_given_for_legal_process',
@@ -332,101 +336,18 @@ export class AccountForPrint extends BaseHook {
                 transaction,
                 previousData.user.workingDate.toString(),
             );
-            // accJson.remaining_other_amount = Number(
-            //     accJson.other_charges - accJson.OtherReceived,
-            // ).toFixed(2);
             accJson.remaining_other_amount =
                 accJson.other_charges - accJson.OtherReceived; // number
             accJson.remaining_other_amount = parseFloat(
                 accJson.remaining_other_amount,
             ).toFixed(2);
-            // // Step 1: get all memo ids where type != penalty
-            // const gstMemoRecords = await this.memoModel.findAll({
-            //     where: {
-            //         memorandum_type: {
-            //             [Op.notIn]: [
-            //                 TRA_PENAL_INTEREST_AMOUNT_DEBIT,
-            //                 TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
-            //             ],
-            //         },
-            //     },
-            //     attributes: ['id'],
-            //     transaction,
-            // });
-            // const gstMemoIds = gstMemoRecords.map((m) => m.id);
-            // // accJson.gst_amount_cr = await this.memoRowModel.sum('amountCr', {
-            // //     where: { account_id: accJson.id },
-            // //     transaction,
-            // // });
-            // // accJson.gst_amount_dr = await this.memoRowModel.sum('amountDr', {
-            // //     where: { account_id: accJson.id },
-            // //     transaction,
-            // // });
-            // // Step 2: sum only those rows for this account
-            // accJson.gst_amount_cr = gstMemoIds.length
-            //     ? await this.memoRowModel.sum('amountCr', {
-            //           where: {
-            //               account_id: accJson.id,
-            //               memorandum_transaction_id: { [Op.in]: gstMemoIds }, // adjust FK column name if different
-            //           },
-            //           transaction,
-            //       })
-            //     : 0;
 
-            // accJson.gst_amount_dr = gstMemoIds.length
-            //     ? await this.memoRowModel.sum('amountDr', {
-            //           where: {
-            //               account_id: accJson.id,
-            //               memorandum_transaction_id: { [Op.in]: gstMemoIds },
-            //           },
-            //           transaction,
-            //       })
-            //     : 0;
-            console.log('gst amount cr', accJson.gst_amount_cr);
-            console.log('gst amount Dr', accJson.gst_amount_dr);
-            const memoMap = await this.getMemoTotals(
-                accounts.map((a) => a.id),
-                transaction,
-            );
             const memo = memoMap[account.id];
             accJson.gst_amount_cr = memo.gstCr;
             accJson.gst_amount_dr = memo.gstDr;
             accJson.memorandumPenalty = memo.penDr;
             accJson.memorandumPenaltyReceived = memo.penCr;
-            // // Step 1: find matching memo record(s) for this account + type
-            // const memoRecords = await this.memoModel.findAll({
-            //     where: {
-            //         // account_id: accJson.id,
-            //         memorandum_type: {
-            //             [Op.in]: [
-            //                 TRA_PENAL_INTEREST_AMOUNT_DEBIT,
-            //                 TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
-            //             ],
-            //         },
-            //     },
-            //     attributes: ['id'],
-            //     transaction,
-            // });
-            // const memoIds = memoRecords.map((m) => m.id);
-            // // Step 2: sum rows linked to that memo
-            // accJson.memorandumPenalty = memoIds.length
-            //     ? await this.memoRowModel.sum('amountDr', {
-            //           where: {
-            //               memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
-            //               account_id: accJson.id,
-            //           },
-            //           transaction,
-            //       })
-            //     : 0;
-            // accJson.memorandumPenaltyReceived = memoIds.length
-            //     ? await this.memoRowModel.sum('amountCr', {
-            //           where: {
-            //               memorandum_transaction_id: { [Op.in]: memoIds }, // adjust FK column name if different
-            //               account_id: accJson.id,
-            //           },
-            //           transaction,
-            //       })
-            //     : 0;
+
             // console.log('gstMemoIds', gstMemoIds);
             accJson.gst_due = accJson.gst_amount_dr - accJson.gst_amount_cr;
             // console.log('gst_cr', accJson.gst_amount_cr);
