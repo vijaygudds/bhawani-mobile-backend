@@ -7,6 +7,7 @@ import { Op, Transaction } from 'sequelize';
 import { BaseHook } from '../../../../qnatk/src/hooks/base-hook';
 import {
     TRA_JV_ENTRY,
+    TRA_OTHER_AMOUNT,
     TRA_OTHER_AMOUNT_RECEIVED,
     TRA_PENALTY_AMOUNT_RECEIVED,
 } from 'src/dto/constants';
@@ -98,6 +99,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                                 TRA_PENALTY_AMOUNT_RECEIVED,
                                 TRA_OTHER_AMOUNT_RECEIVED,
                                 TRA_JV_ENTRY,
+                                TRA_OTHER_AMOUNT,
                             ],
                         },
                     },
@@ -141,7 +143,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                             'FILE CANCEL CHARGE RECEIVED',
                             'PRINTING & STATIONERY CHARGE RECEIVED',
                             'GST OTHER CHARGE RECEIVED',
-                            'OTHER AMOUNT',
+                            // 'OTHER AMOUNT',
                         ],
                     },
                 },
