@@ -97,22 +97,79 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
 
         console.log('total cr', totalCr);
         console.log('penaltyDrRows', penaltyDrRows);
+        // for (const row of penaltyDrRows) {
+        //     if (gstDue <= 0) break;
+
+        //     const drAmount = Number(row.amountDr);
+        //     console.log('drAmount', drAmount);
+        //     const memoType = row.memorandumTransaction?.memorandum_type;
+        //     let remainingDr: number;
+        //     // console.log('memo type', memoType);
+        //     // console.log(
+        //     //     'trnsaction_type',
+        //     //     PENALTY_TYPE_LABEL_MAP[memoType] ?? memoType,
+        //     // );
+        //     // throw new Error('in loop');
+        //     if (crBalance >= drAmount) {
+        //         crBalance -= drAmount;
+        //         continue; // ye row pehle se hi settled hai, deposit ki zaroorat nahi
+        //     } else if (crBalance > 0) {
+        //         remainingDr = drAmount - crBalance;
+        //         crBalance = 0;
+        //     } else {
+        //         remainingDr = drAmount;
+        //     }
+
+        //     console.log('remainingDr', remainingDr);
+        //     const adjustedAmount = gstDue >= remainingDr ? remainingDr : gstDue;
+        //     gstDue -= adjustedAmount;
+
+        //     console.log('Posting Penalty Data:', {
+        //         memorandum_type: memoType,
+        //         Amount: adjustedAmount,
+        //     });
+
+        //     const penaltyData = {
+        //         ...previousData.data,
+        //         memorandum_type: memoType,
+        //         transaction_type: 'PenalInterestAmountReceived',
+        //         Amount: adjustedAmount,
+        //         gstEntry: 1,
+        //         memoPenalty: 1,
+        //         TransferMode: 0,
+        //     };
+        //     previousData.data.memorandumPenalty = adjustedAmount;
+        //     console.log(
+        //         'previousData.data.memorandumPenalty',
+        //         previousData.data.memorandumPenalty,
+        //     );
+        //     if (adjustedAmount > 0) {
+        //         // throw new Error('previousData.data.memorandumPenalty in ');
+        //         await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
+        //             'LoanAccount',
+        //             'deposit',
+        //             penaltyData,
+        //             previousData.user,
+        //             false,
+        //             transaction,
+        //         );
+        //     }
+        // }
+        // // throw new Error('previousData.data.memorandumPenalty');
+
+        // previousData.data.memoPenalty = 0;
+        const allocations: { memorandum_type: string; amount: number }[] = [];
+
         for (const row of penaltyDrRows) {
             if (gstDue <= 0) break;
 
             const drAmount = Number(row.amountDr);
-            console.log('drAmount', drAmount);
             const memoType = row.memorandumTransaction?.memorandum_type;
             let remainingDr: number;
-            // console.log('memo type', memoType);
-            // console.log(
-            //     'trnsaction_type',
-            //     PENALTY_TYPE_LABEL_MAP[memoType] ?? memoType,
-            // );
-            // throw new Error('in loop');
+
             if (crBalance >= drAmount) {
                 crBalance -= drAmount;
-                continue; // ye row pehle se hi settled hai, deposit ki zaroorat nahi
+                continue;
             } else if (crBalance > 0) {
                 remainingDr = drAmount - crBalance;
                 crBalance = 0;
@@ -120,42 +177,39 @@ export class AfterForClosedAccountSubmitPenaltyDueAmount extends BaseHook {
                 remainingDr = drAmount;
             }
 
-            console.log('remainingDr', remainingDr);
             const adjustedAmount = gstDue >= remainingDr ? remainingDr : gstDue;
             gstDue -= adjustedAmount;
 
-            console.log('Posting Penalty Data:', {
-                memorandum_type: memoType,
-                Amount: adjustedAmount,
-            });
-
-            const penaltyData = {
-                ...previousData.data,
-                memorandum_type: memoType,
-                transaction_type: 'PenalInterestAmountReceived',
-                Amount: adjustedAmount,
-                gstEntry: 1,
-                memoPenalty: 1,
-                TransferMode: 0,
-            };
-            previousData.data.memorandumPenalty = adjustedAmount;
-            console.log(
-                'previousData.data.memorandumPenalty',
-                previousData.data.memorandumPenalty,
-            );
-            if (previousData.data.memorandumPenalty > 0) {
-                // throw new Error('previousData.data.memorandumPenalty in ');
-                await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
-                    'LoanAccount',
-                    'deposit',
-                    penaltyData,
-                    previousData.user,
-                    false,
-                    transaction,
-                );
+            if (adjustedAmount > 0) {
+                allocations.push({
+                    memorandum_type: memoType,
+                    amount: adjustedAmount,
+                });
             }
         }
-        // throw new Error('previousData.data.memorandumPenalty');
+
+        const totalAdjusted = allocations.reduce((s, a) => s + a.amount, 0);
+
+        if (totalAdjusted > 0) {
+            await this.bhawaniQnatkControllerService.executeAction<UserDTO>(
+                'LoanAccount',
+                'deposit',
+                {
+                    ...previousData.data,
+                    memorandum_type: allocations[0].memorandum_type,
+                    transaction_type: 'PenalInterestAmountReceived',
+                    Amount: totalAdjusted,
+                    memorandumPenalty: totalAdjusted, // createNewTransaction: 1668, ek baar
+                    penaltyAllocations: allocations, // memo entries: 417 x 4
+                    gstEntry: 1,
+                    memoPenalty: 1,
+                    TransferMode: 0,
+                },
+                previousData.user,
+                false,
+                transaction,
+            );
+        }
 
         previousData.data.memoPenalty = 0;
         console.log('penalty hook - remaining gst due after penalty', gstDue);

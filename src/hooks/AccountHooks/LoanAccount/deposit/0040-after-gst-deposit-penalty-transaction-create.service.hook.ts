@@ -51,7 +51,8 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         await this._validateData(previousData.data, AccountDepositDataDTO);
-        // console.log('previousData.data.gstEntry==>', previousData.data.gstEntry);
+        // console.log('previousData.data.gstEntry==>', previousData.data);
+        // throw new Error('gst penalty');
         // if (previousData.data.gstEntry > 0) {
         if (
             previousData.data.gstEntry > 0 &&
@@ -419,16 +420,16 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
             }
 
             //create Memorandum Tranaction Entry
-            const memoNarration = `Being CASH Deposited in ${previousData.modelInstance.AccountNumber}`;
-            const memorandumTransaction = await this.gstTransactionModel.create(
-                {
-                    staff_id: previousData.user.id,
-                    branch_id: previousData.user.branch_id,
-                    memorandum_type: previousData.data.transaction_type, //isme lable aa rha hai par value dalni hai
-                    narration: memoNarration,
-                    name: 0,
-                },
-            );
+            // const memoNarration = `Being CASH Deposited in ${previousData.modelInstance.AccountNumber}`;
+            // const memorandumTransaction = await this.gstTransactionModel.create(
+            //     {
+            //         staff_id: previousData.user.id,
+            //         branch_id: previousData.user.branch_id,
+            //         memorandum_type: previousData.data.transaction_type, //isme lable aa rha hai par value dalni hai
+            //         narration: memoNarration,
+            //         name: 0,
+            //     },
+            // );
 
             const cashDefaultAccount =
                 await this.accountService.getAccountByAccountNumber(
@@ -440,35 +441,35 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
                 previousData.data.debit_account.id = cashDefaultAccount.id;
             }
             // taxExcludedAmount = Math.round((amount - (sgstAmount + cgstAmount)) * 100) / 100;
-            await this.gstTransactionModelRow.create({
-                account_id: previousData.data.debit_account.id,
-                memorandum_transaction_id: memorandumTransaction.id,
-                tax_narration: null,
-                tax: null,
-                tax_amount: null,
-                tax_percentage: null,
-                amountCr: 0,
-                amountDr: previousData.data.memorandumPenalty,
-                created_at: previousData.user.workingDate,
-                tax_excluded_amount: 0,
-            });
-
-            // const crAccount = await this.accountModel.findOne({
-            //     where: { AccountNumber: currentBranch.Code + SPACE + previousData.data.transaction_type },
-            //     transaction,
+            // await this.gstTransactionModelRow.create({
+            //     account_id: previousData.data.debit_account.id,
+            //     memorandum_transaction_id: memorandumTransaction.id,
+            //     tax_narration: null,
+            //     tax: null,
+            //     tax_amount: null,
+            //     tax_percentage: null,
+            //     amountCr: 0,
+            //     amountDr: previousData.data.memorandumPenalty,
+            //     created_at: previousData.user.workingDate,
+            //     tax_excluded_amount: 0,
             // });
-            await this.gstTransactionModelRow.create({
-                account_id: previousData.modelInstance.id,
-                memorandum_transaction_id: memorandumTransaction.id,
-                tax_narration: null,
-                tax: null,
-                tax_amount: null,
-                tax_percentage: null,
-                amountCr: previousData.data.memorandumPenalty,
-                amountDr: 0,
-                created_at: previousData.user.workingDate,
-                tax_excluded_amount: 0,
-            });
+
+            // // const crAccount = await this.accountModel.findOne({
+            // //     where: { AccountNumber: currentBranch.Code + SPACE + previousData.data.transaction_type },
+            // //     transaction,
+            // // });
+            // await this.gstTransactionModelRow.create({
+            //     account_id: previousData.modelInstance.id,
+            //     memorandum_transaction_id: memorandumTransaction.id,
+            //     tax_narration: null,
+            //     tax: null,
+            //     tax_amount: null,
+            //     tax_percentage: null,
+            //     amountCr: previousData.data.memorandumPenalty,
+            //     amountDr: 0,
+            //     created_at: previousData.user.workingDate,
+            //     tax_excluded_amount: 0,
+            // });
             // totalCrAmount += previousData.data.memorandumPenalty;
             // console.log('totalCrAmount1 =>>>>', totalCrAmount);
             // Math.round((taxPercent / 2) * 100) / 100;
@@ -478,6 +479,58 @@ export class ValidateLoanAccountDataAndCreatePenaltyReceivedDepositTransaction e
             //     Math.round((previousData.data.Amount / 2) * 100) / 100;
             // console.log('totalCrAmount =>', totalCrAmount);
             // console.log('totalDrAmount =>', totalDrAmount);
+
+            const allocs = previousData.data.penaltyAllocations?.length
+                ? previousData.data.penaltyAllocations
+                : [{ amount: previousData.data.memorandumPenalty }];
+
+            const memoNarration = `Being CASH Deposited in ${previousData.modelInstance.AccountNumber}`;
+
+            for (const alloc of allocs) {
+                const memorandumTransaction =
+                    await this.gstTransactionModel.create(
+                        {
+                            staff_id: previousData.user.id,
+                            branch_id: previousData.user.branch_id,
+                            memorandum_type: previousData.data.transaction_type,
+                            narration: memoNarration,
+                            name: 0,
+                        },
+                        { transaction },
+                    );
+
+                await this.gstTransactionModelRow.create(
+                    {
+                        account_id: previousData.data.debit_account.id,
+                        memorandum_transaction_id: memorandumTransaction.id,
+                        tax_narration: null,
+                        tax: null,
+                        tax_amount: null,
+                        tax_percentage: null,
+                        amountCr: 0,
+                        amountDr: alloc.amount,
+                        created_at: previousData.user.workingDate,
+                        tax_excluded_amount: 0,
+                    },
+                    { transaction },
+                );
+
+                await this.gstTransactionModelRow.create(
+                    {
+                        account_id: previousData.modelInstance.id,
+                        memorandum_transaction_id: memorandumTransaction.id,
+                        tax_narration: null,
+                        tax: null,
+                        tax_amount: null,
+                        tax_percentage: null,
+                        amountCr: alloc.amount,
+                        amountDr: 0,
+                        created_at: previousData.user.workingDate,
+                        tax_excluded_amount: 0,
+                    },
+                    { transaction },
+                );
+            }
             if (totalCrAmount != totalDrAmount) {
                 throw new Error('CR AND DR Amount Must Be Same ');
             }

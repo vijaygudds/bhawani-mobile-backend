@@ -65,6 +65,14 @@ export class DebitAccount {
     scheme_json: Scheme;
 }
 
+export class PenaltyAllocationDTO {
+    @IsString()
+    memorandum_type: string;
+
+    @IsNumber()
+    amount: number;
+}
+
 export class AccountDepositDataDTO {
     // @IsString()
     // @IsNotEmpty()
@@ -147,4 +155,9 @@ export class AccountDepositDataDTO {
     @IsBoolean()
     @IsOptional()
     deactivatedSavingAccount: boolean;
+
+    @IsOptional()
+    @ValidateNested({ each: true })
+    @Type(() => PenaltyAllocationDTO)
+    penaltyAllocations?: PenaltyAllocationDTO[];
 }
