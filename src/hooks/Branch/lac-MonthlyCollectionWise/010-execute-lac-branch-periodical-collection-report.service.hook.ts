@@ -150,7 +150,7 @@ export class LACBranchMonthlyCollectionReport extends BaseHook {
             WHERE 
                 tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                 ${accountConditions}
-                AND tr.transaction_type_id IN (10, 20, 18, 52, 55, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,92,94)
+                AND tr.transaction_type_id IN (10, 20, 18, 52, 55, 66, 65, 68, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 86, 87,92,94,99)
             GROUP BY 
                 b.id, b.name
             ORDER BY 
