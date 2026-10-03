@@ -25,7 +25,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
     ): Promise<any> {
         try {
             // console.log('previousData.fetchOptions', previousData.fetchOptions);
-            // throw new Error('trst');
+            // throw new Error('Detailed');
             const dealer_id = previousData.fetchOptions['dealer_id'];
             const court_name = previousData.fetchOptions['court_name'];
             const account_id = previousData.fetchOptions['account_id'];
@@ -261,7 +261,15 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                 --         GROUP BY legalcase_id
                 --     ) latest ON lch.legalcase_id = latest.legalcase_id AND lch.id = latest.max_id
                 -- )
-
+                ,
+                 memorandum_stats AS (
+                    SELECT
+                        mtr.account_id,
+                        COALESCE(SUM(mtr.amountDr), 0) AS gst_amount_dr,
+                        COALESCE(SUM(mtr.amountCr), 0) AS gst_amount_cr
+                    FROM memorandum_transactionsrow mtr
+                    GROUP BY mtr.account_id
+                )
                 SELECT 
                     a.AccountNumber,
                     a.created_at,
@@ -309,6 +317,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
                     -- COALESCE(ps.due_premium_count, 0) * COALESCE(ps.emi_amount, 0) AS Emi_due_amount,
                     -- COALESCE(ps.paid_premium_amount, 0) AS paid_premium_amount,
                     (a.CurrentBalanceDr - a.CurrentBalanceCr) As current_balance,
+                    COALESCE(SUM(ms.gst_amount_dr - ms.gst_amount_cr), 0) AS gst_balance,
                     a.CurrentBalanceCr as total_credit,
                     
                    -- lh.stage As last_hearing_stage,
@@ -344,6 +353,8 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             --     premium_stats ps ON a.id = ps.account_id
                 LEFT JOIN
                     guarantor_info g ON a.id = g.account_id
+                LEFT JOIN 
+                    memorandum_stats AS ms ON ms.account_id = a.id    
                 WHERE 
                     a.DefaultAC = false 
                     AND a.scheme_type = 'Loan'
@@ -377,6 +388,7 @@ export class LACLegalCaseDetailsReport extends BaseHook {
             const sumSql = `
                     SELECT 
                         SUM(COALESCE(CAST(current_balance AS DECIMAL(15,2)), 0)) AS total_current_balance,
+                        SUM(COALESCE(CAST(gst_balance AS DECIMAL(15,2)), 0)) AS total_gst_balance,
                         SUM(COALESCE(CAST(legal_case_amount AS DECIMAL(15,2)), 0)) AS total_legal_case_amount
                     FROM (
                         ${sql}
