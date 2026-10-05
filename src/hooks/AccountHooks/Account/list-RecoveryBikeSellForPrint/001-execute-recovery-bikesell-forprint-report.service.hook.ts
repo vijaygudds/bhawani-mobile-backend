@@ -138,6 +138,8 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
                 'account_type',
                 'created_at',
                 'is_given_for_legal_process',
+                'CurrentBalanceCr',
+                'CurrentBalanceDr',
             ],
             // where: { AccountNumber: { [Op.in]: 'SEEML8' } },
             where: { AccountNumber: { [Op.in]: accountNumbers } },
@@ -226,8 +228,9 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
             extraEmiAmount;
 
         const amountDebitedTotalForBikeSell =
-            accJson.Amount +
+            // accJson.Amount +
             // monthlyInterestAmount +
+            Number(accJson.CurrentBalanceDr) +
             totalPenalty +
             // unPostedPenalty +
             otherCharges +
@@ -235,40 +238,47 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
             // unPostedInterest +
             memo.gstDr;
 
-        const preCloserDiscount = this.calculatePreCloserDiscount(accJson);
-        const timeOverInterest = await this.timeOverInterest(accJson, today);
+        // const preCloserDiscount = this.calculatePreCloserDiscount(accJson);
+        // const timeOverInterest = await this.timeOverInterest(accJson, today);
 
-        let forCloseCharge = 0;
-        if (
-            !(
-                timeOverInterest > 0 ||
-                accJson.account_type === 'Loan Against Deposit'
-            )
-        ) {
-            forCloseCharge = this.calculateForCloseCharge(accJson);
-        }
-        console.log('AccountNumber',accJson.AccountNumber);
-        console.log('accJson.Amount',accJson.Amount);
-        console.log('monthlyInterestAmount',monthlyInterestAmount);
-        console.log('totalPenalty',totalPenalty);
-        console.log('unPostedPenalty',unPostedPenalty);
-        console.log('otherCharges',otherCharges);
-        console.log('memo.penDr',memo.penDr);
-        console.log('unPostedInterest',unPostedInterest);
-        console.log('memo.gstDr',memo.gstDr);
-        console.log('preCloserDiscount',preCloserDiscount);
-        console.log('timeOverInterest',timeOverInterest);
-        console.log('forCloseCharge',forCloseCharge);
-        console.log('amountCreditedTotal',amountCreditedTotal);
+        // let forCloseCharge = 0;
+        // if (
+        //     !(
+        //         timeOverInterest > 0 ||
+        //         accJson.account_type === 'Loan Against Deposit'
+        //     )
+        // ) {
+        //     forCloseCharge = this.calculateForCloseCharge(accJson);
+        // }
+        console.log('AccountNumber', accJson.AccountNumber);
+        console.log('accJson.CurrentBalanceDr', accJson.CurrentBalanceDr);
+        console.log('accJson.CurrentBalanceCr', accJson.CurrentBalanceCr);
+        console.log(
+            'Balance',
+            accJson.CurrentBalanceDr - accJson.CurrentBalanceCr,
+        );
+        console.log('accJson.Amount', accJson.Amount);
+        console.log('monthlyInterestAmount', monthlyInterestAmount);
+        console.log('totalPenalty', totalPenalty);
+        console.log('unPostedPenalty', unPostedPenalty);
+        console.log('otherCharges', otherCharges);
+        console.log('memo.penDr', memo.penDr);
+        console.log('unPostedInterest', unPostedInterest);
+        console.log('memo.gstDr', memo.gstDr);
+        console.log('memo.gstCr', memo.gstCr);
+        // console.log('timeOverInterest', timeOverInterest);
+        // console.log('forCloseCharge', forCloseCharge);
+        console.log('amountCreditedTotal', amountCreditedTotal);
+        console.log(
+            'amountDebitedTotalForBikeSell',
+            amountDebitedTotalForBikeSell,
+        );
         const forCloseAmountForBikeSell =
-            Number(amountDebitedTotalForBikeSell) -
-            Number(amountCreditedTotal) 
-            // +
-            // Number(timeOverInterest) +
-            // Number(forCloseCharge) +
-            // Math.abs(Number(preCloserDiscount))
-            ;
-
+            Number(amountDebitedTotalForBikeSell) - Number(amountCreditedTotal);
+        // +
+        // Number(timeOverInterest) +
+        // Number(forCloseCharge) +
+        // Math.abs(Number(preCloserDiscount))
         return {
             id,
             AccountNumber: accJson.AccountNumber,
