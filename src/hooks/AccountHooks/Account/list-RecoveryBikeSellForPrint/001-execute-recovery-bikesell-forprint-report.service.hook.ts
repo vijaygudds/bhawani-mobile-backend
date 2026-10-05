@@ -139,6 +139,7 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
                 'created_at',
                 'is_given_for_legal_process',
             ],
+            // where: { AccountNumber: { [Op.in]: 'SEEML8' } },
             where: { AccountNumber: { [Op.in]: accountNumbers } },
         });
         // console.log('accounts', accountNumbers);
@@ -226,12 +227,12 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
 
         const amountDebitedTotalForBikeSell =
             accJson.Amount +
-            monthlyInterestAmount +
+            // monthlyInterestAmount +
             totalPenalty +
-            unPostedPenalty +
+            // unPostedPenalty +
             otherCharges +
             memo.penDr +
-            unPostedInterest +
+            // unPostedInterest +
             memo.gstDr;
 
         const preCloserDiscount = this.calculatePreCloserDiscount(accJson);
@@ -246,13 +247,27 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
         ) {
             forCloseCharge = this.calculateForCloseCharge(accJson);
         }
-
+        console.log('AccountNumber',accJson.AccountNumber);
+        console.log('accJson.Amount',accJson.Amount);
+        console.log('monthlyInterestAmount',monthlyInterestAmount);
+        console.log('totalPenalty',totalPenalty);
+        console.log('unPostedPenalty',unPostedPenalty);
+        console.log('otherCharges',otherCharges);
+        console.log('memo.penDr',memo.penDr);
+        console.log('unPostedInterest',unPostedInterest);
+        console.log('memo.gstDr',memo.gstDr);
+        console.log('preCloserDiscount',preCloserDiscount);
+        console.log('timeOverInterest',timeOverInterest);
+        console.log('forCloseCharge',forCloseCharge);
+        console.log('amountCreditedTotal',amountCreditedTotal);
         const forCloseAmountForBikeSell =
             Number(amountDebitedTotalForBikeSell) -
-            Number(amountCreditedTotal) +
-            Number(timeOverInterest) +
-            Number(forCloseCharge) +
-            Math.abs(Number(preCloserDiscount));
+            Number(amountCreditedTotal) 
+            // +
+            // Number(timeOverInterest) +
+            // Number(forCloseCharge) +
+            // Math.abs(Number(preCloserDiscount))
+            ;
 
         return {
             id,

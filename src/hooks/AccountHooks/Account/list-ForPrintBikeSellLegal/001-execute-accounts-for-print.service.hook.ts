@@ -367,16 +367,17 @@ export class AccountBikeSellForPrint extends BaseHook {
             accJson.monthly_interest_amount +
             accJson.totalPenalty +
             accJson.memorandumPenalty +
-            accJson.unPostedPenalty +
+            // accJson.unPostedPenalty +
             accJson.other_charges +
             accJson.gst_amount_dr;
 
         let forCloseAmountForBikeSell =
             Number(accJson.AmountDebitedTotalForBIkeSell) -
-            Number(accJson.AmountCreditedTotal) +
-            Number(accJson.time_over_interest) +
-            Number(accJson.forCloseCharge) +
-            Math.abs(Number(accJson.preCloserDiscount));
+            Number(accJson.AmountCreditedTotal);
+        // +
+        // Number(accJson.time_over_interest) +
+        // Number(accJson.forCloseCharge) +
+        // Math.abs(Number(accJson.preCloserDiscount))
         forCloseAmountForBikeSell = Number(
             Math.round(forCloseAmountForBikeSell).toFixed(3),
         );
