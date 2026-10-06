@@ -185,7 +185,7 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 });
             }
         }
-        throw new Error('deposit check reducting interest');
+        // throw new Error('deposit check reducting interest');
         return previousData;
     }
     private calculateLastNEMIsInterest(
