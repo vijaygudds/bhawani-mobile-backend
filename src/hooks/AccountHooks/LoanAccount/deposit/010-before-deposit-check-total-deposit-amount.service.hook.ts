@@ -158,7 +158,9 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 },
                 transaction,
             });
-            const memorandumPenalty = previousData.data.memorandumPenalty;
+            const memorandumPenalty = previousData.data.memorandumPenalty
+                ? previousData.data.memorandumPenalty
+                : 0;
             console.log('penaltyAmountCr', penaltyAmountCr);
             console.log('penaltyAmountDr', penaltyAmountDr);
             const remainingPenaltyAmount =
@@ -183,7 +185,7 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
                 });
             }
         }
-        // throw new Error('deposit check reducting interest');
+        throw new Error('deposit check reducting interest');
         return previousData;
     }
     private calculateLastNEMIsInterest(
