@@ -69,8 +69,24 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
         if (gstDue <= 0) {
             return previousData;
         }
-        // throw new Error('vdfkljghldfj');
+        const PENALTY_MEMORANDUM_TYPES = [
+            'PenalInterestAmountDebit',
+            'PenalInterestAmountReceived',
+        ];
+
         const gstRowCr = await this.gstTransactionModelRow.findAll({
+            include: [
+                {
+                    model: MemorandumTransaction,
+                    as: 'memorandumTransaction',
+                    attributes: ['memorandum_type'],
+                    where: {
+                        memorandum_type: {
+                            [Op.notIn]: PENALTY_MEMORANDUM_TYPES,
+                        },
+                    },
+                },
+            ],
             where: {
                 account_id: previousData.modelInstance.id,
                 amountCr: { [Op.gt]: 0 },
@@ -87,7 +103,7 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
                     attributes: ['memorandum_type'],
                     where: {
                         memorandum_type: {
-                            [Op.ne]: 'PenalInterestAmountDebit',
+                            [Op.notIn]: PENALTY_MEMORANDUM_TYPES,
                         },
                     },
                 },
@@ -163,6 +179,29 @@ export class AfterForClosedAccountSubmitGstDueAmount extends BaseHook {
             }
         }
         console.log('data gst', gstDue);
+        console.log(
+            'GST CR rows',
+            gstRowCr.map((r) => ({
+                id: r.id,
+                memo_id: r.memorandum_transaction_id,
+                cr: r.amountCr,
+            })),
+        );
+        console.log(
+            'GST DR rows',
+            gstRowDr.map((r) => ({
+                id: r.id,
+                type: r.memorandumTransaction?.memorandum_type,
+                dr: r.amountDr,
+            })),
+        );
+        console.log(
+            'totalCr',
+            totalCr,
+            'remainingDrRows',
+            remainingDrRows.length,
+        );
+        // throw new Error('gst 118');
         // console.log('adjustment Rows', adjustedRows);
         const gstType = await this.configModel.findAll({
             attributes: ['config_value'],

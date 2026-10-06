@@ -413,6 +413,7 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                     narration: memoNarration,
                     name: 0,
                 },
+                { transaction },
             );
 
             const cashDefaultAccount =
@@ -453,35 +454,41 @@ export class ValidateLoanAccountDataAndCreateDepositTransaction extends BaseHook
                 previousData.data.debit_account.id = cashDefaultAccount.id;
             }
             // taxExcludedAmount = Math.round((amount - (sgstAmount + cgstAmount)) * 100) / 100;
-            await this.gstTransactionModelRow.create({
-                account_id: previousData.data.debit_account.id,
-                memorandum_transaction_id: memorandumTransaction.id,
-                tax_narration: null,
-                tax: null,
-                tax_amount: null,
-                tax_percentage: null,
-                amountCr: 0,
-                amountDr: previousData.data.Amount,
-                created_at: previousData.user.workingDate,
-                tax_excluded_amount: 0,
-            });
+            await this.gstTransactionModelRow.create(
+                {
+                    account_id: previousData.data.debit_account.id,
+                    memorandum_transaction_id: memorandumTransaction.id,
+                    tax_narration: null,
+                    tax: null,
+                    tax_amount: null,
+                    tax_percentage: null,
+                    amountCr: 0,
+                    amountDr: previousData.data.Amount,
+                    created_at: previousData.user.workingDate,
+                    tax_excluded_amount: 0,
+                },
+                { transaction },
+            );
 
             // const crAccount = await this.accountModel.findOne({
             //     where: { AccountNumber: currentBranch.Code + SPACE + previousData.data.transaction_type },
             //     transaction,
             // });
-            await this.gstTransactionModelRow.create({
-                account_id: previousData.modelInstance.id,
-                memorandum_transaction_id: memorandumTransaction.id,
-                tax_narration: null,
-                tax: null,
-                tax_amount: null,
-                tax_percentage: null,
-                amountCr: previousData.data.Amount,
-                amountDr: 0,
-                created_at: previousData.user.workingDate,
-                tax_excluded_amount: 0,
-            });
+            await this.gstTransactionModelRow.create(
+                {
+                    account_id: previousData.modelInstance.id,
+                    memorandum_transaction_id: memorandumTransaction.id,
+                    tax_narration: null,
+                    tax: null,
+                    tax_amount: null,
+                    tax_percentage: null,
+                    amountCr: previousData.data.Amount,
+                    amountDr: 0,
+                    created_at: previousData.user.workingDate,
+                    tax_excluded_amount: 0,
+                },
+                { transaction },
+            );
             totalCrAmount += previousData.data.Amount;
             console.log('totalCrAmount1 =>>>>', totalCrAmount);
             Math.round((taxPercent / 2) * 100) / 100;

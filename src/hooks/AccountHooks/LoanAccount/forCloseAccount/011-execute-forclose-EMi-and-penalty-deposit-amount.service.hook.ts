@@ -17,7 +17,7 @@ import { BhawaniQnatkControllerService } from 'src/bhawani-qnatk-controller.serv
 
 @Injectable()
 export class ExecuteForCloseTransactionForEMIAndPenalty extends BaseHook {
-    priority = 2;
+    priority = 0;
 
     constructor(
         private transactionService: TransactionService,
