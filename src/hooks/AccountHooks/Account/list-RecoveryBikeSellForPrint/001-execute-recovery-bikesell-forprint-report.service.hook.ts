@@ -49,45 +49,45 @@ interface MemoRowSum {
     dr: string | null;
 }
 
-interface TxSumRow {
-    account_id: number;
-    transaction_type_id: number;
-    cr: string | null;
-    dr: string | null;
-}
+// interface TxSumRow {
+//     account_id: number;
+//     transaction_type_id: number;
+//     cr: string | null;
+//     dr: string | null;
+// }
 
-interface TxTotals {
-    monthlyInterest: number;
-    debitedPenalty: number;
-    creditedPenalty: number;
-    actualEmiCredit: number;
-}
+// interface TxTotals {
+//     monthlyInterest: number;
+//     debitedPenalty: number;
+//     creditedPenalty: number;
+//     actualEmiCredit: number;
+// }
 
-interface AmountRow {
-    account_id: number;
-    total: string | null;
-}
+// interface AmountRow {
+//     account_id: number;
+//     total: string | null;
+// }
 
-interface CountRow {
-    account_id: number;
-    cnt: string | number;
-}
+// interface CountRow {
+//     account_id: number;
+//     cnt: string | number;
+// }
 
-interface PremiumStats {
-    dueEmiCount: number;
-    totalEmiTillDate: number;
-    amountCreditedEMI: number;
-}
+// interface PremiumStats {
+//     dueEmiCount: number;
+//     totalEmiTillDate: number;
+//     amountCreditedEMI: number;
+// }
 
 interface BatchContext {
     today: MyDate;
     memo: Record<number, MemoTotals>;
-    tx: Record<number, TxTotals>;
-    otherCharges: Record<number, number>;
-    otherReceived: Record<number, number>;
-    premiums: Record<number, PremiumStats>;
-    dealerPenalty: Record<number, number>;
-    closingDaily: Record<number, any>;
+    // tx: Record<number, TxTotals>;
+    // otherCharges: Record<number, number>;
+    // otherReceived: Record<number, number>;
+    // premiums: Record<number, PremiumStats>;
+    // dealerPenalty: Record<number, number>;
+    // closingDaily: Record<number, any>;
 }
 
 @Injectable()
@@ -141,7 +141,7 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
                 'CurrentBalanceCr',
                 'CurrentBalanceDr',
             ],
-            // where: { AccountNumber: { [Op.in]: 'SEEML8' } },
+            // where: { AccountNumber: { [Op.in]: ['udrfvl314', 'udrfvl317'] } },
             where: { AccountNumber: { [Op.in]: accountNumbers } },
         });
         // console.log('accounts', accountNumbers);
@@ -152,24 +152,24 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
         }
 
         const ids = accounts.map((a) => a.id);
-        const dealerIds = Array.from(
-            new Set(accounts.map((a) => a.dealer_id).filter((d) => !!d)),
-        );
-        const branchIds = Array.from(
-            new Set(accounts.map((a) => a.branch_id).filter((b) => !!b)),
-        );
-        const todayStr = today.toString();
+        // const dealerIds = Array.from(
+        //     new Set(accounts.map((a) => a.dealer_id).filter((d) => !!d)),
+        // );
+        // const branchIds = Array.from(
+        //     new Set(accounts.map((a) => a.branch_id).filter((b) => !!b)),
+        // );
+        // const todayStr = today.toString();
 
         // Poore batch ke liye ek-ek baar (accounts ki ginti se independent)
         const ctx: BatchContext = {
             today,
             memo: await this.loadMemoTotals(ids),
-            tx: await this.loadTxTotals(ids),
-            otherCharges: await this.loadOtherCharges(ids),
-            otherReceived: await this.loadOtherReceived(ids, todayStr),
-            premiums: await this.loadPremiumStats(ids, todayStr),
-            dealerPenalty: await this.loadDealerPenalty(dealerIds),
-            closingDaily: await this.loadClosingDaily(branchIds),
+            // tx: await this.loadTxTotals(ids),
+            // otherCharges: await this.loadOtherCharges(ids),
+            // otherReceived: await this.loadOtherReceived(ids, todayStr),
+            // premiums: await this.loadPremiumStats(ids, todayStr),
+            // dealerPenalty: await this.loadDealerPenalty(dealerIds),
+            // closingDaily: await this.loadClosingDaily(branchIds),
         };
 
         return Promise.all(
@@ -184,59 +184,48 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
     ): Promise<BikeSellRow> {
         const accJson: any = account.toJSON();
         const id: number = accJson.id;
-        const today = ctx.today;
-        const todayStr = today.toString();
+        // const today = ctx.today;
+        // const todayStr = today.toString();
 
         const memo = ctx.memo[id];
-        const tx = ctx.tx[id];
-        const prem = ctx.premiums[id];
+        // const tx = ctx.tx[id];
+        // const prem = ctx.premiums[id];
 
-        const [totalEmiCount, lastPremiumDueDate] = await Promise.all([
-            this.accountService.getPremiumsCount(id, undefined),
-            this.accountService.getLastPremiumDate(id, undefined),
-        ]);
-        accJson.totalEmiCount = totalEmiCount;
-        accJson.lastPremiumDueDate = lastPremiumDueDate;
-        accJson.dueEmiCount = prem.dueEmiCount;
-        accJson.totalEmiTillDate = prem.totalEmiTillDate;
+        // const [totalEmiCount, lastPremiumDueDate] = await Promise.all([
+        //     this.accountService.getPremiumsCount(id, undefined),
+        //     this.accountService.getLastPremiumDate(id, undefined),
+        // ]);
+        // accJson.totalEmiCount = totalEmiCount;
+        // accJson.lastPremiumDueDate = lastPremiumDueDate;
+        // accJson.dueEmiCount = prem.dueEmiCount;
+        // accJson.totalEmiTillDate = prem.totalEmiTillDate;
 
-        // penalty per day (dealer) + unposted penalty (closing.daily)
-        const penaltyPerDay = ctx.dealerPenalty[accJson.dealer_id] || 0;
-        const daily = new MyDate(ctx.closingDaily[accJson.branch_id]);
-        const uncountedDays = today.daysDifference(daily.getDate()) - 1;
-        const unPostedPenalty = uncountedDays * penaltyPerDay;
+        // // penalty per day (dealer) + unposted penalty (closing.daily)
+        // const penaltyPerDay = ctx.dealerPenalty[accJson.dealer_id] || 0;
+        // const daily = new MyDate(ctx.closingDaily[accJson.branch_id]);
+        // const uncountedDays = today.daysDifference(daily.getDate()) - 1;
+        // const unPostedPenalty = uncountedDays * penaltyPerDay;
 
-        const totalPenalty = tx.debitedPenalty;
-        const otherCharges = ctx.otherCharges[id] || 0;
-        const otherReceived = ctx.otherReceived[id] || 0;
-        const monthlyInterestAmount = tx.monthlyInterest;
+        // const totalPenalty = tx.debitedPenalty;
+        // const otherCharges = ctx.otherCharges[id] || 0;
+        // const otherReceived = ctx.otherReceived[id] || 0;
+        // const monthlyInterestAmount = tx.monthlyInterest;
 
-        const extraEmiAmount = tx.actualEmiCredit - prem.amountCreditedEMI;
+        // const extraEmiAmount = tx.actualEmiCredit - prem.amountCreditedEMI;
 
-        // legal me gaye accounts ka unposted interest (sirf tab jab flag true ho)
-        const unPostedInterest = await this.getUnPostedInterest(
-            accJson,
-            todayStr,
-        );
+        // // legal me gaye accounts ka unposted interest (sirf tab jab flag true ho)
+        // const unPostedInterest = await this.getUnPostedInterest(
+        //     accJson,
+        //     todayStr,
+        // );
 
         const amountCreditedTotal =
-            prem.amountCreditedEMI +
-            tx.creditedPenalty +
-            otherReceived +
-            memo.gstCr +
-            memo.penCr +
-            extraEmiAmount;
+            Number(accJson.CurrentBalanceCr) + memo.gstCr + memo.penCr;
 
         const amountDebitedTotalForBikeSell =
             // accJson.Amount +
             // monthlyInterestAmount +
-            Number(accJson.CurrentBalanceDr) +
-            totalPenalty +
-            // unPostedPenalty +
-            otherCharges +
-            memo.penDr +
-            // unPostedInterest +
-            memo.gstDr;
+            Number(accJson.CurrentBalanceDr) + memo.penDr + memo.gstDr;
 
         // const preCloserDiscount = this.calculatePreCloserDiscount(accJson);
         // const timeOverInterest = await this.timeOverInterest(accJson, today);
@@ -257,13 +246,22 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
             'Balance',
             accJson.CurrentBalanceDr - accJson.CurrentBalanceCr,
         );
+        console.log(
+            'DebitTotal',
+            Number(accJson.CurrentBalanceDr) + memo.penDr + memo.gstDr,
+        );
+        console.log(
+            'CreditTotal',
+            Number(accJson.CurrentBalanceCr) + memo.gstCr + memo.penCr,
+        );
         console.log('accJson.Amount', accJson.Amount);
-        console.log('monthlyInterestAmount', monthlyInterestAmount);
-        console.log('totalPenalty', totalPenalty);
-        console.log('unPostedPenalty', unPostedPenalty);
-        console.log('otherCharges', otherCharges);
+        // console.log('monthlyInterestAmount', monthlyInterestAmount);
+        // console.log('totalPenalty', totalPenalty);
+        // console.log('unPostedPenalty', unPostedPenalty);
+        // console.log('otherCharges', otherCharges);
+        console.log('memo.penCr', memo.penCr);
         console.log('memo.penDr', memo.penDr);
-        console.log('unPostedInterest', unPostedInterest);
+        // console.log('unPostedInterest', unPostedInterest);
         console.log('memo.gstDr', memo.gstDr);
         console.log('memo.gstCr', memo.gstCr);
         // console.log('timeOverInterest', timeOverInterest);
@@ -348,398 +346,398 @@ export class AccountRecoveryBikeSellForPrint extends BaseHook {
         return result;
     }
 
-    private async loadTxTotals(
-        accountIds: number[],
-    ): Promise<Record<number, TxTotals>> {
-        const result: Record<number, TxTotals> = {};
-        for (const id of accountIds) {
-            result[id] = {
-                monthlyInterest: 0,
-                debitedPenalty: 0,
-                creditedPenalty: 0,
-                actualEmiCredit: 0,
-            };
-        }
-        const rows = (await this.rowModel.findAll({
-            attributes: [
-                'account_id',
-                'transaction_type_id',
-                [fn('SUM', col('amountCr')), 'cr'],
-                [fn('SUM', col('amountDr')), 'dr'],
-            ],
-            where: {
-                account_id: { [Op.in]: accountIds },
-                transaction_type_id: { [Op.in]: TX_TYPES_NEEDED },
-            },
-            group: ['account_id', 'transaction_type_id'],
-            raw: true,
-        })) as unknown as TxSumRow[];
+    // private async loadTxTotals(
+    //     accountIds: number[],
+    // ): Promise<Record<number, TxTotals>> {
+    //     const result: Record<number, TxTotals> = {};
+    //     for (const id of accountIds) {
+    //         result[id] = {
+    //             monthlyInterest: 0,
+    //             debitedPenalty: 0,
+    //             creditedPenalty: 0,
+    //             actualEmiCredit: 0,
+    //         };
+    //     }
+    //     const rows = (await this.rowModel.findAll({
+    //         attributes: [
+    //             'account_id',
+    //             'transaction_type_id',
+    //             [fn('SUM', col('amountCr')), 'cr'],
+    //             [fn('SUM', col('amountDr')), 'dr'],
+    //         ],
+    //         where: {
+    //             account_id: { [Op.in]: accountIds },
+    //             transaction_type_id: { [Op.in]: TX_TYPES_NEEDED },
+    //         },
+    //         group: ['account_id', 'transaction_type_id'],
+    //         raw: true,
+    //     })) as unknown as TxSumRow[];
 
-        for (const r of rows) {
-            const t = result[r.account_id];
-            const cr = Number(r.cr || 0);
-            const dr = Number(r.dr || 0);
-            const type = Number(r.transaction_type_id);
-            if (type === 28) {
-                t.monthlyInterest += dr;
-            } else if (type === 31) {
-                t.debitedPenalty += dr;
-            } else if (type === 43 || type === 52) {
-                t.creditedPenalty += cr;
-            } else if (type === 18 || type === 99) {
-                t.actualEmiCredit += cr;
-            }
-        }
-        return result;
-    }
+    //     for (const r of rows) {
+    //         const t = result[r.account_id];
+    //         const cr = Number(r.cr || 0);
+    //         const dr = Number(r.dr || 0);
+    //         const type = Number(r.transaction_type_id);
+    //         if (type === 28) {
+    //             t.monthlyInterest += dr;
+    //         } else if (type === 31) {
+    //             t.debitedPenalty += dr;
+    //         } else if (type === 43 || type === 52) {
+    //             t.creditedPenalty += cr;
+    //         } else if (type === 18 || type === 99) {
+    //             t.actualEmiCredit += cr;
+    //         }
+    //     }
+    //     return result;
+    // }
 
-    private async loadOtherCharges(
-        accountIds: number[],
-    ): Promise<Record<number, number>> {
-        const rows = (await this.rowModel.findAll({
-            attributes: ['account_id', [fn('SUM', col('amountDr')), 'total']],
-            where: {
-                account_id: { [Op.in]: accountIds },
-                transaction_type_id: {
-                    [Op.notIn]: OTHER_CHARGE_EXCLUDED_TYPES,
-                },
-            },
-            group: ['account_id'],
-            raw: true,
-        })) as unknown as AmountRow[];
-        const result: Record<number, number> = {};
-        for (const r of rows) {
-            result[r.account_id] = Number(r.total || 0);
-        }
-        return result;
-    }
+    // private async loadOtherCharges(
+    //     accountIds: number[],
+    // ): Promise<Record<number, number>> {
+    //     const rows = (await this.rowModel.findAll({
+    //         attributes: ['account_id', [fn('SUM', col('amountDr')), 'total']],
+    //         where: {
+    //             account_id: { [Op.in]: accountIds },
+    //             transaction_type_id: {
+    //                 [Op.notIn]: OTHER_CHARGE_EXCLUDED_TYPES,
+    //             },
+    //         },
+    //         group: ['account_id'],
+    //         raw: true,
+    //     })) as unknown as AmountRow[];
+    //     const result: Record<number, number> = {};
+    //     for (const r of rows) {
+    //         result[r.account_id] = Number(r.total || 0);
+    //     }
+    //     return result;
+    // }
 
-    private async loadOtherReceived(
-        accountIds: number[],
-        todayStr: string,
-    ): Promise<Record<number, number>> {
-        const before = this.helperService
-            .dateSystem(todayStr)
-            .addDays(1)
-            .toString();
-        const rows = (await this.rowModel.findAll({
-            attributes: ['account_id', [fn('SUM', col('amountCr')), 'total']],
-            where: {
-                account_id: { [Op.in]: accountIds },
-                transaction_type_id: {
-                    [Op.notIn]: OTHER_RECEIVED_EXCLUDED_TYPES,
-                },
-                created_at: { [Op.lt]: before },
-            },
-            group: ['account_id'],
-            raw: true,
-        })) as unknown as AmountRow[];
-        const result: Record<number, number> = {};
-        for (const r of rows) {
-            result[r.account_id] = Math.abs(Number(r.total || 0));
-        }
-        return result;
-    }
+    // private async loadOtherReceived(
+    //     accountIds: number[],
+    //     todayStr: string,
+    // ): Promise<Record<number, number>> {
+    //     const before = this.helperService
+    //         .dateSystem(todayStr)
+    //         .addDays(1)
+    //         .toString();
+    //     const rows = (await this.rowModel.findAll({
+    //         attributes: ['account_id', [fn('SUM', col('amountCr')), 'total']],
+    //         where: {
+    //             account_id: { [Op.in]: accountIds },
+    //             transaction_type_id: {
+    //                 [Op.notIn]: OTHER_RECEIVED_EXCLUDED_TYPES,
+    //             },
+    //             created_at: { [Op.lt]: before },
+    //         },
+    //         group: ['account_id'],
+    //         raw: true,
+    //     })) as unknown as AmountRow[];
+    //     const result: Record<number, number> = {};
+    //     for (const r of rows) {
+    //         result[r.account_id] = Math.abs(Number(r.total || 0));
+    //     }
+    //     return result;
+    // }
 
-    private async loadPremiumStats(
-        accountIds: number[],
-        todayStr: string,
-    ): Promise<Record<number, PremiumStats>> {
-        const result: Record<number, PremiumStats> = {};
-        for (const id of accountIds) {
-            result[id] = {
-                dueEmiCount: 0,
-                totalEmiTillDate: 0,
-                amountCreditedEMI: 0,
-            };
-        }
+    // private async loadPremiumStats(
+    //     accountIds: number[],
+    //     todayStr: string,
+    // ): Promise<Record<number, PremiumStats>> {
+    //     const result: Record<number, PremiumStats> = {};
+    //     for (const id of accountIds) {
+    //         result[id] = {
+    //             dueEmiCount: 0,
+    //             totalEmiTillDate: 0,
+    //             amountCreditedEMI: 0,
+    //         };
+    //     }
 
-        const dueRows = (await this.premiumModel.findAll({
-            attributes: ['account_id', [fn('COUNT', col('id')), 'cnt']],
-            where: {
-                account_id: { [Op.in]: accountIds },
-                PaneltyCharged: 0,
-                DueDate: { [Op.gte]: todayStr },
-            },
-            group: ['account_id'],
-            raw: true,
-        })) as unknown as CountRow[];
-        for (const r of dueRows) {
-            result[r.account_id].dueEmiCount = Number(r.cnt);
-        }
+    //     const dueRows = (await this.premiumModel.findAll({
+    //         attributes: ['account_id', [fn('COUNT', col('id')), 'cnt']],
+    //         where: {
+    //             account_id: { [Op.in]: accountIds },
+    //             PaneltyCharged: 0,
+    //             DueDate: { [Op.gte]: todayStr },
+    //         },
+    //         group: ['account_id'],
+    //         raw: true,
+    //     })) as unknown as CountRow[];
+    //     for (const r of dueRows) {
+    //         result[r.account_id].dueEmiCount = Number(r.cnt);
+    //     }
 
-        const tillRows = (await this.premiumModel.findAll({
-            attributes: ['account_id', [fn('COUNT', col('id')), 'cnt']],
-            where: {
-                account_id: { [Op.in]: accountIds },
-                DueDate: { [Op.lt]: todayStr },
-            },
-            group: ['account_id'],
-            raw: true,
-        })) as unknown as CountRow[];
-        for (const r of tillRows) {
-            result[r.account_id].totalEmiTillDate = Number(r.cnt);
-        }
+    //     const tillRows = (await this.premiumModel.findAll({
+    //         attributes: ['account_id', [fn('COUNT', col('id')), 'cnt']],
+    //         where: {
+    //             account_id: { [Op.in]: accountIds },
+    //             DueDate: { [Op.lt]: todayStr },
+    //         },
+    //         group: ['account_id'],
+    //         raw: true,
+    //     })) as unknown as CountRow[];
+    //     for (const r of tillRows) {
+    //         result[r.account_id].totalEmiTillDate = Number(r.cnt);
+    //     }
 
-        const premiums = await this.premiumModel.findAll({
-            attributes: ['account_id', 'Amount', 'Paid'],
-            where: { account_id: { [Op.in]: accountIds } },
-        });
-        for (const p of premiums) {
-            result[p.account_id].amountCreditedEMI += p.Amount * p.Paid;
-        }
-        return result;
-    }
+    //     const premiums = await this.premiumModel.findAll({
+    //         attributes: ['account_id', 'Amount', 'Paid'],
+    //         where: { account_id: { [Op.in]: accountIds } },
+    //     });
+    //     for (const p of premiums) {
+    //         result[p.account_id].amountCreditedEMI += p.Amount * p.Paid;
+    //     }
+    //     return result;
+    // }
 
-    private async loadDealerPenalty(
-        dealerIds: number[],
-    ): Promise<Record<number, number>> {
-        const result: Record<number, number> = {};
-        if (!dealerIds.length) {
-            return result;
-        }
-        const dealers = await this.dealerModel.findAll({
-            attributes: ['id', 'loan_panelty_per_day'],
-            where: { id: { [Op.in]: dealerIds } },
-        });
-        for (const d of dealers) {
-            result[d.id] = d.loan_panelty_per_day
-                ? parseFloat(d.loan_panelty_per_day)
-                : 0;
-        }
-        return result;
-    }
+    // private async loadDealerPenalty(
+    //     dealerIds: number[],
+    // ): Promise<Record<number, number>> {
+    //     const result: Record<number, number> = {};
+    //     if (!dealerIds.length) {
+    //         return result;
+    //     }
+    //     const dealers = await this.dealerModel.findAll({
+    //         attributes: ['id', 'loan_panelty_per_day'],
+    //         where: { id: { [Op.in]: dealerIds } },
+    //     });
+    //     for (const d of dealers) {
+    //         result[d.id] = d.loan_panelty_per_day
+    //             ? parseFloat(d.loan_panelty_per_day)
+    //             : 0;
+    //     }
+    //     return result;
+    // }
 
-    private async loadClosingDaily(
-        branchIds: number[],
-    ): Promise<Record<number, any>> {
-        const result: Record<number, any> = {};
-        if (!branchIds.length) {
-            return result;
-        }
-        const closings = await this.closingModel.findAll({
-            attributes: ['branch_id', 'daily'],
-            where: { branch_id: { [Op.in]: branchIds } },
-        });
-        for (const c of closings) {
-            if (result[c.branch_id] === undefined) {
-                result[c.branch_id] = c.daily;
-            }
-        }
-        return result;
-    }
+    // private async loadClosingDaily(
+    //     branchIds: number[],
+    // ): Promise<Record<number, any>> {
+    //     const result: Record<number, any> = {};
+    //     if (!branchIds.length) {
+    //         return result;
+    //     }
+    //     const closings = await this.closingModel.findAll({
+    //         attributes: ['branch_id', 'daily'],
+    //         where: { branch_id: { [Op.in]: branchIds } },
+    //     });
+    //     for (const c of closings) {
+    //         if (result[c.branch_id] === undefined) {
+    //             result[c.branch_id] = c.daily;
+    //         }
+    //     }
+    //     return result;
+    // }
 
-    // ---------------- calculations (AccountForPrint jaisa hi logic) ----------------
-    private async getUnPostedInterest(
-        accJson: any,
-        todayStr: string,
-    ): Promise<number> {
-        if (!accJson.is_given_for_legal_process) {
-            return 0;
-        }
-        const lastInterestTransaction = await this.rowModel.findOne({
-            where: { transaction_type_id: 28, account_id: accJson.id },
-            order: [['id', 'DESC']],
-        });
-        if (!lastInterestTransaction) {
-            return 0;
-        }
-        const unPostedEmis = await this.premiumModel.findAll({
-            where: {
-                account_id: accJson.id,
-                DueDate: {
-                    [Op.gt]: lastInterestTransaction.created_at,
-                    [Op.lt]: todayStr,
-                },
-            },
-        });
-        const createdAt = new MyDate(accJson.created_at);
-        const emiNumbers = unPostedEmis
-            .map((p) => {
-                const due = new MyDate(p.DueDate);
-                return (
-                    (due.getFullYear() - createdAt.getFullYear()) * 12 +
-                    (due.getMonth() - createdAt.getMonth())
-                );
-            })
-            .sort((a, b) => a - b);
+    // // ---------------- calculations (AccountForPrint jaisa hi logic) ----------------
+    // private async getUnPostedInterest(
+    //     accJson: any,
+    //     todayStr: string,
+    // ): Promise<number> {
+    //     if (!accJson.is_given_for_legal_process) {
+    //         return 0;
+    //     }
+    //     const lastInterestTransaction = await this.rowModel.findOne({
+    //         where: { transaction_type_id: 28, account_id: accJson.id },
+    //         order: [['id', 'DESC']],
+    //     });
+    //     if (!lastInterestTransaction) {
+    //         return 0;
+    //     }
+    //     const unPostedEmis = await this.premiumModel.findAll({
+    //         where: {
+    //             account_id: accJson.id,
+    //             DueDate: {
+    //                 [Op.gt]: lastInterestTransaction.created_at,
+    //                 [Op.lt]: todayStr,
+    //             },
+    //         },
+    //     });
+    //     const createdAt = new MyDate(accJson.created_at);
+    //     const emiNumbers = unPostedEmis
+    //         .map((p) => {
+    //             const due = new MyDate(p.DueDate);
+    //             return (
+    //                 (due.getFullYear() - createdAt.getFullYear()) * 12 +
+    //                 (due.getMonth() - createdAt.getMonth())
+    //             );
+    //         })
+    //         .sort((a, b) => a - b);
 
-        const interest = this.calculateUnPostedInterest(
-            accJson.Amount,
-            accJson.scheme_json.Interest,
-            accJson.totalEmiCount,
-            emiNumbers[0],
-            emiNumbers[emiNumbers.length - 1],
-        );
-        return Math.round(interest);
-    }
+    //     const interest = this.calculateUnPostedInterest(
+    //         accJson.Amount,
+    //         accJson.scheme_json.Interest,
+    //         accJson.totalEmiCount,
+    //         emiNumbers[0],
+    //         emiNumbers[emiNumbers.length - 1],
+    //     );
+    //     return Math.round(interest);
+    // }
 
-    private calculateUnPostedInterest(
-        principal: number,
-        annualInterestRate: number,
-        totalEMIs: number,
-        startEMI: number,
-        endEMI: number,
-    ): number {
-        const ratePerEMI = annualInterestRate / 12 / 100;
-        const emi =
-            (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
-            (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
-        let remainingBalance = principal;
-        let totalInterest = 0;
-        for (let i = 1; i <= endEMI; i++) {
-            const interestForThisEMI = remainingBalance * ratePerEMI;
-            const principalForThisEMI = emi - interestForThisEMI;
-            if (i >= startEMI && i <= endEMI) {
-                totalInterest += interestForThisEMI;
-            }
-            remainingBalance -= principalForThisEMI;
-        }
-        return totalInterest;
-    }
+    // private calculateUnPostedInterest(
+    //     principal: number,
+    //     annualInterestRate: number,
+    //     totalEMIs: number,
+    //     startEMI: number,
+    //     endEMI: number,
+    // ): number {
+    //     const ratePerEMI = annualInterestRate / 12 / 100;
+    //     const emi =
+    //         (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+    //         (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+    //     let remainingBalance = principal;
+    //     let totalInterest = 0;
+    //     for (let i = 1; i <= endEMI; i++) {
+    //         const interestForThisEMI = remainingBalance * ratePerEMI;
+    //         const principalForThisEMI = emi - interestForThisEMI;
+    //         if (i >= startEMI && i <= endEMI) {
+    //             totalInterest += interestForThisEMI;
+    //         }
+    //         remainingBalance -= principalForThisEMI;
+    //     }
+    //     return totalInterest;
+    // }
 
-    private monthlyInterestOf(account: any): number {
-        return Math.round(
-            (((account.Amount * (account.scheme_json.Interest / 100)) / 12) *
-                (account.totalEmiCount + 1)) /
-                account.totalEmiCount,
-        );
-    }
+    // private monthlyInterestOf(account: any): number {
+    //     return Math.round(
+    //         (((account.Amount * (account.scheme_json.Interest / 100)) / 12) *
+    //             (account.totalEmiCount + 1)) /
+    //             account.totalEmiCount,
+    //     );
+    // }
 
-    private calculatePreCloserDiscount(account: any): number {
-        let charge = 0;
-        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
-            charge = Math.round(
-                account.dueEmiCount *
-                    ((this.monthlyInterestOf(account) * 60) / 100.0),
-            );
-        } else {
-            const interestSum = this.calculateLastNEMIsInterest(
-                account.Amount,
-                account.scheme_json.Interest,
-                account.totalEmiCount,
-                account.dueEmiCount,
-            );
-            charge = Math.round((Math.round(interestSum) * 60) / 100.0);
-        }
-        return -charge;
-    }
+    // private calculatePreCloserDiscount(account: any): number {
+    //     let charge = 0;
+    //     if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+    //         charge = Math.round(
+    //             account.dueEmiCount *
+    //                 ((this.monthlyInterestOf(account) * 60) / 100.0),
+    //         );
+    //     } else {
+    //         const interestSum = this.calculateLastNEMIsInterest(
+    //             account.Amount,
+    //             account.scheme_json.Interest,
+    //             account.totalEmiCount,
+    //             account.dueEmiCount,
+    //         );
+    //         charge = Math.round((Math.round(interestSum) * 60) / 100.0);
+    //     }
+    //     return -charge;
+    // }
 
-    private calculateForCloseCharge(account: any): number {
-        if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
-            const diffEmiCount =
-                account.totalEmiCount - account.totalEmiTillDate;
-            return Math.round(
-                diffEmiCount * ((this.monthlyInterestOf(account) * 40) / 100.0),
-            );
-        }
-        const interestSum = this.calculateLastNEMIsInterest(
-            account.Amount,
-            account.scheme_json.Interest,
-            account.totalEmiCount,
-            account.dueEmiCount,
-        );
-        return Math.round((interestSum * 40) / 100.0);
-    }
+    // private calculateForCloseCharge(account: any): number {
+    //     if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+    //         const diffEmiCount =
+    //             account.totalEmiCount - account.totalEmiTillDate;
+    //         return Math.round(
+    //             diffEmiCount * ((this.monthlyInterestOf(account) * 40) / 100.0),
+    //         );
+    //     }
+    //     const interestSum = this.calculateLastNEMIsInterest(
+    //         account.Amount,
+    //         account.scheme_json.Interest,
+    //         account.totalEmiCount,
+    //         account.dueEmiCount,
+    //     );
+    //     return Math.round((interestSum * 40) / 100.0);
+    // }
 
-    private async timeOverInterest(
-        account: any,
-        today: MyDate,
-    ): Promise<number> {
-        const penaltyGrace = account.scheme_json.panelty_grace;
-        const graceDays =
-            penaltyGrace === null ||
-            penaltyGrace === undefined ||
-            penaltyGrace === ''
-                ? 0
-                : Number(penaltyGrace);
+    // private async timeOverInterest(
+    //     account: any,
+    //     today: MyDate,
+    // ): Promise<number> {
+    //     const penaltyGrace = account.scheme_json.panelty_grace;
+    //     const graceDays =
+    //         penaltyGrace === null ||
+    //         penaltyGrace === undefined ||
+    //         penaltyGrace === ''
+    //             ? 0
+    //             : Number(penaltyGrace);
 
-        const lastPremiumDate = new MyDate(account.lastPremiumDueDate).addDays(
-            graceDays,
-        );
-        if (lastPremiumDate > today) {
-            return 0;
-        }
+    //     const lastPremiumDate = new MyDate(account.lastPremiumDueDate).addDays(
+    //         graceDays,
+    //     );
+    //     if (lastPremiumDate > today) {
+    //         return 0;
+    //     }
 
-        let interest = 0;
-        if (account.account_type === 'Loan Against Deposit') {
-            interest = parseFloat(account.scheme_json.Interest);
-        } else if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
-            interest = 18;
-        } else if (parseFloat(account.scheme_json.Interest) < 18) {
-            interest = parseFloat(account.scheme_json.Interest);
-        } else {
-            interest = parseFloat(account.scheme_json.Interest) + 2;
-        }
+    //     let interest = 0;
+    //     if (account.account_type === 'Loan Against Deposit') {
+    //         interest = parseFloat(account.scheme_json.Interest);
+    //     } else if (account.scheme_json.ReducingOrFlatRate === 'Flat') {
+    //         interest = 18;
+    //     } else if (parseFloat(account.scheme_json.Interest) < 18) {
+    //         interest = parseFloat(account.scheme_json.Interest);
+    //     } else {
+    //         interest = parseFloat(account.scheme_json.Interest) + 2;
+    //     }
 
-        const [balanceCr, balanceDr] = await Promise.all([
-            this.accountService.getAccountBalanceAsOfDate(
-                account,
-                lastPremiumDate.toString(),
-                'Cr',
-            ),
-            this.accountService.getAccountBalanceAsOfDate(
-                account,
-                lastPremiumDate.toString(),
-                'Dr',
-            ),
-        ]);
+    //     const [balanceCr, balanceDr] = await Promise.all([
+    //         this.accountService.getAccountBalanceAsOfDate(
+    //             account,
+    //             lastPremiumDate.toString(),
+    //             'Cr',
+    //         ),
+    //         this.accountService.getAccountBalanceAsOfDate(
+    //             account,
+    //             lastPremiumDate.toString(),
+    //             'Dr',
+    //         ),
+    //     ]);
 
-        const afterLastBalanceRows = await this.rowModel.findAll({
-            attributes: ['amountDr', 'amountCr', 'created_at'],
-            where: {
-                account_id: account.id,
-                created_at: { [Op.gt]: lastPremiumDate.toString() },
-            },
-        });
+    //     const afterLastBalanceRows = await this.rowModel.findAll({
+    //         attributes: ['amountDr', 'amountCr', 'created_at'],
+    //         where: {
+    //             account_id: account.id,
+    //             created_at: { [Op.gt]: lastPremiumDate.toString() },
+    //         },
+    //     });
 
-        let balance = balanceDr - balanceCr;
-        let firstDateToCheckDiff = lastPremiumDate;
-        let timeOverCharge = 0;
+    //     let balance = balanceDr - balanceCr;
+    //     let firstDateToCheckDiff = lastPremiumDate;
+    //     let timeOverCharge = 0;
 
-        for (const tr of afterLastBalanceRows) {
-            const trCreatedAt = new MyDate(tr.created_at);
-            const dateDiff = trCreatedAt.daysDifference(
-                firstDateToCheckDiff.getDate(),
-            );
-            firstDateToCheckDiff = trCreatedAt;
-            timeOverCharge += Math.round(
-                ((balance * (interest / 100)) / 365) * dateDiff,
-            );
-            balance = balance + tr.amountDr - tr.amountCr;
-        }
+    //     for (const tr of afterLastBalanceRows) {
+    //         const trCreatedAt = new MyDate(tr.created_at);
+    //         const dateDiff = trCreatedAt.daysDifference(
+    //             firstDateToCheckDiff.getDate(),
+    //         );
+    //         firstDateToCheckDiff = trCreatedAt;
+    //         timeOverCharge += Math.round(
+    //             ((balance * (interest / 100)) / 365) * dateDiff,
+    //         );
+    //         balance = balance + tr.amountDr - tr.amountCr;
+    //     }
 
-        const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
-        timeOverCharge += Math.round(
-            ((balance * (interest / 100)) / 365) * daysDiff,
-        );
+    //     const daysDiff = today.daysDifference(firstDateToCheckDiff.getDate());
+    //     timeOverCharge += Math.round(
+    //         ((balance * (interest / 100)) / 365) * daysDiff,
+    //     );
 
-        return timeOverCharge ? timeOverCharge : 0;
-    }
+    //     return timeOverCharge ? timeOverCharge : 0;
+    // }
 
-    private calculateLastNEMIsInterest(
-        principal: number,
-        annualInterestRate: number,
-        totalEMIs: number,
-        lastNEMIs: number,
-    ): number {
-        const ratePerEMI = annualInterestRate / 12 / 100;
-        const emi =
-            (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
-            (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
+    // private calculateLastNEMIsInterest(
+    //     principal: number,
+    //     annualInterestRate: number,
+    //     totalEMIs: number,
+    //     lastNEMIs: number,
+    // ): number {
+    //     const ratePerEMI = annualInterestRate / 12 / 100;
+    //     const emi =
+    //         (principal * ratePerEMI * Math.pow(1 + ratePerEMI, totalEMIs)) /
+    //         (Math.pow(1 + ratePerEMI, totalEMIs) - 1);
 
-        let remainingBalance = principal;
-        let totalInterest = 0;
+    //     let remainingBalance = principal;
+    //     let totalInterest = 0;
 
-        for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
-            const interestForThisEMI = remainingBalance * ratePerEMI;
-            remainingBalance -= emi - interestForThisEMI;
-        }
-        for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
-            const interestForThisEMI = remainingBalance * ratePerEMI;
-            totalInterest += Math.max(0, Math.round(interestForThisEMI));
-            remainingBalance -= emi - interestForThisEMI;
-        }
-        return totalInterest;
-    }
+    //     for (let i = 1; i <= totalEMIs - lastNEMIs; i++) {
+    //         const interestForThisEMI = remainingBalance * ratePerEMI;
+    //         remainingBalance -= emi - interestForThisEMI;
+    //     }
+    //     for (let i = totalEMIs - lastNEMIs + 1; i <= totalEMIs; i++) {
+    //         const interestForThisEMI = remainingBalance * ratePerEMI;
+    //         totalInterest += Math.max(0, Math.round(interestForThisEMI));
+    //         remainingBalance -= emi - interestForThisEMI;
+    //     }
+    //     return totalInterest;
+    // }
 }
