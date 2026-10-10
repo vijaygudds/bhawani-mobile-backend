@@ -112,7 +112,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     (SELECT SUM(tr.amountCr) 
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
-                    AND tr.transaction_type_id = 52
+                    AND tr.transaction_type_id IN (52,97)
                     -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                     AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(DATE(tele_asso.final_to_date), ' 23:59:59'), '${to_date}')
                     ) AS penalty_amount_deposit,
@@ -130,7 +130,7 @@ export class LACTeleCallerPerFormanceReport extends BaseHook {
                     (SELECT SUM(tr.amountCr) 
                     FROM transaction_row tr 
                     WHERE tr.account_id = a.id 
-                    AND tr.transaction_type_id IN (18, 52, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87,99)
+                    AND tr.transaction_type_id IN (18, 52,97, 66, 65, 69, 70, 71, 75, 77, 78, 80, 81, 82, 83, 84, 87,99)
                    -- AND tr.created_at BETWEEN '${from_date}' AND '${to_date}'
                     AND tr.created_at BETWEEN DATE(tele_asso.from_date) AND COALESCE(CONCAT(DATE(tele_asso.final_to_date), ' 23:59:59'), '${to_date}')
                     ) AS total_amount,
