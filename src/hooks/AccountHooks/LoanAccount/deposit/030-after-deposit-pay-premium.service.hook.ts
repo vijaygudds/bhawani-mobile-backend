@@ -9,6 +9,7 @@ import {
     TRA_JV_ENTRY,
     TRA_OTHER_AMOUNT,
     TRA_OTHER_AMOUNT_RECEIVED,
+    TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
     TRA_PENALTY_AMOUNT_RECEIVED,
 } from 'src/dto/constants';
 import { UserDTO } from 'src/dto/user-token.dto';
@@ -100,6 +101,7 @@ export class updatePremiumTablesAfterLoanAccountAmountDeposit extends BaseHook {
                                 TRA_OTHER_AMOUNT_RECEIVED,
                                 TRA_JV_ENTRY,
                                 TRA_OTHER_AMOUNT,
+                                TRA_PENAL_INTEREST_AMOUNT_DEPOSIT,
                             ],
                         },
                     },

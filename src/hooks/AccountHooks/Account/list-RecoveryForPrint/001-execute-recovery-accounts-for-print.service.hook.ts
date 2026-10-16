@@ -771,6 +771,21 @@ export class AccountForPrint extends BaseHook {
             accJson.forCloseAmountInWord = this.accountService.numberToWords(
                 accJson.forCloseAmount,
             );
+
+            // accJson.licAmountCreditedTotal =
+            //     Number(accJson.CurrentBalanceCr) +
+            //     accJson.gst_amount_cr +
+            //     accJson.memorandumPenaltyReceived;
+
+            // accJson.licAmountDebitedTotal =
+            //     // accJson.Amount +
+            //     // monthlyInterestAmount +
+            //     Number(accJson.CurrentBalanceDr) +
+            //     accJson.memorandumPenalty +
+            //     accJson.gst_amount_dr;
+            // accJson.licAmountDebitedTotalRoundOff =
+            //     Math.ceil(accJson.licAmountDebitedTotal / 1000) * 1000;
+
             accJson.forCloseDoubleAmountInWord =
                 this.accountService.numberToWords(accJson.forCloseDoubleAmount);
             accJson.forCloseDoubleAmountForBikeSellInWord =
