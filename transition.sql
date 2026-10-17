@@ -2380,3 +2380,19 @@ VALUES (
 this query solution for database import time errors coming
 (echo "SET SESSION innodb_strict_mode=0;"; cat backup___20260929200001.sql ) | mysql -uroot -p bhawani
 */
+
+INSERT INTO
+    `transaction_types` (
+        `id`,
+        `name`,
+        `FromAC`,
+        `ToAC`,
+        `Default_Narration`
+    )
+VALUES (
+        NULL,
+        'PRECLOSER INTEREST RECEIVED',
+        NULL,
+        NULL,
+        ''
+    );

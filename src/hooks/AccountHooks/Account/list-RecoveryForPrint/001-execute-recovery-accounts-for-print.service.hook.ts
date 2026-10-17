@@ -772,19 +772,35 @@ export class AccountForPrint extends BaseHook {
                 accJson.forCloseAmount,
             );
 
-            // accJson.licAmountCreditedTotal =
-            //     Number(accJson.CurrentBalanceCr) +
-            //     accJson.gst_amount_cr +
-            //     accJson.memorandumPenaltyReceived;
+            accJson.licAmountCreditedTotal =
+                Number(accJson.CurrentBalanceCr) +
+                accJson.gst_amount_cr +
+                accJson.memorandumPenaltyReceived;
+            console.log('accJson.CurrentBalanceCr', accJson.CurrentBalanceCr);
+            console.log('accJson.gst_amount_cr', accJson.gst_amount_cr);
+            console.log(
+                'accJson.memorandumPenaltyReceived',
+                accJson.memorandumPenaltyReceived,
+            );
+            accJson.licAmountDebitedTotal =
+                // accJson.Amount +
+                // monthlyInterestAmount +
+                Number(accJson.CurrentBalanceDr) +
+                accJson.memorandumPenalty +
+                accJson.gst_amount_dr;
 
-            // accJson.licAmountDebitedTotal =
-            //     // accJson.Amount +
-            //     // monthlyInterestAmount +
-            //     Number(accJson.CurrentBalanceDr) +
-            //     accJson.memorandumPenalty +
-            //     accJson.gst_amount_dr;
-            // accJson.licAmountDebitedTotalRoundOff =
-            //     Math.ceil(accJson.licAmountDebitedTotal / 1000) * 1000;
+            accJson.licAmountFinalTotal =
+                accJson.licAmountDebitedTotal - accJson.licAmountCreditedTotal;
+            // console.log('lic dr ', accJson.CurrentBalanceDr);
+            // console.log('lic gst ', accJson.gst_amount_dr);
+            // console.log('lic memopenalty', accJson.memorandumPenalty);
+            accJson.licAmountTotalRoundOff =
+                Math.ceil(accJson.licAmountFinalTotal / 1000) * 1000;
+
+            accJson.licAmountTotalRoundOffInWord =
+                this.accountService.numberToWords(
+                    accJson.licAmountTotalRoundOff,
+                );
 
             accJson.forCloseDoubleAmountInWord =
                 this.accountService.numberToWords(accJson.forCloseDoubleAmount);

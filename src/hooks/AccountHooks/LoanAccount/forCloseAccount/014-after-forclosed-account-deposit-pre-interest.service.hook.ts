@@ -10,7 +10,11 @@ import { UserDTO } from 'src/dto/user-token.dto';
 import LoanAccount from 'src/models/Accounts/Loan/LoanAccount';
 import { AccountDepositDataDTO } from '../../account-deposit.dto';
 import { AccountForCloseDataDTO } from '../../account-forclose.dto';
-import { TRA_JV_ENTRY, TRA_PRECLOSER_INTEREST } from 'src/dto/constants';
+import {
+    TRA_JV_ENTRY,
+    TRA_PRECLOSER_INTEREST,
+    TRA_PRECLOSER_INTEREST_RECEIVED,
+} from 'src/dto/constants';
 
 @Injectable()
 export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
@@ -103,7 +107,9 @@ export class AfterForClosedAccountSubmitForCloseAmount extends BaseHook {
         console.log('balance  ', balance);
         // /* CR in Model Instance Account  */
         const transCr = this.transactionService.createNewTransaction(
-            await this.transactionService.getTransactionTypeId(TRA_JV_ENTRY),
+            await this.transactionService.getTransactionTypeId(
+                TRA_PRECLOSER_INTEREST_RECEIVED,
+            ),
             previousData.user.branch_id,
             narration,
             previousData.user.workingDate.toString(false),
