@@ -78,9 +78,13 @@ export class LACAgentComparativeReport extends BaseHook {
             // `;
             const fields = Object.entries(accountTransactionType)
                 .map(
-                    ([key, tr_type]) => `
-                    COUNT(DISTINCT CASE WHEN tr.transaction_type_id IN (${tr_type}) AND tr.account_id = a.id THEN a.id ELSE NULL END) AS ${key}_accounts_count,
-                    SUM(CASE WHEN tr.transaction_type_id IN (${tr_type}) AND tr.account_id = a.id THEN tr.amountCr ELSE 0 END) AS ${key}_amount
+                    ([key, tr_types]) => `
+                    COUNT(DISTINCT CASE WHEN a.account_type = '${key}' AND tr.transaction_type_id IN (${tr_types.join(
+                        ', ',
+                    )}) THEN a.id END) AS ${key}_accounts_count,
+                    SUM(CASE WHEN a.account_type = '${key}' AND tr.transaction_type_id IN (${tr_types.join(
+                        ', ',
+                    )}) THEN tr.amountCr ELSE 0 END) AS ${key}_amount
                 `,
                 )
                 .join(', ');
@@ -133,6 +137,13 @@ export class LACAgentComparativeReport extends BaseHook {
 
             const data = await this.sequelize.query(sql, {
                 type: QueryTypes.SELECT,
+                replacements: {
+                    from_date,
+                    to_date,
+                    agent_id,
+                    branch_id,
+                    ActiveStatus,
+                },
             });
 
             // Separate the total row from the main data
