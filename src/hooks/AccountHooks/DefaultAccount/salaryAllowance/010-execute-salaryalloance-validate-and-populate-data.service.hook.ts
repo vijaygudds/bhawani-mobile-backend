@@ -80,6 +80,8 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
         //     'previousModelInstance-deposit => ',
         //     previousData.modelInstance,
         // );
+        const round2 = (n: number) =>
+            Math.round((Number(n) + Number.EPSILON) * 100) / 100;
         let crAmount = 0;
         const narration = previousData.data.narration;
         // if (!narration)
@@ -148,12 +150,14 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
             previousData.data.net_salary,
         );
         console.log('NET Amount===', previousData.data.net_salary);
-        console.log('DR Amount===', crAmount);
-        if (previousData.data.net_salary > crAmount) {
+        console.log('DR Amount===', round2(crAmount));
+
+        if (previousData.data.net_salary > round2(crAmount)) {
             throw new ValidationException({
                 net_salary: ['CR DR Must be Same'],
             });
         }
+        // throw new Error('salary entry test');
         const tdsTransactionId = await trans.execute();
         if (previousData.data.tds) {
             await this.agentTDSModel.create(
