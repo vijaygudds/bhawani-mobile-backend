@@ -152,7 +152,7 @@ export class ValidateSalaryAllowanceAccountDataAndCreateDepositTransaction exten
         console.log('NET Amount===', previousData.data.net_salary);
         console.log('DR Amount===', round2(crAmount));
 
-        if (previousData.data.net_salary > round2(crAmount)) {
+        if (round2(previousData.data.net_salary) !== round2(crAmount)) {
             throw new ValidationException({
                 net_salary: ['CR DR Must be Same'],
             });
