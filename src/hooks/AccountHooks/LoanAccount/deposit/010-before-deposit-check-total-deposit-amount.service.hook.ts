@@ -44,7 +44,9 @@ export class CheckTotalDepositAmountForLoan extends BaseHook {
         AfterActionExecuteParams<LoanAccount, AccountDepositDataDTO, UserDTO>
     > {
         console.log('file 1');
-        if (!previousData.data.gstEntry && !previousData.data.TransferMode) {
+        // if (!previousData.data.gstEntry && !previousData.data.TransferMode) {
+        if (!previousData.data.gstEntry) {
+            // throw error('check for deposit transfer');
             const totalDepositAmount = previousData.data.Amount;
             const loanAmount = Number(previousData.modelInstance.Amount);
             const actualEmiAmountCredit = await this.rowModel.sum('amountCr', {
