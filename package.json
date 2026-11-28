@@ -31,6 +31,7 @@
     "@nestjs/schedule": "^4.1.1",
     "@nestjs/sequelize": "^10.0.0",
     "@nestjs/swagger": "^7.1.14",
+    "@nestjs/throttler": "^5.2.0",
     "@nestjs/websockets": "^10.3.7",
     "aws-sdk": "^2.1545.0",
     "axios": "^1.6.8",

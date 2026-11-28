@@ -1,4 +1,9 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import {
+    forwardRef,
+    MiddlewareConsumer,
+    Module,
+    NestModule,
+} from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { SequelizeModule } from '@nestjs/sequelize';
@@ -154,6 +159,7 @@ import EmployeeLeaveRequest from './models/EmployeeLeaveRequest';
 import EmployeeSalaryInput from './models/EmployeeSalaryInput';
 import { TempMemorandumTransaction } from './models/Temp/TempMemorandumTransaction';
 import { TempMemorandumTransactionRow } from './models/Temp/TempMemorandumTransactionRow';
+import { MemberMobileModule } from './member-mobile/member-mobile.module';
 
 // export const hookNameValues = Object.keys(HookNames)
 //     .filter((key) => isNaN(Number(key)))
@@ -292,6 +298,7 @@ export const sequelizeModelArray = [
     EmployeeSalaryInput,
     TempMemorandumTransaction,
     TempMemorandumTransactionRow,
+    // MemberMobileModule,
 ];
 
 @Module({
@@ -418,6 +425,7 @@ export const sequelizeModelArray = [
             inject: [ConfigService, ClsService],
         }),
         AuthModule,
+        forwardRef(() => MemberMobileModule),
         QnatkModule.forRoot(
             {
                 hooksDirectory: __dirname + '/hooks',
